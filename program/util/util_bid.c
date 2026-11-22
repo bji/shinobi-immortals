@@ -1,5 +1,7 @@
 #pragma once
 
+#include "shinobi_immortals/bid.h"
+
 
 static uint64_t mint_bid_marker_token_idempotent(SolAccountInfo *bid_marker_token_account,
                                                  const SolPubkey *entry_mint_key,
@@ -8,7 +10,7 @@ static uint64_t mint_bid_marker_token_idempotent(SolAccountInfo *bid_marker_toke
                                                  int transaction_accounts_len)
 {
     // Compute the bid marker token address
-    uint8_t prefix = PDA_Account_Seed_Prefix_Bid_Marker_Token;
+    uint8_t prefix = SI_PDA_Account_Seed_Prefix_Bid_Marker_Token;
 
     uint8_t bump_seed;
 
@@ -26,7 +28,7 @@ static uint64_t mint_bid_marker_token_idempotent(SolAccountInfo *bid_marker_toke
 
     // Verify that the bid marker token address is as expected
     if (!SolPubkey_same(&pubkey, bid_marker_token_account->key)) {
-        return Error_CreateAccountFailed;
+        return SI_Error_CreateAccountFailed;
     }
 
     // Ensure the bid marker token account exists
@@ -51,7 +53,7 @@ static uint64_t create_entry_bid_account(SolAccountInfo *bid_account, const SolP
                                          const SolAccountInfo *transaction_accounts, int transaction_accounts_len)
 {
     // Compute the bid address
-    uint8_t prefix = PDA_Account_Seed_Prefix_Bid;
+    uint8_t prefix = SI_PDA_Account_Seed_Prefix_Bid;
 
     uint8_t bump_seed;
 
@@ -68,19 +70,19 @@ static uint64_t create_entry_bid_account(SolAccountInfo *bid_account, const SolP
 
     // Verify that the bid account address is as expected
     if (!SolPubkey_same(&pubkey, bid_account->key)) {
-        return Error_CreateAccountFailed;
+        return SI_Error_CreateAccountFailed;
     }
 
     ret = create_pda(bid_account, seeds, ARRAY_LEN(seeds), bidder_key, &(Constants.self_program_pubkey),
-                     bid_lamports, sizeof(Bid), transaction_accounts, transaction_accounts_len);
+                     bid_lamports, sizeof(SI_Bid), transaction_accounts, transaction_accounts_len);
     if (ret) {
         return ret;
     }
 
     // Now set the contants of the Bid account
-    Bid *bid = (Bid *) bid_account->data;
+    SI_Bid *bid = (SI_Bid *) bid_account->data;
 
-    bid->data_type = DataType_Bid;
+    bid->account_type = SI_AccountType_Bid;
 
     bid->mint_pubkey = *mint_key;
 
@@ -97,22 +99,22 @@ static uint64_t reclaim_bid_marker_token(const SolPubkey *entry_token_mint_pubke
                                          const SolAccountInfo *transaction_accounts, int transaction_accounts_len)
 {
     if (!bidding_account->is_writable) {
-        return Error_FailedToReclaimBidMarkerToken;
+        return SI_Error_FailedToReclaimBidMarkerToken;
     }
     if (!bid_marker_mint_account->is_writable) {
-        return Error_FailedToReclaimBidMarkerToken;
+        return SI_Error_FailedToReclaimBidMarkerToken;
     }
     if (!bid_marker_token_account->is_writable) {
-        return Error_FailedToReclaimBidMarkerToken;
+        return SI_Error_FailedToReclaimBidMarkerToken;
     }
 
     // Ensure that the correct bid marker mint account was passed in
     if (!is_bid_marker_mint_account(bid_marker_mint_account->key)) {
-        return Error_FailedToReclaimBidMarkerToken;
+        return SI_Error_FailedToReclaimBidMarkerToken;
     }
 
     // Compute the bid marker token address
-    uint8_t prefix = PDA_Account_Seed_Prefix_Bid_Marker_Token;
+    uint8_t prefix = SI_PDA_Account_Seed_Prefix_Bid_Marker_Token;
 
     uint8_t bump_seed;
 
@@ -130,7 +132,7 @@ static uint64_t reclaim_bid_marker_token(const SolPubkey *entry_token_mint_pubke
 
     // Verify that the entry token address is as expected
     if (!SolPubkey_same(&pubkey, bid_marker_token_account->key)) {
-        return Error_FailedToReclaimBidMarkerToken;
+        return SI_Error_FailedToReclaimBidMarkerToken;
     }
 
     // Make sure that the bid marker token account is still an SPL Token token account before reading its data.  The
@@ -141,7 +143,7 @@ static uint64_t reclaim_bid_marker_token(const SolPubkey *entry_token_mint_pubke
     // the optional bid marker accounts in that case.
     if (!is_spl_token_program(bid_marker_token_account->owner) ||
         (bid_marker_token_account->data_len != sizeof(SolanaTokenProgramTokenData))) {
-        return Error_FailedToReclaimBidMarkerToken;
+        return SI_Error_FailedToReclaimBidMarkerToken;
     }
 
     // Figure out how many tokens are in it
@@ -158,28 +160,4 @@ static uint64_t reclaim_bid_marker_token(const SolPubkey *entry_token_mint_pubke
                         transaction_accounts, transaction_accounts_len);
 
     return 0;
-}
-
-
-// Given a bid account, returns the validated Bid or null if the entry account is invalid in some way.
-static const Bid *get_validated_bid(const SolAccountInfo *bid_account)
-{
-    // Make sure that the bid account is owned by the program
-    if (!is_self_program(bid_account->owner)) {
-        return 0;
-    }
-
-    // Entry account must be the correct size
-    if (bid_account->data_len != sizeof(Bid)) {
-        return 0;
-    }
-
-    const Bid *bid = (Bid *) bid_account->data;
-
-    // If the bid does not have the correct data type, then it's not a bid
-    if (bid->data_type != DataType_Bid) {
-        return 0;
-    }
-
-    return bid;
 }

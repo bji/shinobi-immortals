@@ -325,14 +325,14 @@ case $1 in
             exit 0
         fi
 
-        DATA_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
+        ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
-        if [ "0$DATA_TYPE" -ne 1 ]; then
-            echo "Invalid data type: $DATA_TYPE"
+        if [ "0$ACCOUNT_TYPE" -ne 1 ]; then
+            echo "Invalid account type: $ACCOUNT_TYPE"
             exit 1
         fi
 
-        # State is 72 bytes: the data type, the admin pubkey, the reward rate (u32), the window in which it was last
+        # State is 72 bytes: the account type, the admin pubkey, the reward rate (u32), the window in which it was last
         # measured (u64), and the reference stake account snapshot: its delegated stake (u64), epoch (u64) and epoch
         # start timestamp (i64)
         if [ "$(echo "$ACCOUNT_DATA" | base64 -d | wc -c)" -ne 72 ]; then
@@ -409,16 +409,16 @@ case $1 in
 
         ACCOUNT_DATA_LEN=`echo "$ACCOUNT_DATA" | base64 -d | wc -c`
 
-        # Authority is 16 bytes: the data type, 4 bytes of padding, and the total of mystery escrow lamports
+        # Authority is 16 bytes: the account type, 4 bytes of padding, and the total of mystery escrow lamports
         if [ $ACCOUNT_DATA_LEN -ne 16 ]; then
             echo "Authority account has invalid size $ACCOUNT_DATA_LEN, expected 16"
             exit 1
         fi
 
-        DATA_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
+        ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
-        if [ "0$DATA_TYPE" -ne 6 ]; then
-            echo "Invalid data type: $DATA_TYPE"
+        if [ "0$ACCOUNT_TYPE" -ne 6 ]; then
+            echo "Invalid account type: $ACCOUNT_TYPE"
             exit 1
         fi
 
@@ -465,16 +465,16 @@ case $1 in
 
         ACCOUNT_DATA_LEN=`echo "$ACCOUNT_DATA" | base64 -d | wc -c`
 
-        # The Block structure (program/inc/block.h) is 96 bytes, followed by the entries added bitmap
+        # The Block structure (sdk/c/inc/shinobi_immortals/block.h) is 96 bytes, followed by the entries added bitmap
         if [ $ACCOUNT_DATA_LEN -lt 96 ]; then
             echo "Block account has invalid size $ACCOUNT_DATA_LEN, expected at least 96"
             exit 1
         fi
 
-        DATA_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
+        ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
-        if [ "0$DATA_TYPE" -ne 2 ]; then
-            echo "Invalid data type: $DATA_TYPE"
+        if [ "0$ACCOUNT_TYPE" -ne 2 ]; then
+            echo "Invalid account type: $ACCOUNT_TYPE"
             exit 1
         fi
 
@@ -629,10 +629,10 @@ case $1 in
             exit 1
         fi
 
-        DATA_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
+        ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
-        if [ "0$DATA_TYPE" -ne 3 ]; then
-            echo "Invalid data type: $DATA_TYPE"
+        if [ "0$ACCOUNT_TYPE" -ne 3 ]; then
+            echo "Invalid account type: $ACCOUNT_TYPE"
             exit 1
         fi
 
@@ -799,10 +799,10 @@ case $1 in
             exit 1
         fi
 
-        DATA_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
+        ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
-        if [ "0$DATA_TYPE" -ne 4 ]; then
-            echo "Invalid data type: $DATA_TYPE"
+        if [ "0$ACCOUNT_TYPE" -ne 4 ]; then
+            echo "Invalid account type: $ACCOUNT_TYPE"
             exit 1
         fi
 
@@ -846,10 +846,10 @@ case $1 in
             exit 1
         fi
 
-        DATA_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
+        ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
-        if [ "0$DATA_TYPE" -ne 5 ]; then
-            echo "Invalid data type: $DATA_TYPE"
+        if [ "0$ACCOUNT_TYPE" -ne 5 ]; then
+            echo "Invalid account type: $ACCOUNT_TYPE"
             exit 1
         fi
 

@@ -23,71 +23,72 @@ static uint64_t user_claim_losing(const SolParameters *params)
 
     // This instruction takes no data beyond the instruction code byte, so ensure that no data was supplied
     if (params->data_len != 1) {
-        return Error_InvalidDataSize;
+        return SI_Error_InvalidDataSize;
     }
 
     // Get the validated entry account data
-    const Entry *entry = get_validated_entry(entry_account);
+    const SI_Entry *entry = SI_checked_cast_entry_account(entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 1;
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // Ensure that the entry is in the correct state for a losing bid claim to even be possible
-    switch (get_entry_state(0, entry, &clock)) {
+    switch (SI_entry_state(entry, 0, clock.unix_timestamp)) {
         // For the following, states, it's not possible for a bid to ever have been made
-    case EntryState_PreReveal:
-    case EntryState_PreRevealUnowned:
-    case EntryState_PreRevealOwned:
-    case EntryState_WaitingForRevealUnowned:
-    case EntryState_WaitingForRevealOwned:
-    case EntryState_Unowned:
-        return Error_CannotClaimBid;
+    case SI_EntryState_PreReveal:
+    case SI_EntryState_PreRevealUnowned:
+    case SI_EntryState_PreRevealOwned:
+    case SI_EntryState_WaitingForRevealUnowned:
+    case SI_EntryState_WaitingForRevealOwned:
+    case SI_EntryState_Unowned:
+        return SI_Error_CannotClaimBid;
 
         // If the entry is in auction, then clearly there could have been losing bids
-    case EntryState_InAuction:
+    case SI_EntryState_InAuction:
         break;
 
         // For the following states, it is possible that there was an auction that this bidder bid on
-    case EntryState_WaitingToBeClaimed:
-    case EntryState_Owned:
-    case EntryState_OwnedAndStaked:
+    case SI_EntryState_WaitingToBeClaimed:
+    case SI_EntryState_Owned:
+    case SI_EntryState_OwnedAndStaked:
         // A reauthorized entry is retired from this program, but a losing bidder's lamports are still held in their
         // bid account and must always be reclaimable, so it is treated here exactly as an owned entry is
-    case EntryState_Reauthorized:
+    case SI_EntryState_Reauthorized:
         // If the entry has no auction, then it's not possible that this bidder bid on it
         if (!entry->has_auction) {
-            return Error_CannotClaimBid;
+            return SI_Error_CannotClaimBid;
         }
         break;
     }
 
-    // Get the validated bid account data
-    const Bid *bid = get_validated_bid(bid_account);
+    // Get the validated bid account data: the SDK checks the owner, the account type, the size, and the alignment (the
+    // reason for a failure is not needed)
+    const SI_Bid *bid = SI_checked_cast_bid_account(bid_account, 0);
     if (!bid) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // If the bidder pubkey written into the bid is not the same as the bidder that was provided in this transaction,
     // then this is an invalid attempt to claim a bid
     if (!SolPubkey_same(bidding_account->key, &(bid->bidder_pubkey))) {
-        return Error_InvalidAccount_First;
+        return SI_Error_InvalidAccount_First;
     }
 
     // If the mint written into the bid is not the same as that of the entry that was bid on, then the tx has
     // supplied a mismatched bid + entry combination
     if (!SolPubkey_same(&(bid->mint_pubkey), &(entry->mint_pubkey))) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // If this is the winning bid, then can't claim it as a losing bid
     if (SolPubkey_same(bid_account->key, &(entry->auction.winning_bid_pubkey))) {
-        return Error_BidWon;
+        return SI_Error_BidWon;
     }
 
     // If the accounts were provided that would allow the bid marker token account to be reclaimed, do so

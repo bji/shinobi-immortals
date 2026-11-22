@@ -1,6 +1,6 @@
 //! The program's calculations: sale prices, minimum bids, effective stake, Ki harvests, and reward rates.
 //!
-//! Each function is a direct port of the function of the same name in `program/util/util_calculations.c`, with the
+//! Each function is a direct port of the function of the same name in `sdk/c/src/calc.c`, with the
 //! same integer types and the same order of operations, so that it gives exactly the program's result for every input
 //! (including the program's fallbacks for values that would overflow).  The tests check them against the reference
 //! vectors that `test/program/calculation_vectors.sh` generates for the program's own calculation tests.

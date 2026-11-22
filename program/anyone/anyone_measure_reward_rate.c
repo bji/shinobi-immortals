@@ -1,8 +1,9 @@
 #pragma once
 
+#include "shinobi_immortals/instruction.h"
 #include "inc/clock.h"
-#include "inc/program_state.h"
-#include "util/util_calculations.c"
+#include "shinobi_immortals/program_state.h"
+#include "shinobi_immortals/calc.h"
 #include "util/util_stake.c"
 
 
@@ -36,8 +37,8 @@
 // At most one measurement is made per level credit window.  A window (5 days) spans more than one epoch (about 2
 // days), so each measurement covers at least one whole epoch's rewards, and usually two or more.  If this instruction
 // is not run in some windows, the next measurement simply covers the whole gap.  Each measurement is limited and
-// smoothed before it is recorded (see compute_updated_reward_rate in util_calculations.c), so that no single unusual
-// measurement can move the rate much.
+// smoothed before it is recorded (see SI_compute_updated_reward_rate in shinobi_immortals/calc.c), so that no single
+// unusual measurement can move the rate much.
 //
 // If the reference stake account is not earning rewards at Shinobi Systems (it is deactivated, cooling down, or warming
 // up again after being delegated again), nothing is measured.  Its snapshot is discarded, and a new one is taken once
@@ -57,24 +58,6 @@
 // Whether it fails when it does not measure is chosen by its caller (see require_measured below), so that a user who
 // includes it in the same transaction as LevelUp can choose either to level up only with a rate that is up to date
 // for the window, or to level up regardless.
-
-typedef struct
-{
-    // This is the instruction code for MeasureRewardRate
-    uint8_t instruction_code;
-
-    // If this is 0, then the instruction succeeds even if the reward rate has not been measured in the current level
-    // credit window and cannot be measured now; it then does whatever else it can (taking a snapshot, or delegating
-    // the reference stake account again), and the reward rate is left as it was.  If this is 1, then in that case the
-    // instruction fails with Error_RewardRateNotMeasured, which fails the whole transaction, including anything else
-    // that it does.  Either way, it succeeds if the rate has already been measured in the current window.  No other
-    // value is allowed.
-    //
-    // Note that with this set, a failure also discards a snapshot or delegation that the instruction would otherwise
-    // have made, so it is not suitable for keeping the rate up to date on its own.
-    uint8_t require_measured;
-
-} MeasureRewardRateData;
 
 
 // The size of the EpochRewards sysvar's data, and the offset within it of its "active" flag.  The data is the bincode
@@ -110,7 +93,7 @@ static bool are_epoch_rewards_being_paid(const SolAccountInfo *epoch_rewards_sys
 
 
 // Records a new snapshot of the reference stake account: its delegated stake [stake] as of the current epoch
-static void take_reference_stake_snapshot(ProgramState *program_state, uint64_t stake, const Clock *clock)
+static void take_reference_stake_snapshot(SI_ProgramState *program_state, uint64_t stake, const Clock *clock)
 {
     program_state->snapshot_stake = stake;
     program_state->snapshot_epoch = clock->epoch;
@@ -138,34 +121,34 @@ static uint64_t anyone_measure_reward_rate(const SolParameters *params)
     DECLARE_ACCOUNTS_NUMBER(9);
 
     // Ensure that the instruction data is the correct size
-    if (params->data_len != sizeof(MeasureRewardRateData)) {
-        return Error_InvalidDataSize;
+    if (params->data_len != sizeof(SI_MeasureRewardRateData)) {
+        return SI_Error_InvalidDataSize;
     }
-    const MeasureRewardRateData *data = (const MeasureRewardRateData *) params->data;
+    const SI_MeasureRewardRateData *data = (const SI_MeasureRewardRateData *) params->data;
 
     // require_measured must be 0 or 1
     if (data->require_measured > 1) {
-        return Error_InvalidData_First;
+        return SI_Error_InvalidData_First;
     }
 
     // The program state account, which is at its fixed address (checked above)
-    ProgramState *program_state = (ProgramState *) state_account->data;
+    SI_ProgramState *program_state = (SI_ProgramState *) state_account->data;
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
     // The cluster's clock is never before 1970, but don't allow a negative timestamp to be converted into a huge
     // unsigned window number
     if (clock.unix_timestamp < 0) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // The current level credit window.  A clock that has stepped backwards is clamped to the window of the last
-    // measurement, so that it can never be used to measure twice in one window (see compute_level_credit_window).
-    uint64_t window = compute_level_credit_window((uint64_t) clock.unix_timestamp, program_state->reward_rate_window,
-                                                  LEVEL_CREDIT_WINDOW_SECONDS);
+    // measurement, so that it can never be used to measure twice in one window (see SI_compute_level_credit_window).
+    uint64_t window = SI_compute_level_credit_window((uint64_t) clock.unix_timestamp, program_state->reward_rate_window,
+                                                     SI_LEVEL_CREDIT_WINDOW_SECONDS);
 
     // If the rate has already been measured in this window (or set by Initialize in it), there is nothing more to
     // do; the rate is up to date for the window
@@ -175,7 +158,7 @@ static uint64_t anyone_measure_reward_rate(const SolParameters *params)
 
     // From here on, every outcome other than a measurement is "not measured", which fails only if the caller asked
     // for that
-    uint64_t not_measured = data->require_measured ? Error_RewardRateNotMeasured : 0;
+    uint64_t not_measured = data->require_measured ? SI_Error_RewardRateNotMeasured : 0;
 
     // Nothing can be done while the current epoch's rewards may still be being paid: a snapshot or measurement could
     // be made from a delegated stake that does not yet include the epoch's rewards.  (The stake program would refuse to
@@ -258,10 +241,10 @@ static uint64_t anyone_measure_reward_rate(const SolParameters *params)
     // the snapshot's epoch up to but not including the current one, over the time from the start of the snapshot's
     // epoch to the start of the current one
     uint64_t seconds = (uint64_t) (clock.epoch_start_timestamp - program_state->snapshot_epoch_start_timestamp);
-    uint64_t measured_rate = compute_measured_reward_rate(program_state->snapshot_stake, delegated_stake, seconds);
+    uint64_t measured_rate = SI_compute_measured_reward_rate(program_state->snapshot_stake, delegated_stake, seconds);
 
     // Limit, smooth, and bound it, and record it, along with the window in which it was measured
-    program_state->reward_rate = compute_updated_reward_rate(program_state->reward_rate, measured_rate);
+    program_state->reward_rate = SI_compute_updated_reward_rate(program_state->reward_rate, measured_rate);
     program_state->reward_rate_window = window;
 
     // The next measurement is made from now

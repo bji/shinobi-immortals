@@ -68,7 +68,7 @@ fn entry_account(entry: &Entry) -> Account {
 /// Returns the account of the block of `entry`, as the program would make it
 fn block_account(entry: &Entry) -> Account {
     let mut block: Block = bytemuck::Zeroable::zeroed();
-    block.data_type = 2;
+    block.account_type = 2;
     block.config.group_number = entry.group_number;
     block.config.block_number = entry.block_number;
     block.block_start_timestamp = 1_700_000_000;
@@ -114,10 +114,10 @@ fn load_all_ways<T: load::AccountType + PartialEq + std::fmt::Debug>(account: &A
 }
 
 /// Checks a block against an entry all three ways, checking that they agree, and returns the result
-fn check_block_all_ways(entry: &Entry, block: &Account) -> Result<Block, Error> {
-    let raw = load::check_block_of_entry(entry, &block.address, &block.owner, &block.data).map(|b| *b);
-    let info = with_account_info(block, |info| account_info::check_block_of_entry(entry, info).map(|b| *b));
-    let view = with_account_view(block, |view| account_view::check_block_of_entry(entry, view).map(|b| *b));
+fn load_block_all_ways(entry: &Entry, block: &Account) -> Result<Block, Error> {
+    let raw = load::load_block_of_entry(entry, &block.address, &block.owner, &block.data).map(|b| *b);
+    let info = with_account_info(block, |info| account_info::load_block_of_entry(entry, info).map(|b| *b));
+    let view = with_account_view(block, |view| account_view::load_block_of_entry(entry, view).map(|b| *b));
     assert_eq!(raw, info, "load and account_info disagree");
     assert_eq!(raw, view, "load and account_view disagree");
     raw
@@ -171,7 +171,7 @@ fn forged_and_unsuitable_immortals_are_rejected() {
     // An account of the program that is not an entry (a block's data type)
     let mut not_entry = genuine_entry.clone();
     not_entry.data[0] = 2;
-    assert_eq!(verify_all_ways(&not_entry, &genuine_token, &wallet), Err(Error::WrongDataType));
+    assert_eq!(verify_all_ways(&not_entry, &genuine_token, &wallet), Err(Error::WrongAccountType));
 
     // Too short to be an entry
     let mut short = genuine_entry.clone();
@@ -216,7 +216,7 @@ fn accounts_are_loaded() {
 
     // Each account type loads only from its own data type
     let mut state: ProgramState = bytemuck::Zeroable::zeroed();
-    state.data_type = 1;
+    state.account_type = 1;
     state.admin_pubkey = rng.address();
     let state_account = Account { address: id::PROGRAM_STATE, owner: id::PROGRAM_ID,
                                   data: bytemuck::bytes_of(&state).to_vec() };
@@ -224,7 +224,7 @@ fn accounts_are_loaded() {
     assert_eq!(load_all_ways::<Entry>(&state_account), Err(Error::DataTooShort));
     let mut padded = state_account.clone();
     padded.data.resize(std::mem::size_of::<Entry>(), 0);
-    assert_eq!(load_all_ways::<Entry>(&padded), Err(Error::WrongDataType));
+    assert_eq!(load_all_ways::<Entry>(&padded), Err(Error::WrongAccountType));
 
     // A block loads with its bitmap after it, which Block::entry_added reads
     let block = block_account(&entry);
@@ -252,17 +252,17 @@ fn blocks_of_entries_are_checked() {
     let mut rng = Rng::new("blocks_of_entries_are_checked");
     let entry = owned_entry(&mut rng);
     let block = block_account(&entry);
-    assert!(check_block_all_ways(&entry, &block).is_ok());
+    assert!(load_block_all_ways(&entry, &block).is_ok());
 
     // Another block
     let mut other = block.clone();
     other.address = rng.address();
-    assert_eq!(check_block_all_ways(&entry, &other), Err(Error::WrongBlock));
+    assert_eq!(load_block_all_ways(&entry, &other), Err(Error::WrongBlock));
 
     // The entry's block address, but an account that another program owns
     let mut forged = block.clone();
     forged.owner = rng.address();
-    assert_eq!(check_block_all_ways(&entry, &forged), Err(Error::WrongOwner));
+    assert_eq!(load_block_all_ways(&entry, &forged), Err(Error::WrongOwner));
 }
 
 
@@ -361,7 +361,7 @@ fn entry_states() {
 fn whitelist_entries() {
     let mut rng = Rng::new("whitelist_entries");
     let mut whitelist: Whitelist = bytemuck::Zeroable::zeroed();
-    whitelist.data_type = 5;
+    whitelist.account_type = 5;
     for i in 0..3 {
         whitelist.entries[i] = rng.address();
     }

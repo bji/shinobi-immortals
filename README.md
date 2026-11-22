@@ -116,6 +116,12 @@ to the next command.
 
 You can inspect all of the tests that were run by looking at the files in the `test/program` directory.
 
+The C SDK in sdk/c has its own tests, which take about a minute and need no validator:
+
+```$ ./shinobi-immortals/test/sdk/c/run_tests.sh```
+
+See `test/sdk/c/README.txt` for what they check and what they need.
+
 The Javascript SDK in sdk/js has its own tests, which take only seconds and need no validator:
 
 ```$ ./shinobi-immortals/test/sdk/js/run_tests.sh```
@@ -147,6 +153,12 @@ on-chain account data associated with the Shinobi Immortals program.
 
 
 ## Programmatic Interaction with Shinobi Immortals
+
+The sdk/c directory holds the C SDK, which the program itself is built from: the program's account structures, its
+instructions and their data, its calculations, checked casts of its accounts' data and verification that a wallet owns
+an Immortal, program derived addresses, and builders for its instructions.  It works both on chain (for programs, such
+as games, that use Immortals as game pieces) and off chain (for clients and tools), and has no dependencies.  Whoever
+builds with it supplies the addresses of the program's deployment.  See `sdk/c/README.md`.  test/sdk/c/example_game.c is a small example program that uses it.
 
 The sdk/js directory includes a Javascript API for interaction with Shinobi Immortals.
 shinobi_immortals_base.js holds the program's addresses, account decoders, and instruction builders, and has no

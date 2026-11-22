@@ -1,22 +1,10 @@
 #pragma once
 
+#include "shinobi_immortals/instruction.h"
 #include "util/util_accounts.c"
 #include "util/util_bid.c"
-#include "util/util_math.c"
-#include "util/util_calculations.c"
-
-typedef struct
-{
-    // This is the instruction code for Bid
-    uint8_t instruction_code;
-
-    // Minimum bid in lamports
-    uint64_t minimum_bid_lamports;
-
-    // Maximum bid in lamports
-    uint64_t maximum_bid_lamports;
-
-} BidData;
+#include "shinobi_immortals/calc.h"
+#include "shinobi_immortals/checked_cast.h"
 
 
 static uint64_t user_bid(const SolParameters *params)
@@ -36,46 +24,46 @@ static uint64_t user_bid(const SolParameters *params)
     DECLARE_ACCOUNTS_NUMBER(9);
 
     // Make sure that the input data is the correct size
-    if (params->data_len != sizeof(BidData)) {
-        return Error_InvalidDataSize;
+    if (params->data_len != sizeof(SI_BidData)) {
+        return SI_Error_InvalidDataSize;
     }
 
     // Cast to instruction data
-    const BidData *data = (BidData *) params->data;
+    const SI_BidData *data = (SI_BidData *) params->data;
 
     // Check to make sure data is sane
     if (data->minimum_bid_lamports > data->maximum_bid_lamports) {
-        return Error_InvalidData_First;
+        return SI_Error_InvalidData_First;
     }
 
     // This is the entry data
-    Entry *entry = get_validated_entry(entry_account);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_account(entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 1;
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // Check to make sure that the entry is in an auction
-    if (get_entry_state(0, entry, &clock) != EntryState_InAuction) {
-        return Error_EntryNotInAuction;
+    if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_InAuction) {
+        return SI_Error_EntryNotInAuction;
     }
 
     // Compute the minimum auction bid price for the entry
-    uint64_t minimum_bid = compute_minimum_bid(entry->minimum_price_lamports, entry->auction.highest_bid_lamports);
+    uint64_t minimum_bid = SI_compute_minimum_bid(entry->minimum_price_lamports, entry->auction.highest_bid_lamports);
 
     // If the minimum bid is 0, then no bid is possible
     if (minimum_bid == 0) {
-        return Error_BidTooLow;
+        return SI_Error_BidTooLow;
     }
 
     // If the minimum bid is greater than the maximum range of this bid, then the bid is not large enough
     if (minimum_bid > data->maximum_bid_lamports) {
-        return Error_BidTooLow;
+        return SI_Error_BidTooLow;
     }
 
     // Update minimum_bid to hold the minimum bid allowed by the range of this bid
@@ -122,7 +110,7 @@ static uint64_t user_bid(const SolParameters *params)
         // duration is a uint32_t, so an auction can last at most UINT32_MAX seconds (over 136 years).  Rather than
         // let the duration wrap, which would move the end backwards, extend it only as far as that limit; the auction
         // then ends at the latest time an entry can record.  Each extension requires a bid at least
-        // MINIMUM_BID_INCREMENT_BPS higher than the last, so this cannot happen in practice.
+        // SI_MINIMUM_BID_INCREMENT_BPS higher than the last, so this cannot happen in practice.
         if (extended_duration > ((int64_t) UINT32_MAX)) {
             extended_duration = (int64_t) UINT32_MAX;
         }

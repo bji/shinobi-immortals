@@ -16,59 +16,59 @@ static uint64_t user_refund(const SolParameters *params)
 
     // This instruction takes no data beyond the instruction code byte, so ensure that no data was supplied
     if (params->data_len != 1) {
-        return Error_InvalidDataSize;
+        return SI_Error_InvalidDataSize;
     }
 
     // Get validated block account
-    const Block *block = get_validated_block(block_account);
+    const SI_Block *block = SI_checked_cast_block_account(block_account, 0);
     if (!block) {
-        return Error_InvalidAccount_First + 1;
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Ensure that the block is complete; cannot refund from a block that is not complete yet
-    if (!is_block_complete(block)) {
-        return Error_BlockNotComplete;
+    if (!SI_block_is_complete(block)) {
+        return SI_Error_BlockNotComplete;
     }
 
     // Get validated entry account
-    Entry *entry = get_validated_entry_of_block(entry_account, block_account->key);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_of_block_account(block_account->key, entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // Check to make sure that the entry token account is the owning token account of the single token of this
     // mint, and that the token_owner_account is the proper owner of that token account
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, false)) {
-        return Error_InvalidAccount_First + 4;
+        return SI_Error_InvalidAccount_First + 4;
     }
 
     // Need the clock now
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // Check to make sure that the entry is waiting to be revealed and is owned
-    if (get_entry_state(block, entry, &clock) != EntryState_WaitingForRevealOwned) {
-        return Error_EntryNotRevealable;
+    if (SI_entry_state(entry, block, clock.unix_timestamp) != SI_EntryState_WaitingForRevealOwned) {
+        return SI_Error_EntryNotRevealable;
     }
 
     // Check to make sure that the block's reveal grace period has passed.  The grace period begins when the mystery
     // phase ends, whether because all mysteries were sold or because the mystery phase duration elapsed;
-    // get_mystery_phase_end_timestamp() handles both cases.  (Using mystery_phase_end_timestamp directly would be
+    // SI_block_mystery_phase_end_timestamp() handles both cases.  (Using mystery_phase_end_timestamp directly would be
     // wrong in the second case, because it is still 0 then, which would open refunds as soon as the block became
     // revealable.)
-    if ((get_mystery_phase_end_timestamp(block) + block->config.reveal_period_duration) > clock.unix_timestamp) {
-        return Error_EntryWaitingForReveal;
+    if ((SI_block_mystery_phase_end_timestamp(block) + block->config.reveal_period_duration) > clock.unix_timestamp) {
+        return SI_Error_EntryWaitingForReveal;
     }
 
     // Check to make sure that the entry was not already refunded
     if (entry->refund_awarded) {
-        return Error_AlreadyRefunded;
+        return SI_Error_AlreadyRefunded;
     }
 
     // Get the authority account's data, which records the total held in escrow
-    Authority *authority = (Authority *) authority_account->data;
+    SI_Authority *authority = (SI_Authority *) authority_account->data;
 
     // OK, issue the refund, by taking lamports from the authority account and putting them in the destination account
     *(authority_account->lamports) -= entry->purchase_price_lamports;

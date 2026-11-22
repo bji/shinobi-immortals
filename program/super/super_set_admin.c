@@ -1,21 +1,13 @@
 #pragma once
 
+#include "shinobi_immortals/instruction.h"
 #include "solana_sdk.h"
 
 #include "inc/constants.h"
-#include "inc/error.h"
+#include "shinobi_immortals/error.h"
 #include "inc/instruction_accounts.h"
-#include "inc/program_state.h"
+#include "shinobi_immortals/program_state.h"
 #include "util/util_accounts.c"
-
-// Data passed to this program for UpdateAdmin function
-typedef struct
-{
-    uint8_t instruction_code;
-
-    SolPubkey admin_pubkey;
-
-} UpdateAdminData;
 
 
 static uint64_t super_set_admin(const SolParameters *params)
@@ -28,22 +20,22 @@ static uint64_t super_set_admin(const SolParameters *params)
     DECLARE_ACCOUNTS_NUMBER(2);
 
     // Ensure that the input data is the correct size
-    if (params->data_len != sizeof(UpdateAdminData)) {
-        return Error_InvalidDataSize;
+    if (params->data_len != sizeof(SI_SetAdminData)) {
+        return SI_Error_InvalidDataSize;
     }
 
-    const UpdateAdminData *data = (UpdateAdminData *) params->data;
+    const SI_SetAdminData *data = (SI_SetAdminData *) params->data;
 
     // Ensure that the program_state account data is the correct size
-    if (state_account->data_len != sizeof(ProgramState)) {
-        return Error_InvalidAccount_First + 1;
+    if (state_account->data_len != sizeof(SI_ProgramState)) {
+        return SI_Error_InvalidAccount_First + 1;
     }
 
-    ProgramState *program_state = (ProgramState *) (state_account->data);
+    SI_ProgramState *program_state = (SI_ProgramState *) (state_account->data);
 
     // Ensure that the program_state account is of the correct type
-    if (program_state->data_type != DataType_ProgramState) {
-        return Error_InvalidAccount_First + 1;
+    if (program_state->account_type != SI_AccountType_ProgramState) {
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Update the admin pubkey

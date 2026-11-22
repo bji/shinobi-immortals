@@ -8,13 +8,13 @@ typedef struct
 {
     uint64_t slot;
 
-    timestamp_t epoch_start_timestamp;
+    SI_timestamp_t epoch_start_timestamp;
 
     uint64_t epoch;
 
     uint64_t leader_schedule_epoch;
 
-    timestamp_t unix_timestamp;
+    SI_timestamp_t unix_timestamp;
 
 } Clock;
 

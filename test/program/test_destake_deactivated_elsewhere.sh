@@ -78,8 +78,8 @@ function account_u64 ()
 }
 
 
-# Byte offsets within Entry (program/inc/entry.h) of the owned struct, which is 40 bytes long, and of its
-# last_ki_harvest_stake_account_lamports field
+# Byte offsets within Entry (sdk/c/inc/shinobi_immortals/entry.h) of the owned struct, which is 40 bytes long, and of
+# its last_ki_harvest_stake_account_lamports field
 ENTRY_OWNED_OFFSET=264
 ENTRY_OWNED_SIZE=40
 ENTRY_KI_BASELINE_OFFSET=296
@@ -192,7 +192,8 @@ function check_rewards_owed ()
 
 
 # Destakes entry $2 with stake account $3, and checks that the destake succeeded and did nothing other than return
-# the stake account to rich_user1 and clear the entry's owned struct: no stake moved, and no Ki minted.  The stake account must still be delegated to vote account $4.  Fails test $1 if not.
+# the stake account to rich_user1 and clear the entry's owned struct: no stake moved, and no Ki minted.  The stake
+# account must still be delegated to vote account $4. Fails test $1 if not.
 function destake_and_check ()
 {
     local TEST_NAME=$1

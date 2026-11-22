@@ -1,15 +1,8 @@
 #pragma once
 
-#include "inc/block.h"
+#include "shinobi_immortals/instruction.h"
+#include "shinobi_immortals/block.h"
 #include "util/util_whitelist.c"
-
-// instruction data type for DeleteWhitelist instruction.
-typedef struct
-{
-    // This is the instruction code for DeleteWhitelist
-    uint8_t instruction_code;
-
-} DeleteWhitelistData;
 
 
 // Deletes a whitelist that is no longer needed
@@ -26,18 +19,18 @@ static uint64_t admin_delete_whitelist(const SolParameters *params)
 
     // Ensure the the transaction has been authenticated by the admin
     if (!is_admin_account(state_account, admin_account->key)) {
-        return Error_PermissionDenied;
+        return SI_Error_PermissionDenied;
     }
 
     // Ensure that the instruction data is the correct size
-    if (params->data_len != sizeof(DeleteWhitelistData)) {
-        return Error_InvalidDataSize;
+    if (params->data_len != sizeof(SI_DeleteWhitelistData)) {
+        return SI_Error_InvalidDataSize;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // Delete the whitelist account if the conditions are correct for doing so, returning the lamports to the

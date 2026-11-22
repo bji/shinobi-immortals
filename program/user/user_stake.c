@@ -1,5 +1,6 @@
 #pragma once
 
+#include "shinobi_immortals/checked_cast.h"
 #include "util/util_stake.c"
 
 
@@ -26,37 +27,37 @@ static uint64_t user_stake(const SolParameters *params)
 
     // This instruction takes no data beyond the instruction code byte, so ensure that no data was supplied
     if (params->data_len != 1) {
-        return Error_InvalidDataSize;
+        return SI_Error_InvalidDataSize;
     }
 
     // This is the block data
-    const Block *block = get_validated_block(block_account);
+    const SI_Block *block = SI_checked_cast_block_account(block_account, 0);
     if (!block) {
-        return Error_InvalidAccount_First;
+        return SI_Error_InvalidAccount_First;
     }
 
     // This is the entry data
-    Entry *entry = get_validated_entry_of_block(entry_account, block_account->key);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_of_block_account(block_account->key, entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 1;
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // Check to make sure that the entry is in an Owned state, which is the only state from which a stake operation is
     // valid.
-    if (get_entry_state(0, entry, &clock) != EntryState_Owned) {
-        return Error_NotStakeable;
+    if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_Owned) {
+        return SI_Error_NotStakeable;
     }
 
     // Deserialize the stake account into a Stake instance
     Stake stake;
     if (!decode_stake_account(stake_account, &stake)) {
-        return Error_InvalidAccount_First + 4;
+        return SI_Error_InvalidAccount_First + 4;
     }
 
     // - Must be in Initialized or Stake state
@@ -65,28 +66,28 @@ static uint64_t user_stake(const SolParameters *params)
     case StakeState_Stake:
         break;
     default:
-        return Error_InvalidAccount_First + 4;
+        return SI_Error_InvalidAccount_First + 4;
     }
 
     // - Must have a withdraw authority equal to the provided withdraw authority
     if (!SolPubkey_same(&(stake.meta.authorize.withdrawer), withdraw_authority_account->key)) {
-        return Error_InvalidAccount_First + 5;
+        return SI_Error_InvalidAccount_First + 5;
     }
 
     // - Must not be locked.  Don't bother checking custodian, that feature just isn't supported here
     if ((stake.meta.lockup.unix_timestamp > clock.unix_timestamp) || (stake.meta.lockup.epoch > clock.epoch)) {
-        return Error_InvalidAccount_First + 4;
+        return SI_Error_InvalidAccount_First + 4;
     }
 
     // Check to make sure that the entry token is owned by the token owner account.  The token account must not be
     // frozen: it is only ever frozen while the entry is staked, and the entry is not staked.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, false)) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // Check to make sure that the correct entry mint account was passed in; it is needed to freeze the token account
     if (!SolPubkey_same(entry_mint_account->key, &(entry->mint_pubkey))) {
-        return Error_InvalidAccount_First + 12;
+        return SI_Error_InvalidAccount_First + 12;
     }
 
     // Freeze the token account that holds the entry's token.  From now until the stake account is returned to the
@@ -114,7 +115,7 @@ static uint64_t user_stake(const SolParameters *params)
 
         // Re-decode the stake account, to get the new delegation information
         if (!decode_stake_account(stake_account, &stake)) {
-            return Error_InvalidAccount_First + 4;
+            return SI_Error_InvalidAccount_First + 4;
         }
     }
     // Else the stake account is delegated (because the only other stake state possible is StakeState_Stake according

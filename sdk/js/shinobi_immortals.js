@@ -1064,9 +1064,10 @@ class Block
         return this.block_start_timestamp + this.mystery_phase_duration;
     }
 
-    // Mirrors get_mystery_phase_end_timestamp in program/util/util_block.c: if all mysteries were sold, the mystery
-    // phase ended when the last one was sold (mystery_phase_end_timestamp); otherwise it ends (or ended) when
-    // mystery_phase_duration elapses, and mystery_phase_end_timestamp stays 0.  Only meaningful for a complete block.
+    // Mirrors SI_block_mystery_phase_end_timestamp in sdk/c/src/state.c: if all mysteries were sold,
+    // the mystery phase ended when the last one was sold (mystery_phase_end_timestamp); otherwise it ends (or ended)
+    // when mystery_phase_duration elapses, and mystery_phase_end_timestamp stays 0.  Only meaningful for a complete
+    // block.
     get_mystery_phase_end_timestamp()
     {
         if (this.mysteries_sold_count == this.total_mystery_count) {
@@ -1246,7 +1247,7 @@ class Entry
         return buffer_string(data, offset + 4, len);
     }
 
-    // Cribbed from the program's get_entry_state() function
+    // Mirrors SI_entry_state in sdk/c/src/state.c
     get_entry_state(clock)
     {
         // A reauthorized entry is retired, whatever its other fields say

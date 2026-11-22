@@ -78,7 +78,7 @@ fn rust_structure(name: &str, bytes: &[u8]) -> (usize, usize, Fields) {
     match name {
         "ProgramState" => {
             let x: ProgramState = bytemuck::pod_read_unaligned(bytes);
-            field!(f, ProgramState, x, data_type, value);
+            field!(f, ProgramState, x, account_type, value);
             field!(f, ProgramState, x, admin_pubkey, value);
             field!(f, ProgramState, x, reward_rate, value);
             field!(f, ProgramState, x, reward_rate_window, value);
@@ -89,7 +89,7 @@ fn rust_structure(name: &str, bytes: &[u8]) -> (usize, usize, Fields) {
         }
         "Authority" => {
             let x: Authority = bytemuck::pod_read_unaligned(bytes);
-            field!(f, Authority, x, data_type, value);
+            field!(f, Authority, x, account_type, value);
             field!(f, Authority, x, mystery_escrow_lamports, value);
             (size_of::<Authority>(), align_of::<Authority>(), f)
         }
@@ -111,7 +111,7 @@ fn rust_structure(name: &str, bytes: &[u8]) -> (usize, usize, Fields) {
         }
         "Block" => {
             let x: Block = bytemuck::pod_read_unaligned(bytes);
-            field!(f, Block, x, data_type, value);
+            field!(f, Block, x, account_type, value);
             field!(f, Block, x, config, structure);
             field!(f, Block, x, added_entries_count, value);
             field!(f, Block, x, block_start_timestamp, value);
@@ -140,7 +140,7 @@ fn rust_structure(name: &str, bytes: &[u8]) -> (usize, usize, Fields) {
         }
         "Entry" => {
             let x: Entry = bytemuck::pod_read_unaligned(bytes);
-            field!(f, Entry, x, data_type, value);
+            field!(f, Entry, x, account_type, value);
             field!(f, Entry, x, block_pubkey, value);
             field!(f, Entry, x, group_number, value);
             field!(f, Entry, x, block_number, value);
@@ -177,14 +177,14 @@ fn rust_structure(name: &str, bytes: &[u8]) -> (usize, usize, Fields) {
         }
         "Bid" => {
             let x: Bid = bytemuck::pod_read_unaligned(bytes);
-            field!(f, Bid, x, data_type, value);
+            field!(f, Bid, x, account_type, value);
             field!(f, Bid, x, mint_pubkey, value);
             field!(f, Bid, x, bidder_pubkey, value);
             (size_of::<Bid>(), align_of::<Bid>(), f)
         }
         "Whitelist" => {
             let x: Whitelist = bytemuck::pod_read_unaligned(bytes);
-            field!(f, Whitelist, x, data_type, value);
+            field!(f, Whitelist, x, account_type, value);
             field!(f, Whitelist, x, count, value);
             field!(f, Whitelist, x, entries, value);
             (size_of::<Whitelist>(), align_of::<Whitelist>(), f)
@@ -199,8 +199,11 @@ fn c_layouts() -> serde_json::Value {
     let build_dir = std::env::temp_dir().join(format!("shinobi-sdk-rust-layouts-{}", std::process::id()));
     std::fs::create_dir_all(&build_dir).unwrap();
     let executable = build_dir.join("layouts");
+    // Built for the host, the C SDK needs off_chain.h, included first, in place of the Solana C SDK
+    let c_include = common::source_root().join("sdk").join("c").join("inc");
     let status = Command::new("cc")
-        .args([ "-Wall", "-Werror", "-I" ]).arg(common::source_root().join("program"))
+        .args([ "-Wall", "-Werror", "-I" ]).arg(&c_include)
+        .arg("-include").arg(c_include.join("shinobi_immortals").join("off_chain.h"))
         .arg("-o").arg(&executable)
         .arg(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("c").join("layouts.c"))
         .status().expect("running cc (is a C compiler installed?)");

@@ -1,42 +1,8 @@
 #pragma once
 
+#include "shinobi_immortals/checked_cast.h"
+#include "shinobi_immortals/instruction.h"
 #include "util/util_ki.c"
-
-typedef struct
-{
-    // This is the instruction code for Reauthorize
-    uint8_t instruction_code;
-
-    // If true, the Metaplex metadata update authority of the entry is set to new_metadata_authority.  If false, the
-    // Metaplex Metadata program is not invoked at all, and the only thing done is to return the entry's stake account
-    // to the token owner; this requires that the entry be staked, since otherwise there would be nothing to do.
-    //
-    // This exists so that a failure of the Metaplex Metadata program (which this program does not control) can never
-    // prevent a stake account from being returned to its owner.  In that situation the entry's metadata remains
-    // under the control of this program, but the stake account, which is by far the more valuable asset, is still
-    // recovered.  The metadata can be reauthorized later, by a second ReAuthorize with this value set to true, if
-    // the Metaplex Metadata program becomes usable again.
-    //
-    // Must be 0 (false) or 1 (true).
-    uint8_t reauthorize_metadata;
-
-    // If reauthorize_metadata is true, this is the new update authority of the entry's Metaplex metadata, which would
-    // normally be the authority of a newer version of this program.  It is ignored if reauthorize_metadata is false.
-    //
-    // Note that this is NOT given any authority over the entry's stake account.  If the entry is staked, its stake
-    // account is always returned to the token owner (who must sign this transaction), exactly as Destake would
-    // return it, except that Ki is not harvested.  There is deliberately no way to
-    // send the stake account anywhere else: no mistaken address can lose it, and the program that takes over the
-    // entry never holds a stake account that it has no record of.  The owner can stake it to the entry again using
-    // that program's own stake instruction, in the same transaction if desired; the stake account remains delegated
-    // throughout, so no rewards are missed.
-    //
-    // Because Ki is not harvested here, this instruction succeeds even if Ki cannot be harvested.  A transaction can
-    // include a Harvest instruction before this one; the user, who must sign, can decline to sign a transaction that
-    // omits it.
-    SolPubkey new_metadata_authority;
-
-} ReauthorizeData;
 
 
 static uint64_t special_reauthorize(const SolParameters *params)
@@ -61,46 +27,46 @@ static uint64_t special_reauthorize(const SolParameters *params)
 
     // Ensure that the transaction was authorized by the admin
     if (!is_admin_account(state_account, admin_account->key)) {
-        return Error_PermissionDenied;
+        return SI_Error_PermissionDenied;
     }
 
     // Ensure that the data is of the correct size
-    if (params->data_len != sizeof(ReauthorizeData)) {
-        return Error_InvalidDataSize;
+    if (params->data_len != sizeof(SI_ReauthorizeData)) {
+        return SI_Error_InvalidDataSize;
     }
 
     // Can safely use the data now
-    const ReauthorizeData *data = (ReauthorizeData *) params->data;
+    const SI_ReauthorizeData *data = (SI_ReauthorizeData *) params->data;
 
     // This is the entry data
-    Entry *entry = get_validated_entry(entry_account);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_account(entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // Make sure that the entry is in an Owned or OwnedAndStaked state
     bool is_staked;
-    switch (get_entry_state(0, entry, &clock)) {
-    case EntryState_Owned:
+    switch (SI_entry_state(entry, 0, clock.unix_timestamp)) {
+    case SI_EntryState_Owned:
         is_staked = false;
         break;
-    case EntryState_OwnedAndStaked:
+    case SI_EntryState_OwnedAndStaked:
         is_staked = true;
         break;
     default:
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // Check to make sure that the entry token is owned by the token owner account.  If the entry is staked, then its
     // token account is frozen.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, true)) {
-        return Error_InvalidAccount_First + 3;
+        return SI_Error_InvalidAccount_First + 3;
     }
 
     // The token account that holds the token of a staked entry is frozen (see freeze_token_account), and must be
@@ -112,14 +78,14 @@ static uint64_t special_reauthorize(const SolParameters *params)
     // The reauthorize_metadata flag must be exactly 0 or 1, so that a malformed transaction cannot be mistaken for
     // a request to skip (or to perform) the metadata reauthorization
     if (data->reauthorize_metadata > 1) {
-        return Error_InvalidData_First;
+        return SI_Error_InvalidData_First;
     }
 
     // If the metadata is not being reauthorized, then the only thing that this instruction can do is reauthorize the
     // entry's stake account.  If the entry is not staked, there is nothing to do, so fail rather than succeed without
     // having done anything.
     if (!data->reauthorize_metadata && !is_staked) {
-        return Error_NotStaked;
+        return SI_Error_NotStaked;
     }
 
     // All checks are made before any cross-program invocation, so that an invalid transaction fails with this
@@ -131,13 +97,13 @@ static uint64_t special_reauthorize(const SolParameters *params)
     if (data->reauthorize_metadata) {
         // Check to make sure that the correct metaplex metadata account was provided
         if (!SolPubkey_same(entry_metadata_account->key, &(entry->metaplex_metadata_pubkey))) {
-            return Error_InvalidAccount_First + 5;
+            return SI_Error_InvalidAccount_First + 5;
         }
 
         // And ensure that it's read-write; this isn't enforced in the declared accounts list because the metadata
         // account is unused when the metadata is not being reauthorized
         if (!entry_metadata_account->is_writable) {
-            return Error_InvalidAccountPermissions_First + 5;
+            return SI_Error_InvalidAccountPermissions_First + 5;
         }
     }
 
@@ -146,33 +112,33 @@ static uint64_t special_reauthorize(const SolParameters *params)
     if (is_frozen || data->reauthorize_metadata) {
         // Check to make sure that the correct entry mint account was provided
         if (!SolPubkey_same(entry_mint_account->key, &(entry->mint_pubkey))) {
-            return Error_InvalidAccount_First + 11;
+            return SI_Error_InvalidAccount_First + 11;
         }
     }
 
     // The freeze authority of the mint is only changed when the metadata is reauthorized, so the mint only needs to
     // be read-write in that case
     if (data->reauthorize_metadata && !entry_mint_account->is_writable) {
-        return Error_InvalidAccountPermissions_First + 11;
+        return SI_Error_InvalidAccountPermissions_First + 11;
     }
 
     // The token account is only changed if it is to be thawed, so it only needs to be read-write in that case
     if (is_frozen && !token_account->is_writable) {
-        return Error_InvalidAccountPermissions_First + 4;
+        return SI_Error_InvalidAccountPermissions_First + 4;
     }
 
     // If the entry is staked, check the stake account
     if (is_staked) {
         // Make sure that the passed-in stake account is the correct one
         if (!SolPubkey_same(stake_account->key, &(entry->owned.stake_account))) {
-            return Error_InvalidAccount_First + 6;
+            return SI_Error_InvalidAccount_First + 6;
         }
 
         // And ensure that it's read-write; couldn't enforce this in the declared accounts list, because the system
         // program (all zeroes) is expected if there is no stake account to modify, and that will be forced to
         // read-only by the runtime regardless of the transaction settings on the account
         if (!stake_account->is_writable) {
-            return Error_InvalidAccountPermissions_First + 6;
+            return SI_Error_InvalidAccountPermissions_First + 6;
         }
     }
 
@@ -226,9 +192,9 @@ static uint64_t special_reauthorize(const SolParameters *params)
     }
 
     // If the metadata was reauthorized, the entry now belongs to whichever program controls new_metadata_authority,
-    // and is retired from this one: mark it so that get_entry_state reports EntryState_Reauthorized from now on, which
-    // every instruction handler rejects.  Without this the entry would remain Owned here, and could be staked again
-    // to earn this program's Ki while also being operated by its new program.  A stake-only reauthorize does not
+    // and is retired from this one: mark it so that get_entry_state reports SI_EntryState_Reauthorized from now on,
+    // which every instruction handler rejects.  Without this the entry would remain Owned here, and could be staked
+    // again to earn this program's Ki while also being operated by its new program.  A stake-only reauthorize does not
     // retire the entry, since its metadata is still under this program's control.  By this point any stake account
     // has been returned to the token owner (above), so nothing of the user's is held by a retired entry.
     if (data->reauthorize_metadata) {

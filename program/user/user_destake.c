@@ -1,40 +1,9 @@
 #pragma once
 
+#include "shinobi_immortals/checked_cast.h"
+#include "shinobi_immortals/instruction.h"
 #include "util/util_ki.c"
 #include "util/util_stake.c"
-
-
-typedef struct
-{
-    // This is the instruction code for Destake
-    uint8_t instruction_code;
-
-    // If this is 0, then the Ki that the entry has earned is harvested before the stake account is returned, as the
-    // Harvest instruction would do.  If this is 1, then no Ki is harvested; whatever Ki the entry had earned and not
-    // yet harvested is forfeited.  No other value is allowed.
-    //
-    // The purpose of this flag is to make sure that a stake account can always be recovered by its owner.  Harvesting
-    // Ki requires the Associated Token Account and SPL Token programs to create the Ki destination account and mint
-    // Ki to it, and if either were ever to fail, a Destake that harvests would fail with it.  With this flag set,
-    // Destake does nothing with Ki at all: the Ki destination, Ki destination owner, Ki mint and Associated Token
-    // Account program accounts are neither checked nor used, and may be any accounts.  Skipping the harvest costs only
-    // the token owner, and only their own unharvested Ki.
-    uint8_t no_ki_harvest;
-
-    // If this is 0, then the token account that holds the entry's token, which was frozen by Stake, is thawed once the
-    // stake account has been returned.  If this is 1, then the token account is not thawed, and is left frozen; the
-    // token owner can thaw it afterwards with the Thaw instruction (see user_thaw.c), and must do so before the entry
-    // can be staked again.  No other value is allowed.
-    //
-    // The purpose of this flag is, like no_ki_harvest, to make sure that a stake account can always be recovered by its
-    // owner.  Thawing requires the SPL Token program, and if its thaw were ever to fail, a Destake that thaws would
-    // fail with it.  With this flag set, the token account is not modified at all: it need not be writable, and the
-    // entry mint account is neither checked nor used, and may be any account.  The stake account is still returned
-    // and the entry is still no longer staked.  Leaving the token account frozen costs only the token owner, who
-    // cannot transfer or burn the token until it is thawed.
-    uint8_t no_thaw;
-
-} DestakeData;
 
 
 static uint64_t user_destake(const SolParameters *params)
@@ -65,23 +34,23 @@ static uint64_t user_destake(const SolParameters *params)
     DECLARE_ACCOUNTS_NUMBER(16);
 
     // Make sure that the input data is the correct size
-    if (params->data_len != sizeof(DestakeData)) {
-        return Error_InvalidDataSize;
+    if (params->data_len != sizeof(SI_DestakeData)) {
+        return SI_Error_InvalidDataSize;
     }
 
     // Cast to instruction data
-    const DestakeData *data = (DestakeData *) params->data;
+    const SI_DestakeData *data = (SI_DestakeData *) params->data;
 
     // The no_ki_harvest flag must be exactly 0 or 1, so that a malformed transaction cannot be mistaken for a request
     // to forfeit Ki
     if (data->no_ki_harvest > 1) {
-        return Error_InvalidData_First;
+        return SI_Error_InvalidData_First;
     }
 
     // The no_thaw flag must be exactly 0 or 1, so that a malformed transaction cannot be mistaken for a request to
     // leave the token account frozen
     if (data->no_thaw > 1) {
-        return Error_InvalidData_First + 1;
+        return SI_Error_InvalidData_First + 1;
     }
 
     // To make the remaining code a little more readable ...
@@ -94,53 +63,53 @@ static uint64_t user_destake(const SolParameters *params)
     if (should_harvest_ki) {
         // The Ki destination account must be writable, since Ki is minted into it
         if (!ki_destination_account->is_writable) {
-            return Error_InvalidAccountPermissions_First + 6;
+            return SI_Error_InvalidAccountPermissions_First + 6;
         }
         // The Ki mint must be the Ki mint, and writable, since Ki is minted from it
         if (!check_known_account(ki_mint_account, KnownAccount_KiMint)) {
-            return Error_InvalidAccount_First + 8;
+            return SI_Error_InvalidAccount_First + 8;
         }
         if (!ki_mint_account->is_writable) {
-            return Error_InvalidAccountPermissions_First + 8;
+            return SI_Error_InvalidAccountPermissions_First + 8;
         }
         // The Associated Token Account program is used to create the Ki destination account if it doesn't exist
         if (!check_known_account(spl_ata_program_account, KnownAccount_SPLATAProgram)) {
-            return Error_InvalidAccount_First + 14;
+            return SI_Error_InvalidAccount_First + 14;
         }
     }
 
     // Get validated block and entry, which checks all validity of those accounts
-    const Block *block = get_validated_block(block_account);
+    const SI_Block *block = SI_checked_cast_block_account(block_account, 0);
     if (!block) {
-        return Error_InvalidAccount_First + 1;
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Ensure that the block is complete; cannot stake in a block that is not complete yet
-    if (!is_block_complete(block)) {
-        return Error_BlockNotComplete;
+    if (!SI_block_is_complete(block)) {
+        return SI_Error_BlockNotComplete;
     }
 
     // This is the entry data
-    Entry *entry = get_validated_entry_of_block(entry_account, block_account->key);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_of_block_account(block_account->key, entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // Check to make sure that the entry is staked
-    if (get_entry_state(block, entry, &clock) != EntryState_OwnedAndStaked) {
-        return Error_NotStaked;
+    if (SI_entry_state(entry, block, clock.unix_timestamp) != SI_EntryState_OwnedAndStaked) {
+        return SI_Error_NotStaked;
     }
 
     // Check to make sure that the entry token is owned by the token owner account.  The entry is staked, so its token
     // account is frozen.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, true)) {
-        return Error_InvalidAccount_First + 4;
+        return SI_Error_InvalidAccount_First + 4;
     }
 
     // If the token account is to be thawed, then it must be writable, and the correct entry mint account must have
@@ -148,16 +117,16 @@ static uint64_t user_destake(const SolParameters *params)
     // declarations above would otherwise have made, and they fail with the same errors.
     if (should_thaw_token) {
         if (!token_account->is_writable) {
-            return Error_InvalidAccountPermissions_First + 4;
+            return SI_Error_InvalidAccountPermissions_First + 4;
         }
         if (!SolPubkey_same(entry_mint_account->key, &(entry->mint_pubkey))) {
-            return Error_InvalidAccount_First + 15;
+            return SI_Error_InvalidAccount_First + 15;
         }
     }
 
     // Check to make sure that the stake account passed in is actually staked in the entry
     if (!SolPubkey_same(&(entry->owned.stake_account), stake_account->key)) {
-        return Error_InvalidAccount_First + 5;
+        return SI_Error_InvalidAccount_First + 5;
     }
 
     // Harvest Ki, unless the instruction data says not to.  The stake account must be decoded if Ki is to be
@@ -168,7 +137,7 @@ static uint64_t user_destake(const SolParameters *params)
     bool stake_decoded = decode_stake_account(stake_account, &stake);
     if (should_harvest_ki) {
         if (!stake_decoded) {
-            return Error_InvalidAccount_First + 5;
+            return SI_Error_InvalidAccount_First + 5;
         }
 
         // This also brings the count of epochs staked up to date

@@ -3,7 +3,8 @@
 #include "inc/types.h"
 #include "util/util_accounts.c"
 #include "util/util_borsh.c"
-#include "util/util_calculations.c"
+#include "checked_math.h"
+#include "shinobi_immortals/calc.h"
 #include "util/util_rent.c"
 
 
@@ -31,7 +32,7 @@ typedef struct
 
 typedef struct
 {
-    timestamp_t unix_timestamp;
+    SI_timestamp_t unix_timestamp;
 
     uint64_t epoch;
 
@@ -338,16 +339,16 @@ static bool is_stake_delegatable_after_deactivation(const Stake *stake, const So
         // The exact reduction is
         //   remaining * (entry.effective * 9) / (entry.deactivating * 100)
         bool overflow = false;
-        uint64_t numerator = checked_multiply(entry.effective, 9, &overflow);
-        uint64_t denominator = checked_multiply(entry.deactivating, 100, &overflow);
+        uint64_t numerator = SI_checked_multiply(entry.effective, 9, &overflow);
+        uint64_t denominator = SI_checked_multiply(entry.deactivating, 100, &overflow);
         if (overflow) {
             return false;
         }
-        // multiply_fraction requires a numerator that is no more than the denominator, so split the fraction into
+        // SI_multiply_fraction requires a numerator that is no more than the denominator, so split the fraction into
         // its whole and fractional parts
-        uint64_t reduction = checked_add(checked_multiply(remaining, numerator / denominator, &overflow),
-                                         multiply_fraction(remaining, numerator % denominator, denominator),
-                                         &overflow);
+        uint64_t reduction = SI_checked_add(SI_checked_multiply(remaining, numerator / denominator, &overflow),
+                                            SI_multiply_fraction(remaining, numerator % denominator, denominator),
+                                            &overflow);
         // An overflow means a reduction far larger than the remaining stake
         if (overflow) {
             return true;

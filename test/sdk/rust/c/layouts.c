@@ -1,5 +1,6 @@
-/* Prints, as JSON, the layout of every structure of the program's accounts (from program/inc), as the C compiler lays
- * them out, for tests/layouts.rs to compare with the Rust crate's structures (sdk/rust/src/state.rs).
+/* Prints, as JSON, the layout of every structure of the program's accounts (from the C SDK,
+ * sdk/c/inc/shinobi_immortals), as the C compiler lays them out, for tests/layouts.rs to compare with the Rust crate's
+ * structures (sdk/rust/src/state.rs).
  *
  * For each structure, it prints the structure's size and alignment, the bytes of an instance filled with random bytes
  * (so that every field, and the padding between fields, holds a distinctive value; each signed field is made negative,
@@ -9,7 +10,8 @@
  * its structure.
  *
  * It is compiled for the host, which lays out these structures as the Solana BPF target does: both are 64 bit little
- * endian targets that align each integer type to its own size.  Usage: cc -I program -o layouts layouts.c; ./layouts
+ * endian targets that align each integer type to its own size.  Usage:
+ *   cc -I sdk/c/inc -include shinobi_immortals/off_chain.h -o layouts layouts.c; ./layouts
  */
 
 #include <stdbool.h>
@@ -18,17 +20,15 @@
 #include <stdio.h>
 #include <string.h>
 
-// The only type that the program's headers need from the Solana SDK
-typedef struct { uint8_t x[32]; } SolPubkey;
-
-#include "inc/types.h"
-#include "inc/data_type.h"
-#include "inc/block.h"
-#include "inc/entry.h"
-#include "inc/program_state.h"
-#include "inc/authority.h"
-#include "inc/bid.h"
-#include "inc/whitelist.h"
+// The C SDK's account structures; built for the host, the SDK defines the Solana types that they use itself
+#include "shinobi_immortals/types.h"
+#include "shinobi_immortals/account_type.h"
+#include "shinobi_immortals/block.h"
+#include "shinobi_immortals/entry.h"
+#include "shinobi_immortals/program_state.h"
+#include "shinobi_immortals/authority.h"
+#include "shinobi_immortals/bid.h"
+#include "shinobi_immortals/whitelist.h"
 
 
 // A fixed-seed xorshift generator, so that the output is the same on every run
@@ -99,9 +99,11 @@ static void print_field(const char *name, size_t offset, size_t size, enum Kind 
 // Makes a signed field of an instance negative, so that reading it as unsigned would give a different value
 #define NEGATIVE(var, field) var.field = -1 - (var.field & INT64_MAX)
 
-// Begins the output of a structure, declared with DECLARE: its size, alignment, and bytes
+// Begins the output of a structure, declared with DECLARE: its size, alignment, and bytes.  The structure is named as
+// the Rust crate names it, without the C SDK's SI_ prefix.
 #define BEGIN(type, var)                                                                                            \
-    printf("%s\"%s\":{\"size\":%zu,\"align\":%zu,\"bytes\":\"", g_first_structure ? "" : ",", #type, sizeof(type),   \
+    printf("%s\"%s\":{\"size\":%zu,\"align\":%zu,\"bytes\":\"", g_first_structure ? "" : ",", (#type) + 3,          \
+           sizeof(type),                                                                                            \
            _Alignof(type));                                                                                         \
     g_first_structure = false;                                                                                      \
     print_hex(&var, sizeof(var));                                                                                   \
@@ -118,117 +120,117 @@ int main(void)
 {
     printf("{");
 
-    DECLARE(ProgramState, program_state);
-    BEGIN(ProgramState, program_state);
-    FIELD(ProgramState, program_state, data_type, Unsigned);
-    FIELD(ProgramState, program_state, admin_pubkey, Bytes);
-    FIELD(ProgramState, program_state, reward_rate, Unsigned);
-    FIELD(ProgramState, program_state, reward_rate_window, Unsigned);
-    FIELD(ProgramState, program_state, snapshot_stake, Unsigned);
-    FIELD(ProgramState, program_state, snapshot_epoch, Unsigned);
-    FIELD(ProgramState, program_state, snapshot_epoch_start_timestamp, Signed);
+    DECLARE(SI_ProgramState, program_state);
+    BEGIN(SI_ProgramState, program_state);
+    FIELD(SI_ProgramState, program_state, account_type, Unsigned);
+    FIELD(SI_ProgramState, program_state, admin_pubkey, Bytes);
+    FIELD(SI_ProgramState, program_state, reward_rate, Unsigned);
+    FIELD(SI_ProgramState, program_state, reward_rate_window, Unsigned);
+    FIELD(SI_ProgramState, program_state, snapshot_stake, Unsigned);
+    FIELD(SI_ProgramState, program_state, snapshot_epoch, Unsigned);
+    FIELD(SI_ProgramState, program_state, snapshot_epoch_start_timestamp, Signed);
     END();
 
-    DECLARE(Authority, authority);
-    BEGIN(Authority, authority);
-    FIELD(Authority, authority, data_type, Unsigned);
-    FIELD(Authority, authority, mystery_escrow_lamports, Unsigned);
+    DECLARE(SI_Authority, authority);
+    BEGIN(SI_Authority, authority);
+    FIELD(SI_Authority, authority, account_type, Unsigned);
+    FIELD(SI_Authority, authority, mystery_escrow_lamports, Unsigned);
     END();
 
-    DECLARE(BlockConfiguration, config);
-    BEGIN(BlockConfiguration, config);
-    FIELD(BlockConfiguration, config, group_number, Unsigned);
-    FIELD(BlockConfiguration, config, block_number, Unsigned);
-    FIELD(BlockConfiguration, config, mystery_start_price_lamports, Unsigned);
-    FIELD(BlockConfiguration, config, minimum_price_lamports, Unsigned);
-    FIELD(BlockConfiguration, config, final_start_price_lamports, Unsigned);
-    FIELD(BlockConfiguration, config, mystery_phase_duration, Unsigned);
-    FIELD(BlockConfiguration, config, reveal_period_duration, Unsigned);
-    FIELD(BlockConfiguration, config, auction_duration, Unsigned);
-    FIELD(BlockConfiguration, config, final_sale_duration, Unsigned);
-    FIELD(BlockConfiguration, config, whitelist_duration, Unsigned);
-    FIELD(BlockConfiguration, config, total_entry_count, Unsigned);
-    FIELD(BlockConfiguration, config, total_mystery_count, Unsigned);
+    DECLARE(SI_BlockConfiguration, config);
+    BEGIN(SI_BlockConfiguration, config);
+    FIELD(SI_BlockConfiguration, config, group_number, Unsigned);
+    FIELD(SI_BlockConfiguration, config, block_number, Unsigned);
+    FIELD(SI_BlockConfiguration, config, mystery_start_price_lamports, Unsigned);
+    FIELD(SI_BlockConfiguration, config, minimum_price_lamports, Unsigned);
+    FIELD(SI_BlockConfiguration, config, final_start_price_lamports, Unsigned);
+    FIELD(SI_BlockConfiguration, config, mystery_phase_duration, Unsigned);
+    FIELD(SI_BlockConfiguration, config, reveal_period_duration, Unsigned);
+    FIELD(SI_BlockConfiguration, config, auction_duration, Unsigned);
+    FIELD(SI_BlockConfiguration, config, final_sale_duration, Unsigned);
+    FIELD(SI_BlockConfiguration, config, whitelist_duration, Unsigned);
+    FIELD(SI_BlockConfiguration, config, total_entry_count, Unsigned);
+    FIELD(SI_BlockConfiguration, config, total_mystery_count, Unsigned);
     END();
 
-    DECLARE(Block, block);
+    DECLARE(SI_Block, block);
     NEGATIVE(block, block_start_timestamp);
     NEGATIVE(block, mystery_phase_end_timestamp);
-    BEGIN(Block, block);
-    FIELD(Block, block, data_type, Unsigned);
-    FIELD(Block, block, config, Structure);
-    FIELD(Block, block, added_entries_count, Unsigned);
-    FIELD(Block, block, block_start_timestamp, Signed);
-    FIELD(Block, block, mysteries_sold_count, Unsigned);
-    FIELD(Block, block, mystery_phase_end_timestamp, Signed);
+    BEGIN(SI_Block, block);
+    FIELD(SI_Block, block, account_type, Unsigned);
+    FIELD(SI_Block, block, config, Structure);
+    FIELD(SI_Block, block, added_entries_count, Unsigned);
+    FIELD(SI_Block, block, block_start_timestamp, Signed);
+    FIELD(SI_Block, block, mysteries_sold_count, Unsigned);
+    FIELD(SI_Block, block, mystery_phase_end_timestamp, Signed);
     END();
 
-    DECLARE(LevelMetadata, level_metadata);
-    BEGIN(LevelMetadata, level_metadata);
-    FIELD(LevelMetadata, level_metadata, form, Unsigned);
-    FIELD(LevelMetadata, level_metadata, skill, Unsigned);
-    FIELD(LevelMetadata, level_metadata, ki_factor, Unsigned);
-    FIELD(LevelMetadata, level_metadata, name, Bytes);
-    FIELD(LevelMetadata, level_metadata, title, Bytes);
-    FIELD(LevelMetadata, level_metadata, uri, Bytes);
-    FIELD(LevelMetadata, level_metadata, uri_contents_sha256, Bytes);
+    DECLARE(SI_LevelMetadata, level_metadata);
+    BEGIN(SI_LevelMetadata, level_metadata);
+    FIELD(SI_LevelMetadata, level_metadata, form, Unsigned);
+    FIELD(SI_LevelMetadata, level_metadata, skill, Unsigned);
+    FIELD(SI_LevelMetadata, level_metadata, ki_factor, Unsigned);
+    FIELD(SI_LevelMetadata, level_metadata, name, Bytes);
+    FIELD(SI_LevelMetadata, level_metadata, title, Bytes);
+    FIELD(SI_LevelMetadata, level_metadata, uri, Bytes);
+    FIELD(SI_LevelMetadata, level_metadata, uri_contents_sha256, Bytes);
     END();
 
-    DECLARE(EntryMetadata, entry_metadata);
-    BEGIN(EntryMetadata, entry_metadata);
-    FIELD(EntryMetadata, entry_metadata, level_1_credits, Unsigned);
-    FIELD(EntryMetadata, entry_metadata, random, Bytes);
-    FIELD(EntryMetadata, entry_metadata, level_metadata, Structure);
-    FIELD(EntryMetadata, entry_metadata, ki_harvest_reduction_per_day, Unsigned);
+    DECLARE(SI_EntryMetadata, entry_metadata);
+    BEGIN(SI_EntryMetadata, entry_metadata);
+    FIELD(SI_EntryMetadata, entry_metadata, level_1_credits, Unsigned);
+    FIELD(SI_EntryMetadata, entry_metadata, random, Bytes);
+    FIELD(SI_EntryMetadata, entry_metadata, level_metadata, Structure);
+    FIELD(SI_EntryMetadata, entry_metadata, ki_harvest_reduction_per_day, Unsigned);
     END();
 
-    DECLARE(Entry, entry);
+    DECLARE(SI_Entry, entry);
     NEGATIVE(entry, reveal_timestamp);
-    BEGIN(Entry, entry);
-    FIELD(Entry, entry, data_type, Unsigned);
-    FIELD(Entry, entry, block_pubkey, Bytes);
-    FIELD(Entry, entry, group_number, Unsigned);
-    FIELD(Entry, entry, block_number, Unsigned);
-    FIELD(Entry, entry, entry_index, Unsigned);
-    FIELD(Entry, entry, mint_pubkey, Bytes);
-    FIELD(Entry, entry, token_pubkey, Bytes);
-    FIELD(Entry, entry, metaplex_metadata_pubkey, Bytes);
-    FIELD(Entry, entry, minimum_price_lamports, Unsigned);
-    FIELD(Entry, entry, has_auction, Unsigned);
-    FIELD(Entry, entry, duration, Unsigned);
-    FIELD(Entry, entry, non_auction_start_price_lamports, Unsigned);
-    FIELD(Entry, entry, reveal_sha256, Bytes);
-    FIELD(Entry, entry, reveal_timestamp, Signed);
-    FIELD(Entry, entry, purchase_price_lamports, Unsigned);
-    FIELD(Entry, entry, refund_awarded, Unsigned);
-    FIELD(Entry, entry, reauthorized, Unsigned);
-    FIELD(Entry, entry, auction, Structure);
-    FIELD(Entry, entry, auction.highest_bid_lamports, Unsigned);
-    FIELD(Entry, entry, auction.winning_bid_pubkey, Bytes);
-    FIELD(Entry, entry, owned, Structure);
-    FIELD(Entry, entry, owned.stake_account, Bytes);
-    FIELD(Entry, entry, owned.last_ki_harvest_stake_account_lamports, Unsigned);
-    FIELD(Entry, entry, level, Unsigned);
-    FIELD(Entry, entry, metadata, Structure);
-    FIELD(Entry, entry, most_recent_ki_applied_window, Unsigned);
-    FIELD(Entry, entry, ki_applied_this_window, Unsigned);
-    FIELD(Entry, entry, total_level_credits, Unsigned);
-    FIELD(Entry, entry, epochs_staked, Unsigned);
-    FIELD(Entry, entry, epochs_staked_counted_to_epoch, Unsigned);
+    BEGIN(SI_Entry, entry);
+    FIELD(SI_Entry, entry, account_type, Unsigned);
+    FIELD(SI_Entry, entry, block_pubkey, Bytes);
+    FIELD(SI_Entry, entry, group_number, Unsigned);
+    FIELD(SI_Entry, entry, block_number, Unsigned);
+    FIELD(SI_Entry, entry, entry_index, Unsigned);
+    FIELD(SI_Entry, entry, mint_pubkey, Bytes);
+    FIELD(SI_Entry, entry, token_pubkey, Bytes);
+    FIELD(SI_Entry, entry, metaplex_metadata_pubkey, Bytes);
+    FIELD(SI_Entry, entry, minimum_price_lamports, Unsigned);
+    FIELD(SI_Entry, entry, has_auction, Unsigned);
+    FIELD(SI_Entry, entry, duration, Unsigned);
+    FIELD(SI_Entry, entry, non_auction_start_price_lamports, Unsigned);
+    FIELD(SI_Entry, entry, reveal_sha256, Bytes);
+    FIELD(SI_Entry, entry, reveal_timestamp, Signed);
+    FIELD(SI_Entry, entry, purchase_price_lamports, Unsigned);
+    FIELD(SI_Entry, entry, refund_awarded, Unsigned);
+    FIELD(SI_Entry, entry, reauthorized, Unsigned);
+    FIELD(SI_Entry, entry, auction, Structure);
+    FIELD(SI_Entry, entry, auction.highest_bid_lamports, Unsigned);
+    FIELD(SI_Entry, entry, auction.winning_bid_pubkey, Bytes);
+    FIELD(SI_Entry, entry, owned, Structure);
+    FIELD(SI_Entry, entry, owned.stake_account, Bytes);
+    FIELD(SI_Entry, entry, owned.last_ki_harvest_stake_account_lamports, Unsigned);
+    FIELD(SI_Entry, entry, level, Unsigned);
+    FIELD(SI_Entry, entry, metadata, Structure);
+    FIELD(SI_Entry, entry, most_recent_ki_applied_window, Unsigned);
+    FIELD(SI_Entry, entry, ki_applied_this_window, Unsigned);
+    FIELD(SI_Entry, entry, total_level_credits, Unsigned);
+    FIELD(SI_Entry, entry, epochs_staked, Unsigned);
+    FIELD(SI_Entry, entry, epochs_staked_counted_to_epoch, Unsigned);
     END();
 
-    DECLARE(Bid, bid);
-    BEGIN(Bid, bid);
-    FIELD(Bid, bid, data_type, Unsigned);
-    FIELD(Bid, bid, mint_pubkey, Bytes);
-    FIELD(Bid, bid, bidder_pubkey, Bytes);
+    DECLARE(SI_Bid, bid);
+    BEGIN(SI_Bid, bid);
+    FIELD(SI_Bid, bid, account_type, Unsigned);
+    FIELD(SI_Bid, bid, mint_pubkey, Bytes);
+    FIELD(SI_Bid, bid, bidder_pubkey, Bytes);
     END();
 
-    DECLARE(Whitelist, whitelist);
-    BEGIN(Whitelist, whitelist);
-    FIELD(Whitelist, whitelist, data_type, Unsigned);
-    FIELD(Whitelist, whitelist, count, Unsigned);
-    FIELD(Whitelist, whitelist, entries, Bytes);
+    DECLARE(SI_Whitelist, whitelist);
+    BEGIN(SI_Whitelist, whitelist);
+    FIELD(SI_Whitelist, whitelist, account_type, Unsigned);
+    FIELD(SI_Whitelist, whitelist, count, Unsigned);
+    FIELD(SI_Whitelist, whitelist, entries, Bytes);
     END();
 
     printf("}\n");

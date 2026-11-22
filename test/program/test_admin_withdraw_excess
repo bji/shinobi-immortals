@@ -30,7 +30,7 @@ WE_BID_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 6 pubkey $WE_BID_MARKER_TOKEN_PUBKE
 WE_BLOCK_5_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 77 u32 5 ]`
 WE_WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $WE_BLOCK_5_PUBKEY ]`
 
-# The account type codes of WithdrawExcessAccountType in program/admin/admin_withdraw_excess.c
+# The account type codes of SI_WithdrawExcessAccountType in sdk/c/inc/shinobi_immortals/instruction.h
 WE_TYPE_STATE=0
 WE_TYPE_AUTHORITY=1
 WE_TYPE_BLOCK=2
@@ -46,7 +46,7 @@ function lamports_of ()
 
 
 # Prints the total that the authority account records as held in escrow: the u64 mystery_escrow_lamports at byte
-# offset 8 of its data (program/inc/authority.h)
+# offset 8 of its data (sdk/c/inc/shinobi_immortals/authority.h)
 function authority_escrow ()
 {
     get_account_data $AUTHORITY_PUBKEY 8 8 | base64 -d | od -An -tu8 -v | tr -d '[:space:]'

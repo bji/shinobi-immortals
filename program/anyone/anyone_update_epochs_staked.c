@@ -1,5 +1,6 @@
 #pragma once
 
+#include "shinobi_immortals/checked_cast.h"
 #include "util/util_ki.c"
 #include "util/util_stake.c"
 
@@ -37,35 +38,35 @@ static uint64_t anyone_update_epochs_staked(const SolParameters *params)
 
     // This instruction takes no data beyond the instruction code byte, so ensure that no data was supplied
     if (params->data_len != 1) {
-        return Error_InvalidDataSize;
+        return SI_Error_InvalidDataSize;
     }
 
     // This is the entry data
-    Entry *entry = get_validated_entry(entry_account);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_account(entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 0;
+        return SI_Error_InvalidAccount_First + 0;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // If the entry is not staked, then epochs_staked is already exact, so there is nothing to do
-    if (get_entry_state(0, entry, &clock) != EntryState_OwnedAndStaked) {
+    if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_OwnedAndStaked) {
         return 0;
     }
 
     // Check to make sure that the stake account passed in is actually staked in the entry
     if (!SolPubkey_same(&(entry->owned.stake_account), stake_account->key)) {
-        return Error_InvalidAccount_First + 1;
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Decode the stake account
     Stake stake;
     if (!decode_stake_account(stake_account, &stake)) {
-        return Error_InvalidAccount_First + 1;
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Count the epochs staked since they were last counted

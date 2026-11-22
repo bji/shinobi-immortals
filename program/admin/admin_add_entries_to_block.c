@@ -1,8 +1,10 @@
 #pragma once
 
-#include "inc/block.h"
+#include "shinobi_immortals/instruction.h"
+#include "shinobi_immortals/block.h"
 #include "inc/clock.h"
-#include "inc/entry.h"
+#include "shinobi_immortals/entry.h"
+#include "shinobi_immortals/checked_cast.h"
 #include "util/util_accounts.c"
 #include "util/util_block.c"
 #include "util/util_entry.c"
@@ -10,42 +12,18 @@
 #include "util/util_token.c"
 
 
-typedef struct
-{
-    // This is the instruction code for AddEntriesToBlockData
-    uint8_t instruction_code;
-
-    // This is the initial uri to use as the uri member of the metaplex metadata.  Its maximum length is 200, the
-    // Metaplex maximum; it is padded with zero bytes, and a 200 byte uri has no terminating zero.
-    uint8_t metaplex_metadata_uri[200];
-
-    // This is the additional creator pubkey to add to the meteplex metadata, or all zeroes to add no second
-    // creator.  The Shinobi Systems vote pubkey is always included as the first creator.
-    SolPubkey second_metaplex_metadata_creator;
-
-    // Index of first entry included here
-    uint16_t first_entry;
-
-    // Each account to be computed requires as ha256 of the metadata + salt to copy into the entry as reveal_sha256,
-    // which will ensure that when the reveal of the entry occurs, it will reveal metadata which was already
-    // determined at the time that the entry was added
-    sha256_t entry_sha256s[0];
-
-} AddEntriesToBlockData;
-
-
 // Forward declaration
-static uint64_t add_entry(SolAccountInfo *entry_accounts, const SolPubkey *block_key, const Block *block,
-                          uint16_t entry_index, const SolPubkey *funding_key, const AddEntriesToBlockData *data,
-                          const sha256_t *entry_sha256, const SolAccountInfo *transaction_accounts,
+static uint64_t add_entry(SolAccountInfo *entry_accounts, const SolPubkey *block_key, const SI_Block *block,
+                          uint16_t entry_index, const SolPubkey *funding_key, const SI_AddEntriesToBlockData *data,
+                          const SI_sha256_t *entry_sha256, const SolAccountInfo *transaction_accounts,
                           int transaction_accounts_len);
 
 
 static uint64_t compute_add_entries_data_size(uint16_t entry_count)
 {
-    const AddEntriesToBlockData *d = 0;
+    const SI_AddEntriesToBlockData *d = 0;
 
-    // The total space needed is from the beginning of AddEntriesToBlockData to the entries element one beyond the
+    // The total space needed is from the beginning of SI_AddEntriesToBlockData to the entries element one beyond the
     // total supported (i.e. if there are 100 entries, then then entry at index 100 starts at the first byte beyond
     // the array)
     return ((uint64_t) &(d->entry_sha256s[entry_count]));
@@ -75,31 +53,31 @@ static uint64_t admin_add_entries_to_block(const SolParameters *params)
 
     // Ensure the the transaction has been authenticated by the admin
     if (!is_admin_account(state_account, admin_account->key)) {
-        return Error_PermissionDenied;
+        return SI_Error_PermissionDenied;
     }
 
     // Make sure that the input data is the correct size
     if (params->data_len != compute_add_entries_data_size(entry_count)) {
-        return Error_InvalidDataSize;
+        return SI_Error_InvalidDataSize;
     }
 
     // Cast to instruction data
-    const AddEntriesToBlockData *data = (AddEntriesToBlockData *) params->data;
+    const SI_AddEntriesToBlockData *data = (SI_AddEntriesToBlockData *) params->data;
 
     // Get the validated Block data
-    Block *block = get_validated_block(block_account);
+    SI_Block *block = (SI_Block *) SI_checked_cast_block_account(block_account, 0);
     if (!block) {
-        return Error_InvalidAccount_First + 3;
+        return SI_Error_InvalidAccount_First + 3;
     }
 
     // If the block is already complete, then can't add entries
-    if (is_block_complete(block)) {
-        return Error_BlockAlreadyComplete;
+    if (SI_block_is_complete(block)) {
+        return SI_Error_BlockAlreadyComplete;
     }
 
     // Make sure that the entry range is within the range of entries in the block
     if ((data->first_entry + entry_count) > block->config.total_entry_count) {
-        return Error_InvalidData_First + 2;
+        return SI_Error_InvalidData_First + 2;
     }
 
     // Add each entry one by one
@@ -115,11 +93,11 @@ static uint64_t admin_add_entries_to_block(const SolParameters *params)
         SolAccountInfo *entry_accounts = &(params->ka[9 + (4 * i)]);
 
         // This is the entry details for the entry
-        const sha256_t *entry_sha256 = &(data->entry_sha256s[i]);
+        const SI_sha256_t *entry_sha256 = &(data->entry_sha256s[i]);
 
         // Don't allow an all-zero SHA-256.  It is meaningless in this context and can only cause unexpected behaviors
-        if (is_all_zeroes(entry_sha256, sizeof(*entry_sha256))) {
-            return Error_InvalidData_First + 3;
+        if (SI_is_all_zeroes(entry_sha256, sizeof(*entry_sha256))) {
+            return SI_Error_InvalidData_First + 3;
         }
 
         // Add the entry
@@ -138,10 +116,10 @@ static uint64_t admin_add_entries_to_block(const SolParameters *params)
     }
 
     // If the block has just been completed, then set the block_start_time to the current time.
-    if (is_block_complete(block)) {
+    if (SI_block_is_complete(block)) {
         Clock clock;
         if (sol_get_clock_sysvar(&clock)) {
-            return Error_FailedToGetClock;
+            return SI_Error_FailedToGetClock;
         }
         block->block_start_timestamp = clock.unix_timestamp;
         // If the number of mysteries is 0, then the mystery phase is already done, and so the reveal phase starts
@@ -155,9 +133,9 @@ static uint64_t admin_add_entries_to_block(const SolParameters *params)
 }
 
 
-static uint64_t add_entry(SolAccountInfo *entry_accounts, const SolPubkey *block_key, const Block *block,
-                          uint16_t entry_index, const SolPubkey *funding_key, const AddEntriesToBlockData *data,
-                          const sha256_t *entry_sha256, const SolAccountInfo *transaction_accounts,
+static uint64_t add_entry(SolAccountInfo *entry_accounts, const SolPubkey *block_key, const SI_Block *block,
+                          uint16_t entry_index, const SolPubkey *funding_key, const SI_AddEntriesToBlockData *data,
+                          const SI_sha256_t *entry_sha256, const SolAccountInfo *transaction_accounts,
                           int transaction_accounts_len)
 {
     SolAccountInfo *entry_account =                     &(entry_accounts[0]);
@@ -167,16 +145,16 @@ static uint64_t add_entry(SolAccountInfo *entry_accounts, const SolPubkey *block
 
     // Check permissions
     if (!entry_account->is_writable) {
-        return Error_InvalidAccountPermissions_First + 9;
+        return SI_Error_InvalidAccountPermissions_First + 9;
     }
     if (!mint_account->is_writable) {
-        return Error_InvalidAccountPermissions_First + 10;
+        return SI_Error_InvalidAccountPermissions_First + 10;
     }
     if (!token_account->is_writable) {
-        return Error_InvalidAccountPermissions_First + 11;
+        return SI_Error_InvalidAccountPermissions_First + 11;
     }
     if (!metaplex_metadata_account->is_writable) {
-        return Error_InvalidAccountPermissions_First + 12;
+        return SI_Error_InvalidAccountPermissions_First + 12;
     }
 
     // Create the mint account
@@ -226,9 +204,9 @@ static uint64_t add_entry(SolAccountInfo *entry_accounts, const SolPubkey *block
     }
 
     // Initialize the entry account data
-    Entry *entry = (Entry *) (entry_account->data);
+    SI_Entry *entry = (SI_Entry *) (entry_account->data);
 
-    entry->data_type = DataType_Entry;
+    entry->account_type = SI_AccountType_Entry;
 
     entry->block_pubkey = *block_key;
 

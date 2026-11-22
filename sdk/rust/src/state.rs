@@ -14,11 +14,12 @@
 use bytemuck::{Pod, Zeroable};
 use solana_address::Address;
 
-/// The data type of an account, which is the first field (`data_type`) of each of the program's accounts, so that
-/// one kind of account can never be mistaken for another.  `DataType` in `program/inc/data_type.h`.
+/// The type of an account, which is the first field (`account_type`) of each of the program's accounts, so that one
+/// kind of account can never be mistaken for another.  `SI_AccountType` in
+/// `sdk/c/inc/shinobi_immortals/account_type.h`.
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum DataType {
+pub enum AccountType {
     /// Never used for valid data: it is what an uninitialized account would hold
     Invalid = 0,
     /// [`ProgramState`]
@@ -35,25 +36,25 @@ pub enum DataType {
     Authority = 6,
 }
 
-impl DataType {
+impl AccountType {
     /// Returns the data type of the given code, or `None` if it is not a data type
-    pub const fn from_u32(code: u32) -> Option<DataType> {
+    pub const fn from_u32(code: u32) -> Option<AccountType> {
         match code {
-            0 => Some(DataType::Invalid),
-            1 => Some(DataType::ProgramState),
-            2 => Some(DataType::Block),
-            3 => Some(DataType::Entry),
-            4 => Some(DataType::Bid),
-            5 => Some(DataType::Whitelist),
-            6 => Some(DataType::Authority),
+            0 => Some(AccountType::Invalid),
+            1 => Some(AccountType::ProgramState),
+            2 => Some(AccountType::Block),
+            3 => Some(AccountType::Entry),
+            4 => Some(AccountType::Bid),
+            5 => Some(AccountType::Whitelist),
+            6 => Some(AccountType::Authority),
             _ => None,
         }
     }
 }
 
 
-/// The states that an entry can be in, as the program decides them (`EntryState` in `program/inc/entry.h`; see
-/// [`Entry::state`]).
+/// The states that an entry can be in, as the program decides them (`SI_EntryState` in
+/// `sdk/c/inc/shinobi_immortals/entry.h`; see [`Entry::state`]).
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EntryState {
@@ -94,12 +95,12 @@ fn c_string(field: &[u8]) -> &[u8] {
 // Program state ------------------------------------------------------------------------------------------------------
 
 /// The program state account (at [`crate::id::PROGRAM_STATE`]), which identifies the admin, and holds the reward rate
-/// measured by MeasureRewardRate.  `ProgramState` in `program/inc/program_state.h`.
+/// measured by MeasureRewardRate.  `SI_ProgramState` in `sdk/c/inc/shinobi_immortals/program_state.h`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct ProgramState {
-    /// [`DataType::ProgramState`]
-    pub data_type: u32,
+    /// [`AccountType::ProgramState`]
+    pub account_type: u32,
     /// The admin, the only account that may perform the admin instructions
     pub admin_pubkey: Address,
     /// The annual reward rate of a delegator to Shinobi Systems, as a fraction of 2^32 (see
@@ -120,15 +121,16 @@ pub struct ProgramState {
 
 // Authority ----------------------------------------------------------------------------------------------------------
 
-/// The program's authority account (at [`crate::id::AUTHORITY`]).  `Authority` in `program/inc/authority.h`.
+/// The program's authority account (at [`crate::id::AUTHORITY`]).  `SI_Authority` in
+/// `sdk/c/inc/shinobi_immortals/authority.h`.
 ///
 /// The authority account holds the purchase prices of mysteries in escrow, from when each is bought until its entry is
 /// revealed (the price then goes to the admin) or refunded (the price goes back to the buyer).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct Authority {
-    /// [`DataType::Authority`]
-    pub data_type: u32,
+    /// [`AccountType::Authority`]
+    pub account_type: u32,
     _padding0: [u8; 4],
     /// The total held in escrow: the sum of the purchase prices of all mysteries that have been bought and since been
     /// neither revealed nor refunded
@@ -139,7 +141,8 @@ pub struct Authority {
 // Block --------------------------------------------------------------------------------------------------------------
 
 /// The configuration of a block, set when it is created and never changed.  `BlockConfiguration` in
-/// `program/inc/block.h`, which describes each field fully.  Its fields are ordered so that it has no padding.
+/// `sdk/c/inc/shinobi_immortals/block.h`, which describes each field fully.  Its fields are ordered so that it has no
+/// padding.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct BlockConfiguration {
@@ -182,18 +185,19 @@ impl BlockConfiguration {
 }
 
 
-/// A block: a group of entries that are created and sold together.  `Block` in `program/inc/block.h`.
+/// A block: a group of entries that are created and sold together.  `SI_Block` in
+/// `sdk/c/inc/shinobi_immortals/block.h`.
 ///
 /// A block account's data is this structure followed by the block's `entries_added_bitmap`: one bit for each entry of
 /// the block, set once that entry has been added (see [`Block::entry_added`]).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct Block {
-    /// [`DataType::Block`]
-    pub data_type: u32,
+    /// [`AccountType::Block`]
+    pub account_type: u32,
     _padding0: [u8; 4],
     /// The block's configuration, which never changes.  Entries copy some of it into their own fields when they are
-    /// added (see `program/inc/block.h`).
+    /// added (see `sdk/c/inc/shinobi_immortals/block.h`).
     pub config: BlockConfiguration,
     /// The number of entries added so far
     pub added_entries_count: u16,
@@ -215,14 +219,14 @@ impl Block {
     }
 
     /// Whether the (complete) block has met its reveal criteria at time `unix_timestamp`: all of its mysteries have
-    /// been sold, or its mystery phase is over.  `is_complete_block_revealable` of the program.
+    /// been sold, or its mystery phase is over.  `SI_block_is_revealable` of the C SDK.
     pub fn is_revealable(&self, unix_timestamp: i64) -> bool {
         (self.mysteries_sold_count == self.config.total_mystery_count) ||
             (unix_timestamp > self.block_start_timestamp.saturating_add(self.config.mystery_phase_duration as i64))
     }
 
     /// When the block's mystery phase ends (or ended): when its last mystery was sold, if all were, or else when its
-    /// mystery phase duration elapses.  `get_mystery_phase_end_timestamp` of the program.
+    /// mystery phase duration elapses.  `SI_block_mystery_phase_end_timestamp` of the C SDK.
     pub fn mystery_phase_end_timestamp(&self) -> i64 {
         if self.mysteries_sold_count == self.config.total_mystery_count {
             self.mystery_phase_end_timestamp
@@ -243,7 +247,7 @@ impl Block {
 
 // Entry --------------------------------------------------------------------------------------------------------------
 
-/// An entry's metadata at one of its levels.  `LevelMetadata` in `program/inc/entry.h`.
+/// An entry's metadata at one of its levels.  `SI_LevelMetadata` in `sdk/c/inc/shinobi_immortals/entry.h`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct LevelMetadata {
@@ -301,7 +305,7 @@ pub const LEVEL_COUNT: usize = 9;
 pub const MAX_LEVEL: u8 = 8;
 
 
-/// An entry's metadata.  `EntryMetadata` in `program/inc/entry.h`, which describes each field fully.
+/// An entry's metadata.  `SI_EntryMetadata` in `sdk/c/inc/shinobi_immortals/entry.h`, which describes each field fully.
 ///
 /// The metadata is final only once the entry is revealed: until then it may be incomplete, and the admin may still
 /// change it.  [`Entry::revealed_metadata`] returns it only when it is final.
@@ -321,7 +325,7 @@ pub struct EntryMetadata {
 
 
 /// The part of an entry that is used while it is in an auction.  The anonymous `auction` struct of `Entry` in
-/// `program/inc/entry.h`.
+/// `sdk/c/inc/shinobi_immortals/entry.h`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct EntryAuction {
@@ -333,7 +337,7 @@ pub struct EntryAuction {
 
 
 /// The part of an entry that is used while it is owned.  The anonymous `owned` struct of `Entry` in
-/// `program/inc/entry.h`.
+/// `sdk/c/inc/shinobi_immortals/entry.h`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct EntryOwned {
@@ -344,15 +348,16 @@ pub struct EntryOwned {
 }
 
 
-/// An entry: one Shinobi Immortal.  `Entry` in `program/inc/entry.h`, which describes each field fully.
+/// An entry: one Shinobi Immortal.  `SI_Entry` in `sdk/c/inc/shinobi_immortals/entry.h`, which describes each field
+/// fully.
 ///
 /// The Immortal itself is the single token of the mint `mint_pubkey`; whoever holds that token owns the Immortal (see
 /// [`crate::load::verify_immortal`]).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct Entry {
-    /// [`DataType::Entry`]
-    pub data_type: u32,
+    /// [`AccountType::Entry`]
+    pub account_type: u32,
     /// The entry's block
     pub block_pubkey: Address,
     /// The group of the entry's block
@@ -464,9 +469,9 @@ impl Entry {
         !self.is_staked() || (self.epochs_staked_counted_to_epoch >= current_epoch)
     }
 
-    /// The entry's state at time `unix_timestamp`, exactly as the program decides it (`get_entry_state` of
-    /// `program/util/util_entry.c`).  The specific pre-reveal states can only be told apart with the entry's block;
-    /// without it, an unrevealed entry is [`EntryState::PreReveal`].
+    /// The entry's state at time `unix_timestamp`, exactly as the program decides it (`SI_entry_state` of
+    /// `sdk/c/src/state.c`).  The specific pre-reveal states can only be told apart with the entry's
+    /// block; without it, an unrevealed entry is [`EntryState::PreReveal`].
     pub fn state(&self, block: Option<&Block>, unix_timestamp: i64) -> EntryState {
         if self.reauthorized() {
             return EntryState::Reauthorized;
@@ -508,12 +513,12 @@ impl Entry {
 
 // Bid ----------------------------------------------------------------------------------------------------------------
 
-/// A bid on an entry in auction, whose lamports are the bid.  `Bid` in `program/inc/bid.h`.
+/// A bid on an entry in auction, whose lamports are the bid.  `SI_Bid` in `sdk/c/inc/shinobi_immortals/bid.h`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct Bid {
-    /// [`DataType::Bid`]
-    pub data_type: u32,
+    /// [`AccountType::Bid`]
+    pub account_type: u32,
     /// The mint of the entry bid on
     pub mint_pubkey: Address,
     /// The bidder
@@ -523,16 +528,16 @@ pub struct Bid {
 
 // Whitelist ----------------------------------------------------------------------------------------------------------
 
-/// The most entries that a whitelist can hold (`MAX_WHITELIST_ENTRIES` in `program/inc/whitelist.h`)
+/// The most entries that a whitelist can hold (`SI_MAX_WHITELIST_ENTRIES` in `sdk/c/inc/shinobi_immortals/whitelist.h`)
 pub const MAX_WHITELIST_ENTRIES: usize = 300;
 
 /// The whitelist of a block: the accounts that may buy its entries during its whitelist period.  `Whitelist` in
-/// `program/inc/whitelist.h`.
+/// `sdk/c/inc/shinobi_immortals/whitelist.h`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct Whitelist {
-    /// [`DataType::Whitelist`]
-    pub data_type: u32,
+    /// [`AccountType::Whitelist`]
+    pub account_type: u32,
     /// The number of entries in use
     pub count: u16,
     /// The whitelisted accounts; only the first `count` are in use (see [`Whitelist::entries()`])

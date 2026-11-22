@@ -8,8 +8,8 @@
 # The test validator pays rewards at the start of every epoch (about every 10 seconds), during which MeasureRewardRate
 # does nothing; so tests that wait for something to happen run the instruction repeatedly until it does.
 #
-# Program state layout (program/inc/program_state.h): reward_rate (u32) at 36, reward_rate_window (u64) at 40,
-# snapshot_stake (u64) at 48, snapshot_epoch (u64) at 56, snapshot_epoch_start_timestamp (i64) at 64.
+# Program state layout (sdk/c/inc/shinobi_immortals/program_state.h): reward_rate (u32) at 36, reward_rate_window (u64)
+# at 40, snapshot_stake (u64) at 48, snapshot_epoch (u64) at 56, snapshot_epoch_start_timestamp (i64) at 64.
 
 
 # This must be set so that anyone_measure_reward_rate_tx.sh uses the correct vote account

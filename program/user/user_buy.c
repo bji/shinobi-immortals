@@ -1,24 +1,13 @@
 #pragma once
 
+#include "shinobi_immortals/instruction.h"
 #include "inc/types.h"
-#include "util/util_math.c"
-#include "util/util_calculations.c"
+#include "checked_math.h"
+#include "shinobi_immortals/calc.h"
+#include "shinobi_immortals/checked_cast.h"
 #include "util/util_token.c"
 #include "util/util_transfer_lamports.c"
 #include "util/util_whitelist.c"
-
-
-typedef struct
-{
-    // This is the instruction code for Buy
-    uint8_t instruction_code;
-
-    // Maximum price to pay in lamports.  Needed because the user may otherwise be shown a buy price that is less
-    // than the actual price if their queries of chain state show a later block height than the actual block
-    // height.  That would be rare, but users should be protected.
-    uint64_t maximum_price_lamports;
-
-} BuyData;
 
 
 static uint64_t user_buy(const SolParameters *params)
@@ -45,48 +34,48 @@ static uint64_t user_buy(const SolParameters *params)
 
     // Ensure that the correct admin account was passed in
     if (!is_admin_account(state_account, admin_account->key)) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // Make sure that the input data is the correct size
-    if (params->data_len != sizeof(BuyData)) {
-        return Error_InvalidDataSize;
+    if (params->data_len != sizeof(SI_BuyData)) {
+        return SI_Error_InvalidDataSize;
     }
 
     // Cast to instruction data
-    const BuyData *data = (BuyData *) params->data;
+    const SI_BuyData *data = (SI_BuyData *) params->data;
 
     // This is the block data
-    Block *block = get_validated_block(block_account);
+    SI_Block *block = (SI_Block *) SI_checked_cast_block_account(block_account, 0);
     if (!block) {
-        return Error_InvalidAccount_First + 4;
+        return SI_Error_InvalidAccount_First + 4;
     }
 
     // Ensure that the block is complete; cannot buy anything from a block that is not complete yet
-    if (!is_block_complete(block)) {
-        return Error_BlockNotComplete;
+    if (!SI_block_is_complete(block)) {
+        return SI_Error_BlockNotComplete;
     }
 
     // This is the entry data
-    Entry *entry = get_validated_entry_of_block(entry_account, block_account->key);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_of_block_account(block_account->key, entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 6;
+        return SI_Error_InvalidAccount_First + 6;
     }
 
     // Check that the correct token account address is supplied
     if (!SolPubkey_same(entry_token_account->key, &(entry->token_pubkey))) {
-        return Error_InvalidAccount_First + 7;
+        return SI_Error_InvalidAccount_First + 7;
     }
 
     // Check that the correct mint account address is supplied
     if (!SolPubkey_same(entry_mint_account->key, &(entry->mint_pubkey))) {
-        return Error_InvalidAccount_First + 8;
+        return SI_Error_InvalidAccount_First + 8;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // No need to check that the token is owned by the program; if it is not, then the SPL token program invoke of the
@@ -96,28 +85,28 @@ static uint64_t user_buy(const SolParameters *params)
     const SolAccountInfo *funds_destination_account;
     uint64_t purchase_price_lamports;
 
-    switch (get_entry_state(block, entry, &clock)) {
-    case EntryState_PreRevealOwned:
-    case EntryState_WaitingForRevealOwned:
-    case EntryState_Owned:
-    case EntryState_OwnedAndStaked:
-    case EntryState_Reauthorized:
+    switch (SI_entry_state(entry, block, clock.unix_timestamp)) {
+    case SI_EntryState_PreRevealOwned:
+    case SI_EntryState_WaitingForRevealOwned:
+    case SI_EntryState_Owned:
+    case SI_EntryState_OwnedAndStaked:
+    case SI_EntryState_Reauthorized:
         // Already owned (a reauthorized entry was necessarily owned when it was reauthorized), can't be purchased again
-        return Error_AlreadyOwned;
+        return SI_Error_AlreadyOwned;
 
-    case EntryState_WaitingForRevealUnowned:
+    case SI_EntryState_WaitingForRevealUnowned:
         // In reveal grace period waiting for reveal, can't be purchased
-        return Error_EntryWaitingForReveal;
+        return SI_Error_EntryWaitingForReveal;
 
-    case EntryState_InAuction:
+    case SI_EntryState_InAuction:
         // In auction, can't be purchased, can only be bid on
-        return Error_EntryInAuction;
+        return SI_Error_EntryInAuction;
 
-    case EntryState_WaitingToBeClaimed:
+    case SI_EntryState_WaitingToBeClaimed:
         // Has a winning auction bid, can't be purchased
-        return Error_EntryWaitingToBeClaimed;
+        return SI_Error_EntryWaitingToBeClaimed;
 
-    case EntryState_PreRevealUnowned:
+    case SI_EntryState_PreRevealUnowned:
         // Pre-reveal but not owned yet.  Can be purchased as a mystery.
 
         // The destination of funds is the authority account, which is where the purchase price is stored until
@@ -126,10 +115,10 @@ static uint64_t user_buy(const SolParameters *params)
         funds_destination_account = authority_account;
 
         // Compute price of mystery
-        purchase_price_lamports = compute_price(block->config.mystery_phase_duration,
-                                                block->config.mystery_start_price_lamports,
-                                                block->config.minimum_price_lamports,
-                                                saturating_sub(clock.unix_timestamp, block->block_start_timestamp));
+        purchase_price_lamports =
+            SI_compute_price(block->config.mystery_phase_duration, block->config.mystery_start_price_lamports,
+                             block->config.minimum_price_lamports,
+                             SI_saturating_sub(clock.unix_timestamp, block->block_start_timestamp));
 
         // Update the entry's block to indicate that one more mystery was purchased.  If this is the last
         // mystery to purchase before the block becomes revealable, then the block reveal period begins.
@@ -140,7 +129,7 @@ static uint64_t user_buy(const SolParameters *params)
 
         break;
 
-    case EntryState_Unowned:
+    case SI_EntryState_Unowned:
         // Unowned, revealed, and not in an auction.  Can be purchased.
 
         // The destination of funds is the admin account
@@ -151,29 +140,30 @@ static uint64_t user_buy(const SolParameters *params)
         if (entry->has_auction) {
             purchase_price_lamports = block->config.minimum_price_lamports;
         }
-        // Else, use compute_price to compute the price of a non-auction entry
+        // Else, use SI_compute_price to compute the price of a non-auction entry
         else {
-            purchase_price_lamports = compute_price(entry->duration, entry->non_auction_start_price_lamports,
-                                                    entry->minimum_price_lamports,
-                                                    saturating_sub(clock.unix_timestamp, entry->reveal_timestamp));
+            purchase_price_lamports =
+                SI_compute_price(entry->duration, entry->non_auction_start_price_lamports,
+                                 entry->minimum_price_lamports,
+                                 SI_saturating_sub(clock.unix_timestamp, entry->reveal_timestamp));
         }
 
         break;
 
-    case EntryState_PreReveal:
-        // This case isn't possible because a block was provided to get_entry_state
-        return Error_InternalProgrammingError;
+    case SI_EntryState_PreReveal:
+        // This case isn't possible because a block was provided to SI_entry_state
+        return SI_Error_InternalProgrammingError;
     }
 
     // Check to make sure that the actual price is not higher than the price that the user has indicated willingness
     // to pay
     if (purchase_price_lamports > data->maximum_price_lamports) {
-        return Error_PriceTooHigh;
+        return SI_Error_PriceTooHigh;
     }
 
     // Check to ensure that the funds source has at least the purchase price lamports
     if (purchase_price_lamports > *(funding_account->lamports)) {
-        return Error_InsufficientFunds;
+        return SI_Error_InsufficientFunds;
     }
 
     // If the block has a whitelist enabled, check to make sure that the funding account is whitelisted.  This will
@@ -182,7 +172,7 @@ static uint64_t user_buy(const SolParameters *params)
     if ((block->config.whitelist_duration > 0) &&
         (clock.unix_timestamp < (block->block_start_timestamp + block->config.whitelist_duration)) &&
         !whitelist_check(whitelist_account, block_account->key, funding_account->key)) {
-        return Error_FailedWhitelistCheck;
+        return SI_Error_FailedWhitelistCheck;
     }
 
     // Transfer the purchase price from the funds source to the funds destination account
@@ -193,7 +183,7 @@ static uint64_t user_buy(const SolParameters *params)
     // that the admin may withdraw from the authority account.  It leaves escrow when the entry is revealed or
     // refunded.
     if (funds_destination_account == authority_account) {
-        Authority *authority = (Authority *) authority_account->data;
+        SI_Authority *authority = (SI_Authority *) authority_account->data;
         authority->mystery_escrow_lamports += purchase_price_lamports;
     }
 

@@ -49,7 +49,7 @@ function make_cluster(send_error)
     let blockhashes = [ ];
     let block_height = 50;
 
-    // The program state account: its data type, then the admin's address, and no measured reward rate or snapshot
+    // The program state account: its account type, then the admin's address, and no measured reward rate or snapshot
     let program_state = new Uint8Array(72);
     program_state[0] = 1;
     program_state.set(Base.address_to_bytes(ADMIN), 4);

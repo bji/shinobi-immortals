@@ -134,31 +134,33 @@ REFERENCE_STAKE_PUBKEY_C_ARRAY="$REFERENCE_STAKE_PUBKEY_C_ARRAY"
     \$SOURCE_ROOT/program/entrypoint.c                                                     \\
     program.so                                                                             \\
     -I\$SOURCE_ROOT/program                                                                \\
+    -I\$SOURCE_ROOT/sdk/c/inc                                                              \\
+    -I\$SOURCE_ROOT/sdk/c/src                                                              \\
     -DSUPERUSER_PUBKEY_ARRAY="\$SUPERUSER_PUBKEY_C_ARRAY"                                  \\
-    -DSTATE_PUBKEY_ARRAY="\$STATE_PUBKEY_C_ARRAY"                                          \\
-    -DSTATE_BUMP_SEED="\$STATE_BUMP_SEED"                                                  \\
-    -DAUTHORITY_PUBKEY_ARRAY="\$AUTHORITY_PUBKEY_C_ARRAY"                                  \\
-    -DAUTHORITY_BUMP_SEED="\$AUTHORITY_BUMP_SEED"                                          \\
-    -DKI_MINT_PUBKEY_ARRAY="\$KI_MINT_PUBKEY_C_ARRAY"                                      \\
-    -DKI_MINT_BUMP_SEED="\$KI_MINT_BUMP_SEED"                                              \\
-    -DKI_METADATA_PUBKEY_ARRAY="\$KI_METADATA_PUBKEY_C_ARRAY"                              \\
-    -DBID_MARKER_MINT_PUBKEY_ARRAY="\$BID_MARKER_MINT_PUBKEY_C_ARRAY"                      \\
-    -DBID_MARKER_MINT_BUMP_SEED="\$BID_MARKER_MINT_BUMP_SEED"                              \\
-    -DBID_MARKER_METADATA_PUBKEY_ARRAY="\$BID_MARKER_METADATA_PUBKEY_C_ARRAY"              \\
-    -DREFERENCE_STAKE_PUBKEY_ARRAY="\$REFERENCE_STAKE_PUBKEY_C_ARRAY"                      \\
-    -DREFERENCE_STAKE_BUMP_SEED="\$REFERENCE_STAKE_BUMP_SEED"                              \\
-    -DSHINOBI_SYSTEMS_VOTE_PUBKEY_ARRAY="\$SHINOBI_SYSTEMS_VOTE_PUBKEY_C_ARRAY"            \\
-    -DSELF_PROGRAM_PUBKEY_ARRAY="\$SELF_PROGRAM_PUBKEY_C_ARRAY"                            \\
-    -DSYSTEM_PROGRAM_PUBKEY_ARRAY="\$SYSTEM_PROGRAM_PUBKEY_C_ARRAY"                        \\
-    -DMETAPLEX_PROGRAM_PUBKEY_ARRAY="\$METAPLEX_PROGRAM_PUBKEY_C_ARRAY"                    \\
-    -DSPL_TOKEN_PROGRAM_PUBKEY_ARRAY="\$SPL_TOKEN_PROGRAM_PUBKEY_C_ARRAY"                  \\
-    -DSPL_ASSOCIATED_TOKEN_ACCOUNT_PROGRAM_PUBKEY_ARRAY="\$SPLATA_PROGRAM_PUBKEY_C_ARRAY"  \\
-    -DSTAKE_PROGRAM_PUBKEY_ARRAY="\$STAKE_PROGRAM_PUBKEY_C_ARRAY"                          \\
-    -DCLOCK_SYSVAR_PUBKEY_ARRAY="\$CLOCK_SYSVAR_PUBKEY_C_ARRAY"                            \\
-    -DRENT_SYSVAR_PUBKEY_ARRAY="\$RENT_SYSVAR_PUBKEY_C_ARRAY"                              \\
-    -DSTAKE_HISTORY_SYSVAR_PUBKEY_ARRAY="\$STAKE_HISTORY_SYSVAR_PUBKEY_C_ARRAY"            \\
-    -DSTAKE_CONFIG_SYSVAR_PUBKEY_ARRAY="\$STAKE_CONFIG_SYSVAR_PUBKEY_C_ARRAY"            \\
-    -DEPOCH_REWARDS_SYSVAR_PUBKEY_ARRAY="\$EPOCH_REWARDS_SYSVAR_PUBKEY_C_ARRAY"
+    -DSI_STATE_PUBKEY_ARRAY="\$STATE_PUBKEY_C_ARRAY"                                       \\
+    -DSI_STATE_BUMP_SEED="\$STATE_BUMP_SEED"                                               \\
+    -DSI_AUTHORITY_PUBKEY_ARRAY="\$AUTHORITY_PUBKEY_C_ARRAY"                               \\
+    -DSI_AUTHORITY_BUMP_SEED="\$AUTHORITY_BUMP_SEED"                                       \\
+    -DSI_KI_MINT_PUBKEY_ARRAY="\$KI_MINT_PUBKEY_C_ARRAY"                                   \\
+    -DSI_KI_MINT_BUMP_SEED="\$KI_MINT_BUMP_SEED"                                           \\
+    -DSI_KI_METADATA_PUBKEY_ARRAY="\$KI_METADATA_PUBKEY_C_ARRAY"                           \\
+    -DSI_BID_MARKER_MINT_PUBKEY_ARRAY="\$BID_MARKER_MINT_PUBKEY_C_ARRAY"                   \\
+    -DSI_BID_MARKER_MINT_BUMP_SEED="\$BID_MARKER_MINT_BUMP_SEED"                           \\
+    -DSI_BID_MARKER_METADATA_PUBKEY_ARRAY="\$BID_MARKER_METADATA_PUBKEY_C_ARRAY"           \\
+    -DSI_REFERENCE_STAKE_PUBKEY_ARRAY="\$REFERENCE_STAKE_PUBKEY_C_ARRAY"                   \\
+    -DSI_REFERENCE_STAKE_BUMP_SEED="\$REFERENCE_STAKE_BUMP_SEED"                           \\
+    -DSI_SHINOBI_SYSTEMS_VOTE_PUBKEY_ARRAY="\$SHINOBI_SYSTEMS_VOTE_PUBKEY_C_ARRAY"         \\
+    -DSI_SELF_PROGRAM_PUBKEY_ARRAY="\$SELF_PROGRAM_PUBKEY_C_ARRAY"                         \\
+    -DSI_SYSTEM_PROGRAM_PUBKEY_ARRAY="\$SYSTEM_PROGRAM_PUBKEY_C_ARRAY"                     \\
+    -DSI_METAPLEX_PROGRAM_PUBKEY_ARRAY="\$METAPLEX_PROGRAM_PUBKEY_C_ARRAY"                 \\
+    -DSI_SPL_TOKEN_PROGRAM_PUBKEY_ARRAY="\$SPL_TOKEN_PROGRAM_PUBKEY_C_ARRAY"               \\
+    -DSI_SPL_ASSOCIATED_TOKEN_ACCOUNT_PROGRAM_PUBKEY_ARRAY="\$SPLATA_PROGRAM_PUBKEY_C_ARRAY"  \\
+    -DSI_STAKE_PROGRAM_PUBKEY_ARRAY="\$STAKE_PROGRAM_PUBKEY_C_ARRAY"                       \\
+    -DSI_CLOCK_SYSVAR_PUBKEY_ARRAY="\$CLOCK_SYSVAR_PUBKEY_C_ARRAY"                         \\
+    -DSI_RENT_SYSVAR_PUBKEY_ARRAY="\$RENT_SYSVAR_PUBKEY_C_ARRAY"                           \\
+    -DSI_STAKE_HISTORY_SYSVAR_PUBKEY_ARRAY="\$STAKE_HISTORY_SYSVAR_PUBKEY_C_ARRAY"         \\
+    -DSI_STAKE_CONFIG_SYSVAR_PUBKEY_ARRAY="\$STAKE_CONFIG_SYSVAR_PUBKEY_C_ARRAY"           \\
+    -DSI_EPOCH_REWARDS_SYSVAR_PUBKEY_ARRAY="\$EPOCH_REWARDS_SYSVAR_PUBKEY_C_ARRAY"
 
 strip -s --strip-unneeded program.so
 EOF

@@ -108,7 +108,7 @@ emit price/zero-duration 2 0 1000000 100000 0 100000
 emit price/end 2 100 1000000 100000 100 100000
 emit price/after-end 2 100 1000000 100000 "$MAX" 100000
 emit price/constant 2 100 1000000 1000000 50 1000000
-# The sale price curve (compute_price in program/util/util_calculations.c), with steepness k = 1069
+# The sale price curve (SI_compute_price in sdk/c/src/calc.c), with steepness k = 1069
 # (PRICE_CURVE_STEEPNESS), for duration T, start price S, floor E and elapsed seconds t, before the end:
 #   E + floor(floor((S - E) * T / (kt + T)) * k(T - t) / ((k + 1)T))
 # evaluated independently in dc's arbitrary precision, so no intermediate value can overflow; dc's integer division

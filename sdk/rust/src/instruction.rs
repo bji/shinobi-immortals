@@ -17,7 +17,8 @@ use alloc::vec::Vec;
 use solana_address::Address;
 use solana_instruction::{AccountMeta, Instruction};
 
-/// The code of each instruction, which is the first byte of its data (`Instruction` in `program/entrypoint.c`)
+/// The code of each instruction, which is the first byte of its data (`SI_InstructionCode` in
+/// `sdk/c/inc/shinobi_immortals/instruction.h`)
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum InstructionCode {
@@ -100,8 +101,8 @@ impl core::error::Error for BuildError {}
 /// The longest Metaplex metadata URI, in bytes (the Metaplex maximum)
 pub const MAX_URI_LENGTH: usize = 200;
 
-/// The most addresses that one AddWhitelistEntries instruction can add (`MAX_WHITELIST_ADD_ENTRIES` in
-/// `program/admin/admin_add_whitelist_entries.c`)
+/// The most addresses that one AddWhitelistEntries instruction can add (`SI_MAX_WHITELIST_ADD_ENTRIES` in
+/// `sdk/c/inc/shinobi_immortals/instruction.h`)
 pub const MAX_WHITELIST_ADD_ENTRIES: usize = 28;
 
 
@@ -128,9 +129,9 @@ fn entry_address_of(entry: &Entry) -> Address {
 /// Initialize: initializes the program, creating its program state account (recording `admin` as the admin), its
 /// authority account, the Ki and bid marker mints and their metadata, and the reference stake account (funded with 2
 /// SOL beyond its rent exempt reserve, and delegated to Shinobi Systems), all paid for by the superuser.  This can be
-/// done only once.  `initial_reward_bps` is the annual reward rate, in basis points (from 100 to 2000), that a delegator
-/// to Shinobi Systems is estimated to earn; LevelUp uses it until MeasureRewardRate measures the real rate, which moves
-/// the rate from it gradually.  (`scripts/super_initialize_tx.sh`)
+/// done only once.  `initial_reward_bps` is the annual reward rate, in basis points (from 100 to 2000), that a
+/// delegator to Shinobi Systems is estimated to earn; LevelUp uses it until MeasureRewardRate measures the real rate,
+/// which moves the rate from it gradually.  (`scripts/super_initialize_tx.sh`)
 pub fn initialize(superuser: &Address, admin: &Address, initial_reward_bps: u32) -> Instruction {
     let accounts = alloc::vec![
         // The superuser, who must sign, and who pays for the accounts that are created
@@ -158,8 +159,8 @@ pub fn initialize(superuser: &Address, admin: &Address, initial_reward_bps: u32)
         account(&id::STAKE_PROGRAM, false, false),
     ];
 
-    // The instruction code, the admin's address, 3 bytes of padding (InitializeData in program/super/super_initialize.c
-    // aligns its u32), and the initial reward rate
+    // The instruction code, the admin's address, 3 bytes of padding (SI_InitializeData in
+    // sdk/c/inc/shinobi_immortals/instruction.h aligns its u32), and the initial reward rate
     let mut data = alloc::vec![InstructionCode::Initialize as u8];
     data.extend_from_slice(admin.as_ref());
     data.extend_from_slice(&[0; 3]);
@@ -178,7 +179,8 @@ pub fn set_admin(superuser: &Address, new_admin: &Address) -> Instruction {
         account(&id::PROGRAM_STATE, false, true),
     ];
 
-    // The instruction code and then the new admin's address (UpdateAdminData in program/super/super_set_admin.c)
+    // The instruction code and then the new admin's address (SI_SetAdminData in
+    // sdk/c/inc/shinobi_immortals/instruction.h)
     let mut data = alloc::vec![InstructionCode::SetAdmin as u8];
     data.extend_from_slice(new_admin.as_ref());
 
@@ -213,8 +215,9 @@ pub fn create_block(admin: &Address, config: &BlockConfiguration, funding: Optio
         account(&pda::whitelist_address(&block), false, false),
     ];
 
-    // The instruction code, 7 bytes of padding (CreateBlockData in program/admin/admin_create_block.c aligns the
-    // configuration to 8 bytes), and then the BlockConfiguration, whose fields are ordered so that it has no padding
+    // The instruction code, 7 bytes of padding (SI_CreateBlockData in sdk/c/inc/shinobi_immortals/instruction.h aligns
+    // the configuration to 8 bytes), and then the BlockConfiguration, whose fields are ordered so that it has no
+    // padding
     let mut data = alloc::vec![InstructionCode::CreateBlock as u8, 0, 0, 0, 0, 0, 0, 0];
     data.extend_from_slice(&config.group_number.to_le_bytes());
     data.extend_from_slice(&config.block_number.to_le_bytes());
@@ -279,7 +282,7 @@ pub fn add_entries_to_block(admin: &Address, group_number: u32, block_number: u3
         accounts.push(account(&pda::metaplex_metadata_address(&mint), false, true));
     }
 
-    // AddEntriesToBlockData in program/admin/admin_add_entries_to_block.c: the instruction code, the zero padded uri,
+    // SI_AddEntriesToBlockData in sdk/c/inc/shinobi_immortals/instruction.h: the instruction code, the zero padded uri,
     // the second creator, a byte of padding to align the u16 that follows, the first entry's index, and the SHA-256
     // of each entry
     let mut data = alloc::vec![InstructionCode::AddEntriesToBlock as u8];
@@ -315,8 +318,8 @@ pub fn set_metadata_bytes(admin: &Address, group_number: u32, block_number: u32,
         account(&entry, false, true),
     ];
 
-    // SetMetadataBytesData in program/admin/admin_set_metadata_bytes.c: the instruction code, a byte of padding, the
-    // start index, the number of bytes, and the bytes
+    // SI_SetMetadataBytesData in sdk/c/inc/shinobi_immortals/instruction.h: the instruction code, a byte of padding,
+    // the start index, the number of bytes, and the bytes
     let mut data = alloc::vec![InstructionCode::SetMetadataBytes as u8, 0];
     data.extend_from_slice(&start_index.to_le_bytes());
     data.extend_from_slice(&count.to_le_bytes());
@@ -357,8 +360,8 @@ pub fn reveal_entries(admin: &Address, group_number: u32, block_number: u32, fir
         accounts.push(account(&pda::metaplex_metadata_address(&mint), false, true));
     }
 
-    // RevealEntriesData in program/admin/admin_reveal_entries.c: the instruction code, a byte of padding, the first
-    // entry's index, 4 bytes of padding to align the u64s that follow, and the salt of each entry
+    // SI_RevealEntriesData in sdk/c/inc/shinobi_immortals/instruction.h: the instruction code, a byte of padding, the
+    // first entry's index, 4 bytes of padding to align the u64s that follow, and the salt of each entry
     let mut data = alloc::vec![InstructionCode::RevealEntries as u8, 0];
     data.extend_from_slice(&first_entry_index.to_le_bytes());
     data.extend_from_slice(&[0; 4]);
@@ -396,7 +399,7 @@ pub fn add_whitelist_entries(admin: &Address, group_number: u32, block_number: u
         account(&id::SYSTEM_PROGRAM, false, false),
     ];
 
-    // AddWhitelistEntriesData in program/admin/admin_add_whitelist_entries.c: the instruction code, a byte of padding,
+    // SI_AddWhitelistEntriesData in sdk/c/inc/shinobi_immortals/instruction.h: the instruction code, a byte of padding,
     // the number of addresses, and the addresses
     let mut data = alloc::vec![InstructionCode::AddWhitelistEntries as u8, 0];
     data.extend_from_slice(&(addresses.len() as u16).to_le_bytes());
@@ -409,7 +412,7 @@ pub fn add_whitelist_entries(admin: &Address, group_number: u32, block_number: u
 
 
 /// DeleteWhitelist: deletes the whitelist of the block `block_number` of group `group_number`, returning its lamports
-/// to the admin (see `whitelist_duration` in `program/inc/block.h` for when this is allowed).
+/// to the admin (see `whitelist_duration` in `sdk/c/inc/shinobi_immortals/block.h` for when this is allowed).
 /// (`scripts/admin_delete_whitelist_tx.sh`)
 pub fn delete_whitelist(admin: &Address, group_number: u32, block_number: u32) -> Instruction {
     let block = pda::block_address(group_number, block_number);
@@ -429,8 +432,8 @@ pub fn delete_whitelist(admin: &Address, group_number: u32, block_number: u32) -
 }
 
 
-/// The account that [`withdraw_excess`] withdraws from (`WithdrawExcessAccountType` in
-/// `program/admin/admin_withdraw_excess.c`)
+/// The account that [`withdraw_excess`] withdraws from (`SI_WithdrawExcessAccountType` in
+/// `sdk/c/inc/shinobi_immortals/instruction.h`)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WithdrawExcessAccount {
     /// The program state account
@@ -519,7 +522,7 @@ pub fn buy(entry: &Entry, maximum_price_lamports: u64, wallet: &Address, admin: 
         account(&id::SYSTEM_PROGRAM, false, false),
     ];
 
-    // The instruction code, 7 bytes of padding (BuyData aligns its u64), and the maximum price
+    // The instruction code, 7 bytes of padding (SI_BuyData aligns its u64), and the maximum price
     let mut data = alloc::vec![InstructionCode::Buy as u8, 0, 0, 0, 0, 0, 0, 0];
     data.extend_from_slice(&maximum_price_lamports.to_le_bytes());
 
@@ -571,7 +574,7 @@ pub fn bid(entry: &Entry, minimum_bid_lamports: u64, maximum_bid_lamports: u64, 
         account(&id::SPL_TOKEN_PROGRAM, false, false),
     ];
 
-    // The instruction code, 7 bytes of padding (BidData aligns its u64s), and the minimum and maximum bids
+    // The instruction code, 7 bytes of padding (SI_BidData aligns its u64s), and the minimum and maximum bids
     let mut data = alloc::vec![InstructionCode::Bid as u8, 0, 0, 0, 0, 0, 0, 0];
     data.extend_from_slice(&minimum_bid_lamports.to_le_bytes());
     data.extend_from_slice(&maximum_bid_lamports.to_le_bytes());
@@ -747,7 +750,7 @@ pub fn level_up(entry: &Entry, ki_to_apply: u64, wallet: &Address) -> Instructio
         account(&id::PROGRAM_STATE, false, false),
     ];
 
-    // The instruction code, 7 bytes of padding (LevelUpData aligns its u64), and the most Ki to apply
+    // The instruction code, 7 bytes of padding (SI_LevelUpData aligns its u64), and the most Ki to apply
     let mut data = alloc::vec![InstructionCode::LevelUp as u8, 0, 0, 0, 0, 0, 0, 0];
     data.extend_from_slice(&ki_to_apply.to_le_bytes());
 
@@ -858,8 +861,8 @@ pub fn measure_reward_rate(require_measured: bool) -> Instruction {
         account(&id::STAKE_PROGRAM, false, false),
     ];
 
-    // The instruction code, and whether to fail if no measurement is made (MeasureRewardRateData in
-    // program/anyone/anyone_measure_reward_rate.c)
+    // The instruction code, and whether to fail if no measurement is made (SI_MeasureRewardRateData in
+    // sdk/c/inc/shinobi_immortals/instruction.h)
     instruction(accounts, alloc::vec![InstructionCode::MeasureRewardRate as u8, require_measured as u8])
 }
 
@@ -902,7 +905,7 @@ pub fn reauthorize(entry: &Entry, admin: &Address, token_owner: &Address, new_me
         account(&id::SPL_TOKEN_PROGRAM, false, false),
     ];
 
-    // ReauthorizeData in program/special/special_reauthorize.c: the instruction code, whether to reauthorize the
+    // SI_ReauthorizeData in sdk/c/inc/shinobi_immortals/instruction.h: the instruction code, whether to reauthorize the
     // metadata, and the new metadata authority (ignored by the program if not reauthorizing it)
     let mut data = alloc::vec![InstructionCode::Reauthorize as u8, new_metadata_authority.is_some() as u8];
     data.extend_from_slice(new_metadata_authority.unwrap_or(&id::SYSTEM_PROGRAM).as_ref());

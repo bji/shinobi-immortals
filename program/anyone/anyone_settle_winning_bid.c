@@ -1,5 +1,6 @@
 #pragma once
 
+#include "shinobi_immortals/checked_cast.h"
 #include "util/util_accounts.c"
 #include "util/util_bid.c"
 #include "util/util_rent.c"
@@ -72,57 +73,58 @@ static uint64_t anyone_settle_winning_bid(const SolParameters *params)
 
     // This instruction takes no data beyond the instruction code byte, so ensure that no data was supplied
     if (params->data_len != 1) {
-        return Error_InvalidDataSize;
+        return SI_Error_InvalidDataSize;
     }
 
     // This is the entry data
-    Entry *entry = get_validated_entry(entry_account);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_account(entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 1;
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Ensure that the correct admin account was passed in
     if (!is_admin_account(state_account, admin_account->key)) {
-        return Error_InvalidAccount_First + 4;
+        return SI_Error_InvalidAccount_First + 4;
     }
 
     // Check to make sure that the entry_token_account is the correct account for this entry
     if (!SolPubkey_same(entry_token_account->key, &(entry->token_pubkey))) {
-        return Error_InvalidAccount_First + 5;
+        return SI_Error_InvalidAccount_First + 5;
     }
 
     // Check to make sure that the entry_mint_account is the correct account for this entry
     if (!SolPubkey_same(entry_mint_account->key, &(entry->mint_pubkey))) {
-        return Error_InvalidAccount_First + 6;
+        return SI_Error_InvalidAccount_First + 6;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // The only time that a winning bid could possibly be settled is if the entry is in the WaitingToBeClaimed state:
     // its auction has ended with a winning bid, and that bid has not been settled yet
-    if (get_entry_state(0, entry, &clock) != EntryState_WaitingToBeClaimed) {
-        return Error_CannotClaimBid;
+    if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_WaitingToBeClaimed) {
+        return SI_Error_CannotClaimBid;
     }
 
-    // Get the validated bid account data
-    const Bid *bid = get_validated_bid(bid_account);
+    // Get the validated bid account data: the SDK checks the owner, the account type, the size, and the alignment (the
+    // reason for a failure is not needed)
+    const SI_Bid *bid = SI_checked_cast_bid_account(bid_account, 0);
     if (!bid) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // Only the winning bid of the entry can be settled
     if (!SolPubkey_same(bid_account->key, &(entry->auction.winning_bid_pubkey))) {
-        return Error_CannotClaimBid;
+        return SI_Error_CannotClaimBid;
     }
 
     // The bidder account must be the bidder that is recorded in the bid.  The bidder does not sign, so this is what
     // ensures that the token, and any excess lamports, go to the bidder and to nobody else.
     if (!SolPubkey_same(bidder_account->key, &(bid->bidder_pubkey))) {
-        return Error_InvalidAccount_First + 9;
+        return SI_Error_InvalidAccount_First + 9;
     }
 
     // The token destination account must be the bidder's associated token account for the entry's mint.  No other
@@ -130,22 +132,22 @@ static uint64_t anyone_settle_winning_bid(const SolParameters *params)
     SolPubkey bidder_token_pubkey;
     if (!compute_associated_token_address(bidder_account->key, &(entry->mint_pubkey), &bidder_token_pubkey) ||
         !SolPubkey_same(token_destination_account->key, &bidder_token_pubkey)) {
-        return Error_InvalidAccount_First + 8;
+        return SI_Error_InvalidAccount_First + 8;
     }
 
     // The bidder may settle at any time.  The bidder is the one settling if the funding account, which has signed, is
     // the bidder's account.  Anyone else must wait until SETTLE_WINNING_BID_DELAY_SECONDS have passed since the end
-    // of the auction, which is the same end of auction that get_entry_state uses.
+    // of the auction, which is the same end of auction that SI_entry_state uses.
     if (!SolPubkey_same(funding_account->key, bidder_account->key) &&
-        ((entry->reveal_timestamp + entry->duration + ((timestamp_t) SETTLE_WINNING_BID_DELAY_SECONDS)) >
+        ((entry->reveal_timestamp + entry->duration + ((SI_timestamp_t) SETTLE_WINNING_BID_DELAY_SECONDS)) >
          clock.unix_timestamp)) {
-        return Error_OnlyBidderCanSettleYet;
+        return SI_Error_OnlyBidderCanSettleYet;
     }
 
     // The bid marker can only be reclaimed if the bidder is the one settling, since burning the bid marker tokens and
     // closing the bid marker token account require the bidder's signature
     if (reclaim_bid_marker && !SolPubkey_same(funding_account->key, bidder_account->key)) {
-        return Error_FailedToReclaimBidMarkerToken;
+        return SI_Error_FailedToReclaimBidMarkerToken;
     }
 
     // Ensure that the token destination account exists.  If the account at the bidder's associated token account

@@ -58,7 +58,8 @@
 //!   instruction ([`instruction::update_epochs_staked`]) before the game's own instruction in the same transaction,
 //!   and then check [`Entry::epochs_staked_is_current`].
 //! - **The block.**  The entry's block (`block_pubkey`) holds the time at which the entry's life began
-//!   (`block_start_timestamp`); [`load::check_block_of_entry`] verifies a block account given with an entry.
+//!   (`block_start_timestamp`); [`load::load_block_of_entry`] loads it from a block account given with an entry,
+//!   checking that it is the entry's.
 //!
 //! # Compatibility
 //!
@@ -91,5 +92,5 @@ pub mod account_view;
 
 pub use load::Error;
 pub use solana_address::Address;
-pub use state::{Authority, Bid, Block, BlockConfiguration, DataType, Entry, EntryMetadata, EntryState, LevelMetadata,
+pub use state::{AccountType, Authority, Bid, Block, BlockConfiguration, Entry, EntryMetadata, EntryState, LevelMetadata,
                 ProgramState, Whitelist};

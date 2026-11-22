@@ -1,30 +1,15 @@
 #pragma once
 
+#include "shinobi_immortals/checked_cast.h"
+#include "shinobi_immortals/instruction.h"
 #include "inc/clock.h"
 #include "util/util_accounts.c"
 #include "util/util_block.c"
 
 
-typedef struct
-{
-    // This is the instruction code for SetMetadataBytes
-    uint8_t instruction_code;
-
-    // Index of the first byte of metadata to set
-    uint16_t start_index;
-
-    // Number of bytes of metadata to set
-    uint16_t bytes_count;
-
-    // The bytes of metadata to copy in
-    uint8_t bytes[];
-
-} SetMetadataBytesData;
-
-
 static uint64_t compute_set_metadata_bytes_data_size(uint16_t bytes_count)
 {
-    const SetMetadataBytesData *b = 0;
+    const SI_SetMetadataBytesData *b = 0;
 
     return ((uint64_t) &(b->bytes[bytes_count]));
 }
@@ -43,56 +28,56 @@ static uint64_t admin_set_metadata_bytes(const SolParameters *params)
 
     // Ensure the the transaction has been authenticated by the admin
     if (!is_admin_account(state_account, admin_account->key)) {
-        return Error_PermissionDenied;
+        return SI_Error_PermissionDenied;
     }
 
     // Get the instruction data
-    if (params->data_len < sizeof(SetMetadataBytesData)) {
-        return Error_InvalidDataSize;
+    if (params->data_len < sizeof(SI_SetMetadataBytesData)) {
+        return SI_Error_InvalidDataSize;
     }
 
-    const SetMetadataBytesData *data = (SetMetadataBytesData *) params->data;
+    const SI_SetMetadataBytesData *data = (SI_SetMetadataBytesData *) params->data;
 
     // Get the block data
-    const Block *block = get_validated_block(block_account);
+    const SI_Block *block = SI_checked_cast_block_account(block_account, 0);
     if (!block) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // Get the entry data
-    Entry *entry = get_validated_entry_of_block(entry_account, block_account->key);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_of_block_account(block_account->key, entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 3;
+        return SI_Error_InvalidAccount_First + 3;
     }
 
     // Make sure that the block is complete; can't be setting metadata into blocks for which all the entries
     // have not been added yet
-    if (!is_block_complete(block)) {
-        return Error_BlockNotComplete;
+    if (!SI_block_is_complete(block)) {
+        return SI_Error_BlockNotComplete;
     }
 
     // Make sure that the block has achieved its reveal criteria
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
-    if (!is_complete_block_revealable(block, &clock)) {
-        return Error_BlockNotRevealable;
+    if (!SI_block_is_revealable(block, clock.unix_timestamp)) {
+        return SI_Error_BlockNotRevealable;
     }
 
     if (params->data_len != compute_set_metadata_bytes_data_size(data->bytes_count)) {
-        return Error_InvalidDataSize;
+        return SI_Error_InvalidDataSize;
     }
 
     // Check to make sure that the data written will not go beyond the bounds of the metadata
-    if (((uint32_t) data->start_index + (uint32_t) data->bytes_count) > sizeof(EntryMetadata)) {
-        return Error_InvalidData_First + 1;
+    if (((uint32_t) data->start_index + (uint32_t) data->bytes_count) > sizeof(SI_EntryMetadata)) {
+        return SI_Error_InvalidData_First + 1;
     }
 
     // The entry can only have its metadata set if it's waiting for reveal, i.e. in a PreReveal state
     // Not passing in block because don't care which exact PreReveal state it is
-    if (get_entry_state(0, entry, &clock) != EntryState_PreReveal) {
-        return Error_AlreadyRevealed;
+    if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_PreReveal) {
+        return SI_Error_AlreadyRevealed;
     }
 
     // All checks passed, set the data

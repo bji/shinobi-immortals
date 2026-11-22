@@ -121,7 +121,7 @@ pub fn make_entry(group_number: u32, block_number: u32, entry_index: u16, stake_
     let block = pda::block_address(group_number, block_number);
     let mint = pda::entry_mint_address(&block, entry_index);
     let mut entry: Entry = bytemuck::Zeroable::zeroed();
-    entry.data_type = 3;
+    entry.account_type = 3;
     entry.block_pubkey = block;
     entry.group_number = group_number;
     entry.block_number = block_number;

@@ -6,7 +6,7 @@
 //! Accounts: 0, the player (signer); 1, the Immortal's entry; 2, the token account holding it; 3, the entry's block.
 
 use pinocchio::{error::ProgramError, AccountView, Address, ProgramResult};
-use shinobi_immortals::account_view::{check_block_of_entry, verify_immortal};
+use shinobi_immortals::account_view::{load_block_of_entry, verify_immortal};
 
 pinocchio::entrypoint!(process_instruction);
 
@@ -25,7 +25,7 @@ pub fn process_instruction(_program_id: &Address, accounts: &mut [AccountView], 
     let entry = verify_immortal(entry, token, player.address())?;
 
     // 3. The block must be the entry's
-    let block = check_block_of_entry(&entry, block)?;
+    let block = load_block_of_entry(&entry, block)?;
 
     // 4. Only a revealed Immortal's metadata is final
     let level = entry.current_level_metadata().ok_or(ProgramError::InvalidAccountData)?;

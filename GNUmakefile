@@ -1,16 +1,17 @@
 SDK_ROOT?=./build_tools/sdk
 
-program.so: $(wildcard program/*.c program/*.h program/*/*.c program/*/*.h) build_program.sh
+program.so: $(wildcard program/*.c program/*.h program/*/*.c program/*/*.h) \
+            $(wildcard sdk/c/src/*.c sdk/c/src/*.h sdk/c/inc/*.h sdk/c/inc/shinobi_immortals/*.h) build_program.sh
 	SDK_ROOT=$(SDK_ROOT) SOURCE_ROOT=. ./build_program.sh
 
 build_program.sh: make_build_program.sh
 	./make_build_program.sh program-key.json super-key.json BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2 > $@
 
 .PHONY: test base-tests test-calculations test-destake-deactivated-elsewhere test-reference-stake-deactivated \
-        test-auction-extension test-sdk-js test-sdk-rust sdk-js-packages clean clean-test clean-test-sdk-js \
-        clean-test-sdk-rust clean-sdk-js-packages
+        test-auction-extension test-sdk-c test-sdk-js test-sdk-rust sdk-js-packages clean clean-test \
+        clean-test-sdk-js clean-test-sdk-rust clean-sdk-js-packages
 test: base-tests test-calculations test-destake-deactivated-elsewhere test-reference-stake-deactivated \
-      test-auction-extension test-sdk-js test-sdk-rust
+      test-auction-extension test-sdk-c test-sdk-js test-sdk-rust
 
 base-tests:
 	SOURCE=`pwd` ./test/program/test.sh
@@ -26,6 +27,9 @@ test-reference-stake-deactivated:
 
 test-auction-extension:
 	SOURCE=`pwd` ./test/program/test_auction_extension.sh
+
+test-sdk-c:
+	./test/sdk/c/run_tests.sh
 
 test-sdk-js:
 	./test/sdk/js/run_tests.sh

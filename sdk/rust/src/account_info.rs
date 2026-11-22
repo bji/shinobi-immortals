@@ -40,9 +40,9 @@ pub fn verify_immortal<'a>(entry: &'a AccountInfo, token: &AccountInfo, wallet: 
 }
 
 
-/// Verifies that `block` is the block of `entry` (which must itself be trusted), and returns the block
-/// ([`load::check_block_of_entry`])
-pub fn check_block_of_entry<'a>(entry: &Entry, block: &'a AccountInfo) -> Result<Ref<'a, Block>, Error> {
+/// Loads the block of `entry` (which must itself be trusted) from `block`, after checking that `block` is the entry's
+/// block ([`load::load_block_of_entry`])
+pub fn load_block_of_entry<'a>(entry: &Entry, block: &'a AccountInfo) -> Result<Ref<'a, Block>, Error> {
     if *block.key != entry.block_pubkey {
         return Err(Error::WrongBlock);
     }

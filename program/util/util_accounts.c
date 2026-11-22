@@ -3,8 +3,10 @@
 #include "solana_sdk.h"
 
 #include "inc/constants.h"
-#include "inc/authority.h"
-#include "inc/program_state.h"
+#include "shinobi_immortals/state.h"
+#include "shinobi_immortals/pda.h"
+#include "shinobi_immortals/authority.h"
+#include "shinobi_immortals/program_state.h"
 #include "util/util_rent.c"
 #include "util/util_transfer_lamports.c"
 
@@ -25,24 +27,10 @@ typedef struct __attribute__((__packed__))
 } util_AssignData;
 
 
-static bool is_all_zeroes(const void *data, uint32_t length)
-{
-    const uint8_t *d = (uint8_t *) data;
-
-    while (length--) {
-        if (*d++) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-
 // This function is only called from contexts for which an "all zero pubkey" is considered to be "empty".
 static bool is_empty_pubkey(const SolPubkey *pubkey)
 {
-    return is_all_zeroes(pubkey, sizeof(SolPubkey));
+    return SI_is_all_zeroes(pubkey, sizeof(SolPubkey));
 }
 
 
@@ -67,12 +55,12 @@ static bool get_admin_account_address(const SolAccountInfo *state_account, SolPu
     }
 
     // The data must be correctly sized
-    if (state_account->data_len != sizeof(ProgramState)) {
+    if (state_account->data_len != sizeof(SI_ProgramState)) {
         return false;
     }
 
     // Get a reference to the admin pubkey from the program_state
-    const ProgramState *program_state = (ProgramState *) (state_account->data);
+    const SI_ProgramState *program_state = (SI_ProgramState *) (state_account->data);
 
     *fill_in = program_state->admin_pubkey;
 
@@ -152,18 +140,7 @@ static bool is_metaplex_metadata_program(const SolPubkey *pubkey)
 static bool compute_associated_token_address(const SolPubkey *owner_key, const SolPubkey *mint_key,
                                              SolPubkey *fill_in)
 {
-    // The seeds of an associated token account are the owner, the token program, and the mint, and the program that it
-    // is derived from is the Associated Token Account program
-    SolSignerSeed seeds[] = { { (uint8_t *) owner_key, sizeof(*owner_key) },
-                              { (uint8_t *) &(Constants.spl_token_program_pubkey),
-                                sizeof(Constants.spl_token_program_pubkey) },
-                              { (uint8_t *) mint_key, sizeof(*mint_key) } };
-
-    uint8_t bump_seed;
-
-    return (sol_try_find_program_address(seeds, ARRAY_LEN(seeds),
-                                         &(Constants.spl_associated_token_account_program_pubkey),
-                                         fill_in, &bump_seed) == 0);
+    return SI_find_associated_token_address(owner_key, mint_key, fill_in, 0);
 }
 
 
@@ -186,8 +163,8 @@ typedef struct __attribute__((__packed__))
 } util_CreateAccountData;
 
 
-// Funds, allocates, and assigns [new_account].  Returns 0 on success, or Error_InvalidResize if the account is owned by
-// a program other than the system program or this program and is not already [space] bytes in size.  Any failure of
+// Funds, allocates, and assigns [new_account].  Returns 0 on success, or SI_Error_InvalidResize if the account is owned
+// by a program other than the system program or this program and is not already [space] bytes in size.  Any failure of
 // the system program aborts the transaction with the system program's error.
 static uint64_t create_account(SolAccountInfo *new_account, const SolPubkey *funding_account_key,
                                const SolPubkey *owner_account_key, const uint64_t funding_lamports,
@@ -240,7 +217,7 @@ static uint64_t create_account(SolAccountInfo *new_account, const SolPubkey *fun
         }
         // Else, cannot resize an account that is not owned by the system or this program
         else {
-            return Error_InvalidResize;
+            return SI_Error_InvalidResize;
         }
     }
 

@@ -2,8 +2,11 @@
 
 #include "solana_sdk.h"
 
+#include "shinobi_immortals/id.h"
+#include "shinobi_immortals/types.h"
 
-// Number of lamports per SOL (1 billion)
+
+// The number of lamports per SOL (1 billion)
 #define LAMPORTS_PER_SOL (1000ul * 1000ul * 1000ul)
 
 // The number of lamports that Initialize delegates in the reference stake account, in addition to its rent exempt
@@ -41,8 +44,8 @@
 // seconds left in the auction moves the auction's end to this many seconds after the bid, so that every bid leaves
 // other bidders time to respond, and nothing is gained by bidding at the last moment.  There is no limit to the number
 // of extensions: an auction continues for as long as bidders keep outbidding each other, each time by at least
-// MINIMUM_BID_INCREMENT_BPS (see util_calculations.c).  It may only be overridden at build time, which is done only to
-// build the program that the tests use.
+// SI_MINIMUM_BID_INCREMENT_BPS (see shinobi_immortals/calc.c).  It may only be overridden at build time, which is done
+// only to build the program that the tests use.
 #ifndef AUCTION_EXTENSION_SECONDS
 #define AUCTION_EXTENSION_SECONDS (10ul * 60ul)
 #endif
@@ -66,37 +69,6 @@
 
 // Shinobi Immortals auction token metadata uri
 #define BID_MARKER_TOKEN_METADATA_URI "https://www.shinobi-systems.com/nifty_stakes/bid_marker.json"
-
-
-// Each different PDA type has its own unique prefix, to ensure that even if other seed values between different PDA
-// account types would result in overlapping addresses, the addresses in fact never overlap
-typedef enum
-{
-    PDA_Account_Seed_Prefix_State = 1,
-
-    PDA_Account_Seed_Prefix_Authority = 2,
-
-    PDA_Account_Seed_Prefix_Ki_Mint = 3,
-
-    PDA_Account_Seed_Prefix_Mint = 4,
-
-    PDA_Account_Seed_Prefix_Token = 5,
-
-    PDA_Account_Seed_Prefix_Bid = 6,
-
-    PDA_Account_Seed_Prefix_Bid_Marker_Mint = 7,
-
-    PDA_Account_Seed_Prefix_Bid_Marker_Token = 8,
-
-    PDA_Account_Seed_Prefix_Whitelist = 9,
-
-    PDA_Account_Seed_Prefix_Block = 10,
-
-    PDA_Account_Seed_Prefix_Entry = 11,
-
-    PDA_Account_Seed_Prefix_Reference_Stake = 12
-
-} PDA_Account_Seed_Prefix;
 
 
 // These are constant values that the program can use.  An instance of Constants is initialized by entrypoint and
@@ -209,76 +181,76 @@ static const _Constants Constants =
     SUPERUSER_PUBKEY_ARRAY,
 
     // state_pubkey
-    STATE_PUBKEY_ARRAY,
+    SI_STATE_PUBKEY_ARRAY,
 
     // state_seed_bytes
-    { PDA_Account_Seed_Prefix_State, STATE_BUMP_SEED },
+    { SI_PDA_Account_Seed_Prefix_State, SI_STATE_BUMP_SEED },
 
     // authority_pubkey
-    AUTHORITY_PUBKEY_ARRAY,
+    SI_AUTHORITY_PUBKEY_ARRAY,
 
     // authority_seed_bytes
-    { PDA_Account_Seed_Prefix_Authority, AUTHORITY_BUMP_SEED },
+    { SI_PDA_Account_Seed_Prefix_Authority, SI_AUTHORITY_BUMP_SEED },
 
     // reference_stake_pubkey
-    REFERENCE_STAKE_PUBKEY_ARRAY,
+    SI_REFERENCE_STAKE_PUBKEY_ARRAY,
 
     // reference_stake_seed_bytes
-    { PDA_Account_Seed_Prefix_Reference_Stake, REFERENCE_STAKE_BUMP_SEED },
+    { SI_PDA_Account_Seed_Prefix_Reference_Stake, SI_REFERENCE_STAKE_BUMP_SEED },
 
     // ki_mint_pubkey
-    KI_MINT_PUBKEY_ARRAY,
+    SI_KI_MINT_PUBKEY_ARRAY,
 
     // ki_mint_seed_bytes
-    { PDA_Account_Seed_Prefix_Ki_Mint, KI_MINT_BUMP_SEED },
+    { SI_PDA_Account_Seed_Prefix_Ki_Mint, SI_KI_MINT_BUMP_SEED },
 
     // ki_metadata_pubkey
-    KI_METADATA_PUBKEY_ARRAY,
+    SI_KI_METADATA_PUBKEY_ARRAY,
 
     // bid_marker_mint_pubkey
-    BID_MARKER_MINT_PUBKEY_ARRAY,
+    SI_BID_MARKER_MINT_PUBKEY_ARRAY,
 
     // bid_marker_mint_seed_bytes
-    { PDA_Account_Seed_Prefix_Bid_Marker_Mint, BID_MARKER_MINT_BUMP_SEED },
+    { SI_PDA_Account_Seed_Prefix_Bid_Marker_Mint, SI_BID_MARKER_MINT_BUMP_SEED },
 
     // bid_marker_metadata_pubkey
-    BID_MARKER_METADATA_PUBKEY_ARRAY,
+    SI_BID_MARKER_METADATA_PUBKEY_ARRAY,
 
     // shinobi_systems_vote_pubkey
-    SHINOBI_SYSTEMS_VOTE_PUBKEY_ARRAY,
+    SI_SHINOBI_SYSTEMS_VOTE_PUBKEY_ARRAY,
 
     // Shinobi Immortals program_pubkey
-    SELF_PROGRAM_PUBKEY_ARRAY,
+    SI_SELF_PROGRAM_PUBKEY_ARRAY,
 
     // system_program_pubkey
-    SYSTEM_PROGRAM_PUBKEY_ARRAY,
+    SI_SYSTEM_PROGRAM_PUBKEY_ARRAY,
 
     // metaplex_program_pubkey
-    METAPLEX_PROGRAM_PUBKEY_ARRAY,
+    SI_METAPLEX_PROGRAM_PUBKEY_ARRAY,
 
     // spl_token_program_pubkey
-    SPL_TOKEN_PROGRAM_PUBKEY_ARRAY,
+    SI_SPL_TOKEN_PROGRAM_PUBKEY_ARRAY,
 
     // spl_associated_token_account_program_pubkey
-    SPL_ASSOCIATED_TOKEN_ACCOUNT_PROGRAM_PUBKEY_ARRAY,
+    SI_SPL_ASSOCIATED_TOKEN_ACCOUNT_PROGRAM_PUBKEY_ARRAY,
 
     // stake_program_pubkey
-    STAKE_PROGRAM_PUBKEY_ARRAY,
+    SI_STAKE_PROGRAM_PUBKEY_ARRAY,
 
     // clock_sysvar_pubkey
-    CLOCK_SYSVAR_PUBKEY_ARRAY,
+    SI_CLOCK_SYSVAR_PUBKEY_ARRAY,
 
     // rent_sysvar_pubkey
-    RENT_SYSVAR_PUBKEY_ARRAY,
+    SI_RENT_SYSVAR_PUBKEY_ARRAY,
 
     // stake_history_sysvar_id
-    STAKE_HISTORY_SYSVAR_PUBKEY_ARRAY,
+    SI_STAKE_HISTORY_SYSVAR_PUBKEY_ARRAY,
 
     // stake_config_account
-    STAKE_CONFIG_SYSVAR_PUBKEY_ARRAY,
+    SI_STAKE_CONFIG_SYSVAR_PUBKEY_ARRAY,
 
     // epoch_rewards_sysvar_pubkey
-    EPOCH_REWARDS_SYSVAR_PUBKEY_ARRAY
+    SI_EPOCH_REWARDS_SYSVAR_PUBKEY_ARRAY
 };
 
 

@@ -1,7 +1,7 @@
 'use strict';
 
 // Tests that the calculations of sdk/js/shinobi_immortals_base.js, which mirror those of
-// program/util/util_calculations.c, give the same results as the program.  It uses the same reference vectors that
+// sdk/c/src/calc.c, give the same results as the program.  It uses the same reference vectors that
 // test/program/calculation_vectors.sh generates for the program's calculation tests (test/program/unit_tests.c),
 // whose expected values that script computes independently, with dc.
 //

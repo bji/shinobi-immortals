@@ -1,20 +1,11 @@
 #pragma once
 
-#include "inc/block.h"
+#include "shinobi_immortals/block.h"
+#include "shinobi_immortals/checked_cast.h"
+#include "shinobi_immortals/instruction.h"
 #include "util/util_entry.c"
 #include "util/util_rent.c"
 #include "util/util_whitelist.c"
-
-// instruction data type for CreateBlock instruction.
-typedef struct
-{
-    // This is the instruction code for CreateBlock
-    uint8_t instruction_code;
-
-    // The actual configuration of the block is provided
-    BlockConfiguration config;
-
-} CreateBlockData;
 
 
 // Creates a new block of entries
@@ -35,31 +26,31 @@ static uint64_t admin_create_block(const SolParameters *params)
 
     // Ensure the the transaction has been authenticated by the admin
     if (!is_admin_account(state_account, admin_account->key)) {
-        return Error_PermissionDenied;
+        return SI_Error_PermissionDenied;
     }
 
     // If the block exists and is a valid block, then fail - can't re-create a valid block
-    if (get_validated_block(block_account)) {
-        return Error_InvalidAccount_First + 3;
+    if (SI_checked_cast_block_account(block_account, 0)) {
+        return SI_Error_InvalidAccount_First + 3;
     }
 
     // Ensure that the instruction data is the correct size
-    if (params->data_len != sizeof(CreateBlockData)) {
-        return Error_InvalidDataSize;
+    if (params->data_len != sizeof(SI_CreateBlockData)) {
+        return SI_Error_InvalidDataSize;
     }
 
     // Cast to instruction data
-    const CreateBlockData *data = (CreateBlockData *) params->data;
+    const SI_CreateBlockData *data = (SI_CreateBlockData *) params->data;
 
-    const BlockConfiguration *config = &(data->config);
+    const SI_BlockConfiguration *config = &(data->config);
 
     // Sanitize inputs
     if (config->total_entry_count == 0) {
-        return Error_InvalidData_First + 0;
+        return SI_Error_InvalidData_First + 0;
     }
     // There cannot be more mysteries than entries.  This is checked regardless of the mystery phase duration.
     if (config->total_mystery_count > config->total_entry_count) {
-        return Error_InvalidData_First + 1;
+        return SI_Error_InvalidData_First + 1;
     }
     // If there are mysteries, then mystery values apply
     if (config->total_mystery_count > 0) {
@@ -67,15 +58,15 @@ static uint64_t admin_create_block(const SolParameters *params)
         // revealable one second after it is completed, while leaving mysteries purchasable in that second.)  The
         // converse, a nonzero duration with no mysteries, is allowed: the duration then has no effect.
         if (config->mystery_phase_duration == 0) {
-            return Error_InvalidData_First + 8;
+            return SI_Error_InvalidData_First + 8;
         }
         // Ensure that the initial mystery price is no more than 100,000,000 SOL to avoid overflow
         if (config->mystery_start_price_lamports > (100ul * 1000ul * 1000ul * LAMPORTS_PER_SOL)) {
-            return Error_InvalidData_First + 2;
+            return SI_Error_InvalidData_First + 2;
         }
         // Ensure that the final mystery price is not greater than the initial mystery price
         if (config->minimum_price_lamports > config->mystery_start_price_lamports) {
-            return Error_InvalidData_First + 3;
+            return SI_Error_InvalidData_First + 3;
         }
     }
 
@@ -85,17 +76,17 @@ static uint64_t admin_create_block(const SolParameters *params)
 
     // Ensure that the final start price is no more than 100,000,000 SOL, to avoid overflow
     if (config->final_start_price_lamports > (100ul * 1000ul * 1000ul * LAMPORTS_PER_SOL)) {
-        return Error_InvalidData_First + 5;
+        return SI_Error_InvalidData_First + 5;
     }
     // Ensure that the final start price is >= the minimum price
     if (config->final_start_price_lamports < config->minimum_price_lamports) {
-        return Error_InvalidData_First + 6;
+        return SI_Error_InvalidData_First + 6;
     }
 
     // Ensure that the minimum price of an entry is >= rent exempt minimum of a bid account, to ensure that bids
     // can always be created
-    if (config->minimum_price_lamports < get_rent_exempt_minimum(sizeof(Bid))) {
-        return Error_InvalidData_First + 7;
+    if (config->minimum_price_lamports < get_rent_exempt_minimum(sizeof(SI_Bid))) {
+        return SI_Error_InvalidData_First + 7;
     }
 
     // If the block uses a whitelist, then its whitelist must already exist and have entries in it.  A whitelist can
@@ -109,12 +100,12 @@ static uint64_t admin_create_block(const SolParameters *params)
         SolPubkey whitelist_address;
         if (!compute_whitelist_address(block_account->key, &whitelist_address) ||
             !SolPubkey_same(whitelist_account->key, &whitelist_address)) {
-            return Error_InvalidAccount_First + 5;
+            return SI_Error_InvalidAccount_First + 5;
         }
         // And it must be a valid whitelist with entries in it
-        const Whitelist *whitelist = get_validated_whitelist(whitelist_account);
+        const SI_Whitelist *whitelist = get_validated_whitelist(whitelist_account);
         if (!whitelist || (whitelist->count == 0)) {
-            return Error_WhitelistRequired;
+            return SI_Error_WhitelistRequired;
         }
     }
 
@@ -126,9 +117,9 @@ static uint64_t admin_create_block(const SolParameters *params)
     }
 
     // The program has succeeded.  Initialize the block data.
-    Block *block = (Block *) (block_account->data);
+    SI_Block *block = (SI_Block *) (block_account->data);
 
-    block->data_type = DataType_Block;
+    block->account_type = SI_AccountType_Block;
 
     block->config = *config;
 

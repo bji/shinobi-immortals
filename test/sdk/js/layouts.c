@@ -1,11 +1,12 @@
-/* Prints, as JSON, the bytes of instances of the program's account data structures (Block, Entry, ProgramState, and
- * Authority, from program/inc), filled with distinct values, together with the value of each field.  The fields are
- * named as the decoders of sdk/js/shinobi_immortals_base.js name them, so that test_program_consistency.js can decode
- * the bytes with those decoders and compare every field.  This checks the decoders' byte offsets against the
- * program's actual structure layouts, as the compiler lays them out.
+/* Prints, as JSON, the bytes of instances of the program's account data structures (SI_Block, SI_Entry,
+ * SI_ProgramState, and SI_Authority, from the C SDK, sdk/c/inc/shinobi_immortals), filled with distinct values,
+ * together with the value of each field.  The fields are named as the decoders of sdk/js/shinobi_immortals_base.js name
+ * them, so that test_program_consistency.js can decode the bytes with those decoders and compare every field.  This
+ * checks the decoders' byte offsets against the program's actual structure layouts, as the compiler lays them out.
  *
  * It is compiled for the host, which lays out these structures as the Solana BPF target does: both are 64 bit little
- * endian targets that align each integer type to its own size.  Usage: cc -I program -o layouts layouts.c; ./layouts
+ * endian targets that align each integer type to its own size.  Usage:
+ *   cc -I sdk/c/inc -include shinobi_immortals/off_chain.h -o layouts layouts.c; ./layouts
  *
  * Each structure is first filled with random bytes, so that padding between fields is not zero (as it need not be
  * on chain), and then every field that the decoders read is set.  Pubkeys are printed as "hex:" followed by their
@@ -18,15 +19,17 @@
 #include <stdio.h>
 #include <string.h>
 
-// The only type that the program's headers need from the Solana SDK
-typedef struct { uint8_t x[32]; } SolPubkey;
+// The C SDK's account structures (built for the host, with off_chain.h included first, which defines the Solana types
+// that they use)
+#include "shinobi_immortals/types.h"
+#include "shinobi_immortals/account_type.h"
+#include "shinobi_immortals/block.h"
+#include "shinobi_immortals/entry.h"
+#include "shinobi_immortals/program_state.h"
+#include "shinobi_immortals/authority.h"
 
-#include "inc/types.h"
-#include "inc/data_type.h"
-#include "inc/block.h"
-#include "inc/entry.h"
-#include "inc/program_state.h"
-#include "inc/authority.h"
+// The number of elements of an array
+#define ARRAY_LEN(x) (sizeof(x) / sizeof((x)[0]))
 
 
 // A fixed-seed xorshift generator, so that the output is the same on every run
@@ -142,11 +145,11 @@ static int64_t random_timestamp(void)
 
 static void block(void)
 {
-    static Block b;
+    static SI_Block b;
 
     fill_random(&b, sizeof(b));
 
-    b.data_type = DataType_Block;
+    b.account_type = SI_AccountType_Block;
     b.config.group_number = (uint32_t) next_u64();
     b.config.block_number = (uint32_t) next_u64();
     b.config.total_entry_count = (uint16_t) next_u64();
@@ -187,11 +190,11 @@ static void block(void)
 
 static void entry(void)
 {
-    static Entry e;
+    static SI_Entry e;
 
     fill_random(&e, sizeof(e));
 
-    e.data_type = DataType_Entry;
+    e.account_type = SI_AccountType_Entry;
     e.group_number = (uint32_t) next_u64();
     e.block_number = (uint32_t) next_u64();
     e.entry_index = (uint16_t) next_u64();
@@ -217,7 +220,7 @@ static void entry(void)
         e.metadata.random[i] = (uint32_t) next_u64();
     }
     for (unsigned i = 0; i < ARRAY_LEN(e.metadata.level_metadata); i++) {
-        LevelMetadata *m = &(e.metadata.level_metadata[i]);
+        SI_LevelMetadata *m = &(e.metadata.level_metadata[i]);
         m->form = (uint32_t) next_u64();
         m->skill = (uint8_t) next_u64();
         m->ki_factor = (uint32_t) next_u64();
@@ -270,7 +273,7 @@ static void entry(void)
     member_prefix("level_metadata");
     printf("[");
     for (unsigned i = 0; i < ARRAY_LEN(e.metadata.level_metadata); i++) {
-        const LevelMetadata *m = &(e.metadata.level_metadata[i]);
+        const SI_LevelMetadata *m = &(e.metadata.level_metadata[i]);
         printf("%s{", i ? "," : "");
         g_first = true;
         print_u64("form", m->form);
@@ -291,11 +294,11 @@ static void entry(void)
 
 static void program_state(void)
 {
-    static ProgramState s;
+    static SI_ProgramState s;
 
     fill_random(&s, sizeof(s));
 
-    s.data_type = DataType_ProgramState;
+    s.account_type = SI_AccountType_ProgramState;
     random_pubkey(&s.admin_pubkey);
 
     begin_structure("program_state", &s, sizeof(s));
@@ -311,11 +314,11 @@ static void program_state(void)
 
 static void authority(void)
 {
-    static Authority a;
+    static SI_Authority a;
 
     fill_random(&a, sizeof(a));
 
-    a.data_type = DataType_Authority;
+    a.account_type = SI_AccountType_Authority;
     a.mystery_escrow_lamports = next_u64();
 
     begin_structure("authority", &a, sizeof(a));
@@ -332,9 +335,9 @@ int main(void)
     entry();
     program_state();
     authority();
-    // The data type values that the decoders check
-    begin("data_types");
-    print_u64("DataType_Authority", DataType_Authority);
+    // The account type values that the decoders check
+    begin("account_types");
+    print_u64("AccountType_Authority", SI_AccountType_Authority);
     end();
     printf("}\n");
     return 0;

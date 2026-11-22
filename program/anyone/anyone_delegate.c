@@ -1,5 +1,6 @@
 #pragma once
 
+#include "shinobi_immortals/checked_cast.h"
 #include "util/util_ki.c"
 #include "util/util_stake.c"
 
@@ -39,53 +40,53 @@ static uint64_t anyone_delegate(const SolParameters *params)
 
     // This instruction takes no data beyond the instruction code byte, so ensure that no data was supplied
     if (params->data_len != 1) {
-        return Error_InvalidDataSize;
+        return SI_Error_InvalidDataSize;
     }
 
     // Get validated block and entry, which checks all validity of those accounts
-    const Block *block = get_validated_block(block_account);
+    const SI_Block *block = SI_checked_cast_block_account(block_account, 0);
     if (!block) {
-        return Error_InvalidAccount_First + 0;
+        return SI_Error_InvalidAccount_First + 0;
     }
 
     // Ensure that the block is complete; cannot stake in a block that is not complete yet
-    if (!is_block_complete(block)) {
-        return Error_BlockNotComplete;
+    if (!SI_block_is_complete(block)) {
+        return SI_Error_BlockNotComplete;
     }
 
     // This is the entry data
-    Entry *entry = get_validated_entry_of_block(entry_account, block_account->key);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_of_block_account(block_account->key, entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 1;
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // Check to make sure that the entry is staked
-    if (get_entry_state(block, entry, &clock) != EntryState_OwnedAndStaked) {
-        return Error_NotStaked;
+    if (SI_entry_state(entry, block, clock.unix_timestamp) != SI_EntryState_OwnedAndStaked) {
+        return SI_Error_NotStaked;
     }
 
     // Check to make sure that the stake account passed in is actually staked in the entry
     if (!SolPubkey_same(&(entry->owned.stake_account), stake_account->key)) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // Decode the stake account
     Stake stake;
     if (!decode_stake_account(stake_account, &stake)) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // If it's in a staked state and not deactivated, then it is delegated to Shinobi Systems: user_stake only leaves a
     // delegated stake account active if it is delegated to Shinobi Systems, and deactivates all others.  There is
     // nothing to do, and this is reported as an error so that the caller knows that nothing was done.
     if ((stake.state == StakeState_Stake) && (stake.stake.delegation.deactivation_epoch == UINT64_MAX)) {
-        return Error_AlreadyDelegated;
+        return SI_Error_AlreadyDelegated;
     }
 
     // The only other states that are acceptable are Initialized, and delegated stake that has been deactivated.  A
@@ -93,7 +94,7 @@ static uint64_t anyone_delegate(const SolParameters *params)
     // validator, or one delegated to Shinobi Systems that was deactivated by the Stake program's DeactivateDelinquent
     // instruction.
     if ((stake.state != StakeState_Initialized) && (stake.state != StakeState_Stake)) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // Before re-delegating, count the epochs staked under the stake account's current delegation, which re-delegating
@@ -123,7 +124,7 @@ static uint64_t anyone_delegate(const SolParameters *params)
 
     // Re-decode the stake account, to get the new delegation information
     if (!decode_stake_account(stake_account, &stake)) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // This is the newly delegated stake

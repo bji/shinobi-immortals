@@ -1,32 +1,35 @@
 #pragma once
 
+#include "account_type.h"
+#include "types.h"
+
 // These are all of the states that an Entry can be in
-typedef enum EntryState
+typedef enum SI_EntryState
 {
     // Entry has not been revealed yet -- the specific pre-reveal state is not known
-    EntryState_PreReveal                  = 0,
+    SI_EntryState_PreReveal                  = 0,
     // Entry has not been revealed yet, and is not yet owned
-    EntryState_PreRevealUnowned           = 1,
+    SI_EntryState_PreRevealUnowned           = 1,
     // Entry is owned, but the containing block has not met its reveal criteria yet
-    EntryState_PreRevealOwned             = 2,
+    SI_EntryState_PreRevealOwned             = 2,
     // The block containing the entry has met the reveal criteria, but the entry has not been revealed yet; it's unowned
-    EntryState_WaitingForRevealUnowned    = 3,
+    SI_EntryState_WaitingForRevealUnowned    = 3,
     // The block containing the entry has met the reveal criteria, but the entry has not been revealed yet; it's owned
-    EntryState_WaitingForRevealOwned      = 4,
+    SI_EntryState_WaitingForRevealOwned      = 4,
     // Entry is in auction
-    EntryState_InAuction                  = 5,
+    SI_EntryState_InAuction                  = 5,
     // Entry is past its auction and waiting to be claimed
-    EntryState_WaitingToBeClaimed         = 6,
+    SI_EntryState_WaitingToBeClaimed         = 6,
     // Entry is past its auction end period but is not owned
-    EntryState_Unowned                    = 7,
+    SI_EntryState_Unowned                    = 7,
     // Entry is owned and revealed, but not staked
-    EntryState_Owned                      = 8,
+    SI_EntryState_Owned                      = 8,
     // Entry is owned, revealed, and staked
-    EntryState_OwnedAndStaked             = 9,
+    SI_EntryState_OwnedAndStaked             = 9,
     // Entry's metadata has been reauthorized to another program.  This is a terminal state: the entry is retired, and
     // this program will not perform any further operation on it, other than letting losing bidders reclaim their bids.
-    EntryState_Reauthorized               = 10
-} EntryState;
+    SI_EntryState_Reauthorized               = 10
+} SI_EntryState;
 
 
 typedef struct
@@ -54,9 +57,9 @@ typedef struct
 
     // SHA-256 of the contents of the Metadata URL at this level.  Used to both verify the metadata and also
     // to allow alternate methods (outside of the scope of this program) for fetching metadata
-    sha256_t uri_contents_sha256;
+    SI_sha256_t uri_contents_sha256;
 
-} LevelMetadata;
+} SI_LevelMetadata;
 
 
 typedef struct
@@ -69,28 +72,28 @@ typedef struct
     uint32_t random[16];
 
     // Metadata for each of the 9 levels
-    LevelMetadata level_metadata[9];
+    SI_LevelMetadata level_metadata[9];
 
     // The fraction by which this entry's Ki harvests are reduced for each day of its life span, as a fraction of
     // UINT32_MAX (so 0 is no reduction at all, and UINT32_MAX is a reduction of everything).  An entry's life span
     // begins when its block was completed (the block's block_start_timestamp) and ends at the current time
     // (Clock.unix_timestamp); a harvest made when the entry's life span is n whole days pays
     //   (1 - (ki_harvest_reduction_per_day / UINT32_MAX))^n
-    // of what it would otherwise pay (see compute_ki_harvest_retention in util_calculations.c).  So all of an entry's
-    // Ki production slowly declines over its lifetime, which bounds the total Ki that it can ever produce.  Measuring
-    // the life span in days of wall-clock time, rather than in epochs, means that the rate of decline does not depend
-    // upon the length of epochs, which can change.  For example, about 603,500 reduces harvests by about 5% per year.
-    // 0 means that harvests are never reduced; UINT32_MAX means that nothing is harvested once the life span is at
-    // least one day.
+    // of what it would otherwise pay (see SI_compute_ki_harvest_retention in shinobi_immortals/calc.h).  So all of an
+    // entry's Ki production slowly declines over its lifetime, which bounds the total Ki that it can ever produce.
+    // Measuring the life span in days of wall-clock time, rather than in epochs, means that the rate of decline does
+    // not depend upon the length of epochs, which can change.  For example, about 603,500 reduces harvests by about 5%
+    // per year.  0 means that harvests are never reduced; UINT32_MAX means that nothing is harvested once the life span
+    // is at least one day.
     uint32_t ki_harvest_reduction_per_day;
 
-} EntryMetadata;
+} SI_EntryMetadata;
 
 
 typedef struct
 {
     // This is an indicator that the data is an Entry
-    DataType data_type;
+    SI_AccountType account_type;
 
     // This is the address of the block that this entry is a part of.  It is stored here so that the address of
     // the block, when the block is provided in transactions, can be quickly verified.
@@ -129,9 +132,8 @@ typedef struct
     // If [has_auction] is true, this is a number of seconds to add to entry reveal time to get the end of auction
     // time, which must be > 0.  It starts as the block's auction duration, and Bid increases it whenever a bid is
     // placed near the end of the auction (see AUCTION_EXTENSION_SECONDS in constants.h), so it is the length of the
-    // auction so far.
-    // If [has_auction] is false, this is the number of seconds it takes for the entry price to decay from
-    // non_auction_start_price_lamports to minimum_price_lamports
+    // auction so far.  If [has_auction] is false, this is the number of seconds it takes for the entry price to decay
+    // from non_auction_start_price_lamports to minimum_price_lamports
     uint32_t duration;
 
     // If [has_auction] is false, this is the initial price to sell revealed entry for, which must be
@@ -142,10 +144,10 @@ typedef struct
     // - The SHA-256 of the Entry metadata that will be supplied by the reveal transaction
     // - 8 bytes of salt
     // After the entry is revealed, this holds all zeroes
-    sha256_t reveal_sha256;
+    SI_sha256_t reveal_sha256;
 
     // Timestamp that the entry was revealed
-    timestamp_t reveal_timestamp;
+    SI_timestamp_t reveal_timestamp;
 
     // When an entry is purchased, this is the number of lamports it was purchased for.  If purchased before reveal,
     // then this number of lamports is temporarily held in the program authority account and returned to the user on a
@@ -160,16 +162,16 @@ typedef struct
     bool refund_awarded;
 
     // This is set to true by ReAuthorize when it moves the entry's Metaplex metadata update authority away from this
-    // program, and is never cleared.  Once it is set, the entry is in the EntryState_Reauthorized state: it is retired
-    // from this program, which will not stake it, level it up, or operate on it in any other way, since the entry is
-    // from then on managed by whichever program received its metadata.
+    // program, and is never cleared.  Once it is set, the entry is in the SI_EntryState_Reauthorized state: it is
+    // retired from this program, which will not stake it, level it up, or operate on it in any other way, since the
+    // entry is from then on managed by whichever program received its metadata.
     bool reauthorized;
 
     // If has_auction is true, then this struct is used
     struct {
         // If this entry is in an auction, then this is the current highest auction bid for this entry, or 0
         // if no bids have been received.  The first bid must be at least the entry's minimum price, and every later
-        // bid must be at least MINIMUM_BID_INCREMENT_BPS (see util_calculations.c) higher than the previous bid
+        // bid must be at least SI_MINIMUM_BID_INCREMENT_BPS (see shinobi_immortals/calc.h) higher than the previous bid
         uint64_t highest_bid_lamports;
 
         // Bid account address of the highest bid.  It is necessary to store this here to track what the winning
@@ -193,9 +195,9 @@ typedef struct
     uint8_t level;
 
     // This is the entry's metadata
-    EntryMetadata metadata;
+    SI_EntryMetadata metadata;
 
-    // The level credit window (Clock.unix_timestamp / LEVEL_CREDIT_WINDOW_SECONDS) in which ki_applied_this_window
+    // The level credit window (Clock.unix_timestamp / SI_LEVEL_CREDIT_WINDOW_SECONDS) in which ki_applied_this_window
     // was most recently changed.
     uint64_t most_recent_ki_applied_window;
 
@@ -225,4 +227,9 @@ typedef struct
     // part of owned, because owned is zeroed by Destake.)
     uint64_t epochs_staked_counted_to_epoch;
 
-} Entry;
+} SI_Entry;
+
+
+// Returns, in [result], the SHA-256 that an entry is added with (see SI_build_add_entries_to_block), and that its
+// reveal is checked against: the SHA-256 of the SHA-256 of its metadata followed by its salt (8 bytes, little-endian)
+void SI_compute_entry_sha256(const SI_EntryMetadata *metadata, SI_salt_t salt, SI_sha256_t *result);

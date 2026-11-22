@@ -128,7 +128,7 @@ solxact encode                                                                  
         account $WHITELIST_PUBKEY                                                                                     \
         // Instruction code 2 = CreateBlock //                                                                        \
         u8 2                                                                                                          \
-        // Block Configuration, whose fields are ordered so that it has no padding: see program/inc/block.h //       \
+        // Block Configuration, with no padding: see sdk/c/inc/shinobi_immortals/block.h //                          \
         struct [                                                                                                      \
         u32 $GROUP_NUMBER                                                                                             \
         u32 $BLOCK_NUMBER                                                                                             \

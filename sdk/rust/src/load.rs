@@ -16,7 +16,7 @@
 //! already trusted, such as data that a client has fetched from a cluster by address.
 
 use crate::id;
-use crate::state::{Authority, Bid, Block, DataType, Entry, ProgramState, Whitelist};
+use crate::state::{self, Authority, Bid, Block, Entry, ProgramState, Whitelist};
 use bytemuck::Pod;
 use solana_address::Address;
 
@@ -28,8 +28,8 @@ pub enum Error {
     WrongOwner,
     /// The account's data is too short to hold the account type
     DataTooShort,
-    /// The account's data is not of the expected type: its `data_type` is not that of the account type
-    WrongDataType,
+    /// The account's data is not of the expected type: its `account_type` is not that of the account type
+    WrongAccountType,
     /// The account's data is not aligned for the account type, so it cannot be read in place (use [`read`] instead)
     Misaligned,
     /// The entry has been reauthorized to another program, and is no longer managed by this one
@@ -53,7 +53,7 @@ impl core::fmt::Display for Error {
         f.write_str(match self {
             Error::WrongOwner => "the account is not owned by the expected program",
             Error::DataTooShort => "the account's data is too short for its type",
-            Error::WrongDataType => "the account's data is not of the expected type",
+            Error::WrongAccountType => "the account's data is not of the expected type",
             Error::Misaligned => "the account's data is not aligned for its type",
             Error::Reauthorized => "the entry has been reauthorized to another program",
             Error::WrongBlock => "the block is not the entry's block",
@@ -83,10 +83,11 @@ impl From<Error> for solana_program_error::ProgramError {
 }
 
 
-/// The account types of the program, each with its data type.  Implemented only by this crate's account types.
+/// The account types of the program, each with the value of [`state::AccountType`] that it holds.  Implemented only by
+/// this crate's account types.
 pub trait AccountType: Pod + sealed::Sealed {
-    /// The data type that the account's `data_type` must hold
-    const DATA_TYPE: DataType;
+    /// The account type that the account's `account_type` must hold
+    const ACCOUNT_TYPE: state::AccountType;
 }
 
 mod sealed {
@@ -94,20 +95,20 @@ mod sealed {
 }
 
 macro_rules! account_type {
-    ($type:ty, $data_type:expr) => {
+    ($type:ty, $account_type:expr) => {
         impl sealed::Sealed for $type {}
         impl AccountType for $type {
-            const DATA_TYPE: DataType = $data_type;
+            const ACCOUNT_TYPE: state::AccountType = $account_type;
         }
     };
 }
 
-account_type!(ProgramState, DataType::ProgramState);
-account_type!(Authority, DataType::Authority);
-account_type!(Block, DataType::Block);
-account_type!(Entry, DataType::Entry);
-account_type!(Bid, DataType::Bid);
-account_type!(Whitelist, DataType::Whitelist);
+account_type!(ProgramState, state::AccountType::ProgramState);
+account_type!(Authority, state::AccountType::Authority);
+account_type!(Block, state::AccountType::Block);
+account_type!(Entry, state::AccountType::Entry);
+account_type!(Bid, state::AccountType::Bid);
+account_type!(Whitelist, state::AccountType::Whitelist);
 
 
 /// Checks that `data` is long enough for `T` and holds `T`'s data type
@@ -116,9 +117,9 @@ fn check_data<T: AccountType>(data: &[u8]) -> Result<(), Error> {
         return Err(Error::DataTooShort);
     }
     // Every account type begins with its 4 byte little-endian data type
-    let data_type = u32::from_le_bytes([data[0], data[1], data[2], data[3]]);
-    if data_type != (T::DATA_TYPE as u32) {
-        return Err(Error::WrongDataType);
+    let account_type = u32::from_le_bytes([data[0], data[1], data[2], data[3]]);
+    if account_type != (T::ACCOUNT_TYPE as u32) {
+        return Err(Error::WrongAccountType);
     }
     Ok(())
 }
@@ -249,11 +250,11 @@ pub(crate) fn check_immortal(entry: &Entry, token_owner: &Address, token_data: &
 }
 
 
-/// Verifies that a block account is the block of `entry` (which must itself be trusted, as from [`load`] or
-/// [`verify_immortal`]), and returns the block.  `block_address`, `block_owner`, and `block_data` are the block
-/// account's address, owner, and data.
-pub fn check_block_of_entry<'a>(entry: &Entry, block_address: &Address, block_owner: &Address, block_data: &'a [u8])
-                                -> Result<&'a Block, Error> {
+/// Loads the block of `entry` (which must itself be trusted, as from [`load`] or [`verify_immortal`]): checks that
+/// the block account is the entry's block, and loads it as [`load`] does, returning the block.  `block_address`,
+/// `block_owner`, and `block_data` are the block account's address, owner, and data.
+pub fn load_block_of_entry<'a>(entry: &Entry, block_address: &Address, block_owner: &Address, block_data: &'a [u8])
+                               -> Result<&'a Block, Error> {
     if *block_address != entry.block_pubkey {
         return Err(Error::WrongBlock);
     }

@@ -28,10 +28,10 @@ trap 'exit 143' TERM
 
 # Verify the selected runtime first, then compile the smoke and calculation programs.
 bash "$SOURCE_ROOT/build_tools/sdk/verify_agave.sh"
-# The smoke source uses the project's Clock type; supply that include path here
+# The smoke source uses the project's Clock type, which uses the C SDK's types; supply those include paths here
 # so the shared SDK builder does not depend on this repository's program layout.
 bash "$SOURCE_ROOT/build_tools/sdk/build.sh" "$SOURCE_ROOT/test/program/sbpfv3_smoke.c" "$CALCULATION_TMP/smoke.so" \
-    -I"$SOURCE_ROOT/program"
+    -I"$SOURCE_ROOT/program" -I"$SOURCE_ROOT/sdk/c/inc"
 bash "$SOURCE_ROOT/test/program/build_calculation_tests.sh" "$CALCULATION_TMP"
 # All accounts are disposable. Separate deployment buffers avoid CLI-generated
 # recovery phrases and ensure any deployment state stays in this temporary directory.

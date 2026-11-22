@@ -128,7 +128,7 @@ STAKE_HISTORY_SYSVAR_PUBKEY="SysvarStakeHistory1111111111111111111111111"
                                    $BID_MARKER_TOKEN_PUBKEY ]"
 
 # Choose the account to withdraw from, and the account type code that the program knows it by
-# (WithdrawExcessAccountType in program/admin/admin_withdraw_excess.c)
+# (SI_WithdrawExcessAccountType in sdk/c/inc/shinobi_immortals/instruction.h)
 case "$ACCOUNT_TYPE" in
     state)
         FROM_PUBKEY=$STATE_PUBKEY

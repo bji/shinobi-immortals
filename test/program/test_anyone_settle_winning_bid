@@ -343,7 +343,8 @@ function settle_account_u64 ()
 }
 
 
-# Offsets within an entry account of the purchase price and of the highest bid of its auction (program/inc/entry.h)
+# Offsets within an entry account of the purchase price and of the highest bid of its auction
+# (sdk/c/inc/shinobi_immortals/entry.h)
 SETTLE_ENTRY_PURCHASE_PRICE_OFFSET=208
 SETTLE_ENTRY_HIGHEST_BID_OFFSET=224
 

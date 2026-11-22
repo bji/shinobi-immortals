@@ -25,47 +25,47 @@ static uint64_t user_harvest(const SolParameters *params)
 
     // This instruction takes no data beyond the instruction code byte, so ensure that no data was supplied
     if (params->data_len != 1) {
-        return Error_InvalidDataSize;
+        return SI_Error_InvalidDataSize;
     }
 
     // This is the entry data, which must be an entry of the given block
-    Entry *entry = get_validated_entry_of_block(entry_account, block_account->key);
+    SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_of_block_account(block_account->key, entry_account, 0);
     if (!entry) {
-        return Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 2;
     }
 
     // This is the block data
-    const Block *block = get_validated_block(block_account);
+    const SI_Block *block = SI_checked_cast_block_account(block_account, 0);
     if (!block) {
-        return Error_InvalidAccount_First + 1;
+        return SI_Error_InvalidAccount_First + 1;
     }
 
     // Get the clock sysvar, needed below
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
-        return Error_FailedToGetClock;
+        return SI_Error_FailedToGetClock;
     }
 
     // Check to make sure that the entry is staked
-    if (get_entry_state(0, entry, &clock) != EntryState_OwnedAndStaked) {
-        return Error_NotStaked;
+    if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_OwnedAndStaked) {
+        return SI_Error_NotStaked;
     }
 
     // Check to make sure that the entry token is owned by the token owner account.  The entry is staked, so its token
     // account is frozen.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, true)) {
-        return Error_InvalidAccount_First + 4;
+        return SI_Error_InvalidAccount_First + 4;
     }
 
     // Check to make sure that the stake account passed in is actually staked in the entry
     if (!SolPubkey_same(&(entry->owned.stake_account), stake_account->key)) {
-        return Error_InvalidAccount_First + 5;
+        return SI_Error_InvalidAccount_First + 5;
     }
 
     // Decode the stake account
     Stake stake;
     if (!decode_stake_account(stake_account, &stake)) {
-        return Error_InvalidAccount_First + 5;
+        return SI_Error_InvalidAccount_First + 5;
     }
 
     // Harvest Ki

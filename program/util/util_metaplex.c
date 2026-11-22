@@ -1,7 +1,7 @@
 #pragma once
 
 #include "inc/constants.h"
-#include "inc/entry.h"
+#include "shinobi_immortals/entry.h"
 #include "util/util_borsh.c"
 
 
@@ -114,7 +114,7 @@ static void number_string(uint8_t *buf, uint32_t number, uint8_t digits)
 
 // Returns the length of the zero-terminated string [str], but at most [max_len].  No byte beyond the first [max_len]
 // bytes of [str] is read, so this is safe for fixed-size fields whose contents may fill the field with no
-// terminating zero (such as LevelMetadata.name and LevelMetadata.uri).
+// terminating zero (such as SI_LevelMetadata.name and SI_LevelMetadata.uri).
 static uint32_t bounded_string_length(const uint8_t *str, uint32_t max_len)
 {
     uint32_t len = 0;
@@ -331,7 +331,7 @@ static void set_metaplex_metadata_authority(const SolPubkey *metaplex_metadata_p
 
 
 // Set the metaplex metadata for the entry to that of the given level
-static uint64_t set_metaplex_metadata_for_level(const Entry *entry, uint8_t level,
+static uint64_t set_metaplex_metadata_for_level(const SI_Entry *entry, uint8_t level,
                                                 const SolAccountInfo *metaplex_metadata_account,
                                                 // All cross-program invocation must pass all account infos through,
                                                 // it's the only sane way to cross-program invoke
@@ -361,7 +361,7 @@ static uint64_t set_metaplex_metadata_for_level(const Entry *entry, uint8_t leve
         // pub update_authority: Pubkey, -- 32 bytes
         // pub mint: Pubkey, -- 32 bytes
         if (data_len < (1 + 32 + 32)) {
-            return Error_InvalidMetadataValues;
+            return SI_Error_InvalidMetadataValues;
         }
         data = &(data[1 + 32 + 32]);
         data_len -= (1 + 32 + 32);
@@ -369,21 +369,21 @@ static uint64_t set_metaplex_metadata_for_level(const Entry *entry, uint8_t leve
         // Decode name, string of at most 200 characters
         uint32_t ret = borsh_decode_string(data, data_len, sizeof(name) - 1, name);
         if (!ret) {
-            return Error_InvalidMetadataValues;
+            return SI_Error_InvalidMetadataValues;
         }
         data += ret, data_len -= ret;
 
         // Decode symbol, string of at most 10 characters
         ret = borsh_decode_string(data, data_len, sizeof(symbol) - 1, symbol);
         if (!ret) {
-            return Error_InvalidMetadataValues;
+            return SI_Error_InvalidMetadataValues;
         }
         data += ret, data_len -= ret;
 
         // Decode uri, string of at most 200 characters
         ret = borsh_decode_string(data, data_len, sizeof(uri) - 1, uri);
         if (!ret) {
-            return Error_InvalidMetadataValues;
+            return SI_Error_InvalidMetadataValues;
         }
         data += ret, data_len -= ret;
 
@@ -392,7 +392,7 @@ static uint64_t set_metaplex_metadata_for_level(const Entry *entry, uint8_t leve
             uint16_t seller_fee_basis_points;
             ret = borsh_decode_u16(data, data_len, &seller_fee_basis_points);
             if (!ret) {
-                return Error_InvalidMetadataValues;
+                return SI_Error_InvalidMetadataValues;
             }
             data += ret, data_len -= ret;
         }
@@ -401,7 +401,7 @@ static uint64_t set_metaplex_metadata_for_level(const Entry *entry, uint8_t leve
         bool option;
         ret = borsh_decode_option(data, data_len, &option);
         if (!ret) {
-            return Error_InvalidMetadataValues;
+            return SI_Error_InvalidMetadataValues;
         }
         data += ret, data_len -= ret;
 
@@ -409,12 +409,12 @@ static uint64_t set_metaplex_metadata_for_level(const Entry *entry, uint8_t leve
             // Read number of elements in vector
             ret = borsh_decode_vec_count(data, data_len, &creator_count);
             if (!ret) {
-                return Error_InvalidMetadataValues;
+                return SI_Error_InvalidMetadataValues;
             }
             data += ret, data_len -= ret;
             // Must be 2 or 3 creators
             if ((creator_count < 2) || (creator_count > 3)) {
-                return Error_InvalidMetadataValues;
+                return SI_Error_InvalidMetadataValues;
             }
 
             // Read each creator
@@ -422,20 +422,20 @@ static uint64_t set_metaplex_metadata_for_level(const Entry *entry, uint8_t leve
                 // Decode creator pubkey
                 ret = borsh_decode_pubkey(data, data_len, &(creator_keys[i]));
                 if (!ret) {
-                    return Error_InvalidMetadataValues;
+                    return SI_Error_InvalidMetadataValues;
                 }
                 data += ret, data_len -= ret;
                 // Decode verified status of creator, which is retained so that it can be written back unchanged
                 ret = borsh_decode_bool(data, data_len, &(creator_verified[i]));
                 if (!ret) {
-                    return Error_InvalidMetadataValues;
+                    return SI_Error_InvalidMetadataValues;
                 }
                 data += ret, data_len -= ret;
                 // Decode creator share, which is ignored
                 uint8_t share;
                 ret = borsh_decode_u8(data, data_len, &share);
                 if (!ret) {
-                    return Error_InvalidMetadataValues;
+                    return SI_Error_InvalidMetadataValues;
                 }
                 data += ret, data_len -= ret;
             }
@@ -445,7 +445,7 @@ static uint64_t set_metaplex_metadata_for_level(const Entry *entry, uint8_t leve
         }
     }
 
-    const LevelMetadata *level_metadata = &(entry->metadata.level_metadata[level]);
+    const SI_LevelMetadata *level_metadata = &(entry->metadata.level_metadata[level]);
 
     // creator_1 is always the first creator
     SolPubkey *creator_1 = &(creator_keys[0]);

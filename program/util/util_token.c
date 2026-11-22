@@ -1,8 +1,8 @@
 #pragma once
 
-#include "inc/block.h"
+#include "shinobi_immortals/block.h"
 #include "inc/constants.h"
-#include "inc/entry.h"
+#include "shinobi_immortals/entry.h"
 #include "util/util_rent.c"
 
 
@@ -518,7 +518,7 @@ static void set_mint_freeze_authority(const SolPubkey *mint_key, const SolPubkey
 
 
 // Transfers entry token account to a destination
-static void transfer_entry_token(const Entry *entry, const SolAccountInfo *token_destination,
+static void transfer_entry_token(const SI_Entry *entry, const SolAccountInfo *token_destination,
                                  const SolAccountInfo *transaction_accounts, int transaction_accounts_len)
 {
     SolInstruction instruction;
@@ -589,7 +589,7 @@ static void close_token_account(const SolPubkey *token_pubkey, const SolPubkey *
 
 
 // Closes an empty token account and transfers the lamports to a destination account
-static void close_entry_token(const Entry *entry, const SolPubkey *lamports_destination_key,
+static void close_entry_token(const SI_Entry *entry, const SolPubkey *lamports_destination_key,
                               const SolAccountInfo *transaction_accounts, int transaction_accounts_len)
 {
     close_token_account(&(entry->token_pubkey), &(Constants.authority_pubkey), lamports_destination_key,

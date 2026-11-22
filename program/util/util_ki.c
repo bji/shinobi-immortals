@@ -1,13 +1,13 @@
 #pragma once
 
 #include "util/util_accounts.c"
-#include "util/util_calculations.c"
+#include "shinobi_immortals/calc.h"
 #include "util/util_stake.c"
 
 
 // Returns true if [stake] is delegated to Shinobi Systems, whether that delegation is activating, active, deactivating,
-// or fully deactivated.  Only staking rewards earned at Shinobi Systems earn Ki, and the delegated stake of such a stake
-// account grows only by those rewards: deposits into a stake account do not change its delegated stake, and this
+// or fully deactivated.  Only staking rewards earned at Shinobi Systems earn Ki, and the delegated stake of such a
+// stake account grows only by those rewards: deposits into a stake account do not change its delegated stake, and this
 // program, which holds the stake account's authorities, never re-delegates, merges, splits or withdraws it except as
 // anyone_delegate does (which accounts for the change; see there).  So for such a stake account, any increase of its
 // delegated stake over the entry's Ki baseline is Shinobi Systems staking rewards that Ki is due on.
@@ -42,7 +42,7 @@ static bool is_delegated_to_shinobi_systems(const Stake *stake)
 // its delegation; anyone_delegate, which re-delegates it, calls this first.  The stake account's delegation can
 // otherwise only change while this program holds it through the Stake program's DeactivateDelinquent instruction,
 // which only sets its deactivation epoch, which this then accounts for.
-static void count_epochs_staked(const Stake *stake, Entry *entry, uint64_t current_epoch)
+static void count_epochs_staked(const Stake *stake, SI_Entry *entry, uint64_t current_epoch)
 {
     // The first epoch not yet considered
     uint64_t first_epoch = entry->epochs_staked_counted_to_epoch;
@@ -89,7 +89,7 @@ static void count_epochs_staked(const Stake *stake, Entry *entry, uint64_t curre
 // current Clock sysvar, whose unix_timestamp is the end of the entry's life span.  If the destination
 // account is not a valid Ki token account for that owner, the Associated Token Account or SPL Token program's failure
 // aborts the transaction.
-static void harvest_ki(const Stake *stake, const Block *block, Entry *entry,
+static void harvest_ki(const Stake *stake, const SI_Block *block, SI_Entry *entry,
                        const SolAccountInfo *destination_account,
                        const SolPubkey *destination_account_owner_key, const SolPubkey *funding_key,
                        const Clock *clock, const SolAccountInfo *transaction_accounts,
@@ -127,23 +127,23 @@ static void harvest_ki(const Stake *stake, const Block *block, Entry *entry,
     uint64_t actual_earnings_lamports =
         stake->stake.delegation.stake - entry->owned.last_ki_harvest_stake_account_lamports;
     uint64_t effective_earnings_lamports =
-        compute_effective_stake_earnings(actual_earnings_lamports, stake->stake.delegation.stake);
+        SI_compute_effective_stake_earnings(actual_earnings_lamports, stake->stake.delegation.stake);
 
     // The entry's life span, in whole days: from the time at which its block was completed to the current time.  The
     // block was completed before the entry was revealed, and so before it could be staked, so the current time is
     // normally later; but Clock.unix_timestamp is an estimate that could in principle step backwards slightly, so a
     // current time earlier than the block's completion is treated as a life span of zero.
     uint64_t lifespan_days = (clock->unix_timestamp > block->block_start_timestamp) ?
-        (((uint64_t) (clock->unix_timestamp - block->block_start_timestamp)) / SECONDS_PER_DAY) : 0;
+        (((uint64_t) (clock->unix_timestamp - block->block_start_timestamp)) / SI_SECONDS_PER_DAY) : 0;
 
     // The fraction of the harvest that the entry retains at this point in its life span.  All of the rewards being
     // harvested are paid at the current retention, however long ago they were earned.
-    uint64_t retention = compute_ki_harvest_retention(entry->metadata.ki_harvest_reduction_per_day, lifespan_days);
+    uint64_t retention = SI_compute_ki_harvest_retention(entry->metadata.ki_harvest_reduction_per_day, lifespan_days);
 
     // Convert the retained portion of the effective SOL earnings to whole Ki
-    uint64_t harvest_amount = compute_retained_ki_harvest(effective_earnings_lamports,
-                                                          entry->metadata.level_metadata[entry->level].ki_factor,
-                                                          retention);
+    uint64_t harvest_amount = SI_compute_retained_ki_harvest(effective_earnings_lamports,
+                                                             entry->metadata.level_metadata[entry->level].ki_factor,
+                                                             retention);
     if (!harvest_amount) {
         // Leave the baseline unchanged so a sub-Ki reward can accumulate.
         return;

@@ -1,28 +1,13 @@
 #pragma once
 
-#include "inc/block.h"
+#include "shinobi_immortals/instruction.h"
+#include "shinobi_immortals/block.h"
 #include "util/util_whitelist.c"
-
-#define MAX_WHITELIST_ADD_ENTRIES 28
-
-// Instruction data type for AddWhitelistEntries instruction.
-typedef struct
-{
-    // This is the instruction code for AddWhitelistEntries
-    uint8_t instruction_code;
-
-    // This is the number of whitelist entries to add
-    uint16_t count;
-
-    // These are the whitelist entries to add, up to MAX_WHITELIST_ADD_ENTRIES of them
-    SolPubkey entries[];
-
-} AddWhitelistEntriesData;
 
 
 static uint64_t add_whitelist_entries_data_size(uint16_t count)
 {
-    AddWhitelistEntriesData *zero = 0;
+    SI_AddWhitelistEntriesData *zero = 0;
 
     return (uint64_t) &(zero->entries[count]);
 }
@@ -44,25 +29,25 @@ static uint64_t admin_add_whitelist_entries(const SolParameters *params)
 
     // Ensure the the transaction has been authenticated by the admin
     if (!is_admin_account(state_account, admin_account->key)) {
-        return Error_PermissionDenied;
+        return SI_Error_PermissionDenied;
     }
 
     // Ensure that the instruction data is at least the minimum size
-    if (params->data_len < sizeof(AddWhitelistEntriesData)) {
-        return Error_InvalidDataSize;
+    if (params->data_len < sizeof(SI_AddWhitelistEntriesData)) {
+        return SI_Error_InvalidDataSize;
     }
 
     // Cast to instruction data
-    const AddWhitelistEntriesData *data = (AddWhitelistEntriesData *) params->data;
+    const SI_AddWhitelistEntriesData *data = (SI_AddWhitelistEntriesData *) params->data;
 
     // Ensure that the count is not too small or large
-    if ((data->count == 0) || (data->count > MAX_WHITELIST_ADD_ENTRIES)) {
-        return Error_InvalidData_First;
+    if ((data->count == 0) || (data->count > SI_MAX_WHITELIST_ADD_ENTRIES)) {
+        return SI_Error_InvalidData_First;
     }
 
     // Ensure that the instruction data is the correct size
     if (add_whitelist_entries_data_size(data->count) != params->data_len) {
-        return Error_InvalidDataSize;
+        return SI_Error_InvalidDataSize;
     }
 
     // Create the whitelist entry account

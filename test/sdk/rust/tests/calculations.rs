@@ -1,5 +1,5 @@
 // Tests that the calculations of the Rust crate (sdk/rust/src/calc.rs), which are ports of those of
-// program/util/util_calculations.c, give the same results as the program.  It uses the reference vectors that
+// sdk/c/src/calc.c, give the same results as the program.  It uses the reference vectors that
 // test/program/calculation_vectors.sh generates for the program's own calculation tests (test/program/unit_tests.c),
 // whose expected values that script computes independently, with dc.
 //

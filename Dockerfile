@@ -41,13 +41,14 @@ RUN mkdir -p solana-release/bin/sdk/bpf/dependencies/bpf-tools
 # Extract the BPF tools llvm component into the the Solana SDK
 RUN (cd solana-release/bin/sdk/bpf/dependencies/bpf-tools; tar jxf /root/solana-bpf-tools-v1.29-linux.tar.bz2 ./llvm)
 
-# Extract just build_program.sh and program
-RUN tar zxf shinobi-immortals.tar.gz --strip-components=1 "*/build_program.sh" "*/program"
+# Extract just build_program.sh, program, and the C SDK that program includes
+RUN tar zxf shinobi-immortals.tar.gz --strip-components=1 "*/build_program.sh" "*/program" "*/sdk/c"
 
-# Cat build_program.sh and contents of all files under program into a single file so that the checksum can be verified
-RUN find build_program.sh program -type f | sort | xargs cat > build_contents.txt
+# Cat build_program.sh and contents of all files under program and sdk/c into a single file so that the checksum can be
+# verified
+RUN find build_program.sh program sdk/c -type f | sort | xargs cat > build_contents.txt
 
-# Check that the SHA-256 hash of build_program.sh and program files is as expected
+# Check that the SHA-256 hash of build_program.sh, program, and sdk/c files is as expected
 RUN echo "5df6708aa17cd2ce794ac041235b0fa881167237cd7b4dc3c5c8f0cb1a49d403 build_contents.txt" | sha256sum -c -
 
 # Run build_program.sh to build it

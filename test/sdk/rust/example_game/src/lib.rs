@@ -7,7 +7,7 @@
 //! 2. Verify the Immortal with `verify_immortal`: that the entry account is the Shinobi Immortals program's, that it
 //!    has not been reauthorized to another program, and that the token account (an SPL Token account) holds the
 //!    Immortal's token for the player
-//! 3. Verify the entry's block with `check_block_of_entry`, if the block is needed (here, for the Immortal's age)
+//! 3. Load the entry's block with `load_block_of_entry`, if the block is needed (here, for the Immortal's age)
 //! 4. Use only revealed metadata (`current_level_metadata`), which is final
 //!
 //! Accounts: 0, the player (signer); 1, the Immortal's entry; 2, the token account holding it; 3, the entry's block.
@@ -16,7 +16,7 @@
 //! form (u32), the first random number (u32), epochs staked (u64), and the time at which the Immortal's life began
 //! (i64).
 
-use shinobi_immortals::account_info::{check_block_of_entry, verify_immortal};
+use shinobi_immortals::account_info::{load_block_of_entry, verify_immortal};
 use solana_account_info::AccountInfo;
 use solana_address::Address;
 use solana_program_error::{ProgramError, ProgramResult};
@@ -38,7 +38,7 @@ pub fn process_instruction(_program_id: &Address, accounts: &[AccountInfo], _dat
     let entry = verify_immortal(entry, token, player.key)?;
 
     // 3. The block must be the entry's
-    let block = check_block_of_entry(&entry, block)?;
+    let block = load_block_of_entry(&entry, block)?;
 
     // 4. Only a revealed Immortal's metadata is final
     let level = entry.current_level_metadata().ok_or(ProgramError::InvalidAccountData)?;

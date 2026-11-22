@@ -1,6 +1,6 @@
 #pragma once
 
-#include "data_type.h"
+#include "account_type.h"
 
 
 // This is the format of data stored in the authority account.
@@ -17,10 +17,10 @@
 typedef struct
 {
     // This is an indicator that the data is an Authority
-    DataType data_type;
+    SI_AccountType account_type;
 
     // The total number of lamports held in escrow: the sum of the purchase prices of all entries that were bought as
     // mysteries and have since been neither revealed nor refunded.
     uint64_t mystery_escrow_lamports;
 
-} Authority;
+} SI_Authority;

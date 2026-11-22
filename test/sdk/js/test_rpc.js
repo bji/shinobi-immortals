@@ -83,7 +83,7 @@ const metadata_data = Buffer.alloc(679);
 metadata_data[0] = 4;
 metadata_data.set(Base.address_to_bytes(Base.g_program_authority_address), 1);
 
-// The authority account: data type 6, and 7 SOL held in escrow, with 1 SOL more than its rent exempt minimum and that
+// The authority account: account type 6, and 7 SOL held in escrow, with 1 SOL more than its rent exempt minimum and that
 const authority_data = Buffer.alloc(16);
 authority_data.writeUInt32LE(6, 0);
 authority_data.writeBigUInt64LE(7000000000n, 8);

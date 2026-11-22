@@ -3,7 +3,7 @@
 // Tests that sdk/js/shinobi_immortals_base.js agrees with the program it describes, by reading the program's own
 // sources:
 //
-// - The instruction codes, data type values, WithdrawExcess account type codes, and the whitelist addition limit,
+// - The instruction codes, account type values, WithdrawExcess account type codes, and the whitelist addition limit,
 //   against the C source; and that there is an instruction builder for every instruction
 // - The fixed addresses (programs, sysvars, and the program's own accounts) and bump seeds, against those that
 //   build_program.sh compiles into the program
@@ -38,12 +38,13 @@ function squash(name)
 
 // Instruction codes --------------------------------------------------------------------------------------------------
 
-// The Instruction enum of program/entrypoint.c
+// The SI_InstructionCode enum of the C SDK
 let c_instructions = new Map();
-for (let match of source("program/entrypoint.c").matchAll(/^\s*Instruction_(\w+)\s*=\s*(\d+)/gm)) {
+for (let match of source("sdk/c/inc/shinobi_immortals/instruction.h")
+                  .matchAll(/^\s*SI_Instruction_(\w+)\s*=\s*(\d+)/gm)) {
     c_instructions.set(squash(match[1]), parseInt(match[2]));
 }
-results.check("program/entrypoint.c defines instructions", c_instructions.size > 0);
+results.check("sdk/c/inc/shinobi_immortals/instruction.h defines instructions", c_instructions.size > 0);
 
 // The INSTRUCTION_ constants of the SDK
 let js_instructions = new Map(Object.keys(Base).filter((k) => k.startsWith("INSTRUCTION_"))
@@ -61,14 +62,15 @@ for (let name of js_instructions.keys()) {
     results.check("SDK instruction " + name + " exists in the program", c_instructions.has(name));
 }
 
-// The DataType enum of program/inc/data_type.h
-let data_type_match = source("program/inc/data_type.h").match(/DataType_Authority\s*=\s*(\d+)/);
-results.check("DATA_TYPE_AUTHORITY matches program/inc/data_type.h",
-              (data_type_match != null) && (Base.DATA_TYPE_AUTHORITY == parseInt(data_type_match[1])));
+// The SI_AccountType enum of sdk/c/inc/shinobi_immortals/account_type.h
+let account_type_match = source("sdk/c/inc/shinobi_immortals/account_type.h")
+                         .match(/SI_AccountType_Authority\s*=\s*(\d+)/);
+results.check("ACCOUNT_TYPE_AUTHORITY matches sdk/c/inc/shinobi_immortals/account_type.h",
+              (account_type_match != null) && (Base.ACCOUNT_TYPE_AUTHORITY == parseInt(account_type_match[1])));
 
-// The WithdrawExcessAccountType enum of program/admin/admin_withdraw_excess.c
-let withdraw_source = source("program/admin/admin_withdraw_excess.c");
-let c_account_types = new Map([ ...withdraw_source.matchAll(/WithdrawExcessAccountType_(\w+)\s*=\s*(\d+)/g) ]
+// The SI_WithdrawExcessAccountType enum of the C SDK
+let withdraw_source = source("sdk/c/inc/shinobi_immortals/instruction.h");
+let c_account_types = new Map([ ...withdraw_source.matchAll(/SI_WithdrawExcessAccountType_(\w+)\s*=\s*(\d+)/g) ]
                               .map((m) => [ m[1], parseInt(m[2]) ]));
 results.check("WithdrawExcessAccountType has the program's account types",
               to_json([ ...c_account_types.keys() ].sort()) ==
@@ -80,9 +82,9 @@ for (let [ name, code ] of c_account_types) {
                   (js_type != null) && (js_type.code == code) && (js_type.name == name));
 }
 
-// The whitelist addition limit of program/admin/admin_add_whitelist_entries.c
-let whitelist_match = source("program/admin/admin_add_whitelist_entries.c")
-    .match(/#define\s+MAX_WHITELIST_ADD_ENTRIES\s+(\d+)/);
+// The whitelist addition limit of the C SDK
+let whitelist_match = source("sdk/c/inc/shinobi_immortals/instruction.h")
+    .match(/#define\s+SI_MAX_WHITELIST_ADD_ENTRIES\s+(\d+)/);
 results.check("MAX_WHITELIST_ADD_ENTRIES matches the program",
               (whitelist_match != null) && (Base.MAX_WHITELIST_ADD_ENTRIES == parseInt(whitelist_match[1])));
 
@@ -147,7 +149,10 @@ let build_dir = fs.mkdtempSync(path.join(os.tmpdir(), "shinobi-sdk-js-layouts-")
 let layouts;
 try {
     let executable = path.join(build_dir, "layouts");
-    execFileSync("cc", [ "-Wall", "-Werror", "-I", path.join(SOURCE_ROOT, "program"), "-o", executable,
+    // Built for the host, the C SDK needs off_chain.h, included first, in place of the Solana C SDK
+    let c_include = path.join(SOURCE_ROOT, "sdk", "c", "inc");
+    execFileSync("cc", [ "-Wall", "-Werror", "-I", c_include,
+                         "-include", path.join(c_include, "shinobi_immortals", "off_chain.h"), "-o", executable,
                          path.join(__dirname, "layouts.c") ]);
     layouts = JSON.parse(execFileSync(executable).toString());
 }
@@ -155,8 +160,8 @@ finally {
     fs.rmSync(build_dir, { recursive : true, force : true });
 }
 
-results.check("DataType_Authority from the compiled headers matches DATA_TYPE_AUTHORITY",
-              layouts.data_types.DataType_Authority == String(Base.DATA_TYPE_AUTHORITY));
+results.check("AccountType_Authority from the compiled headers matches ACCOUNT_TYPE_AUTHORITY",
+              layouts.account_types.AccountType_Authority == String(Base.ACCOUNT_TYPE_AUTHORITY));
 
 
 // Returns a decoded value in the form that layouts.c prints it: addresses as "hex:" and their bytes, numbers and
@@ -207,7 +212,7 @@ results.check("decode_program_state rejects short data", Base.decode_program_sta
 results.check("decode_authority rejects data of the wrong size", Base.decode_authority(new Uint8Array(17)) == null);
 let not_authority = Base.hex_to_bytes(layouts.authority.bytes);
 not_authority[0] = 5;
-results.check("decode_authority rejects data of the wrong data type", Base.decode_authority(not_authority) == null);
+results.check("decode_authority rejects data of the wrong account type", Base.decode_authority(not_authority) == null);
 
 
 results.finish();
