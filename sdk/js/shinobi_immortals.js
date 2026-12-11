@@ -1,5 +1,3 @@
-'use strict';
-
 // shinobi_immortals.js
 //
 // The higher level Shinobi Immortals Javascript API: querying the cluster, tracking blocks, entries, and wallets, and
@@ -17,12 +15,26 @@
 // verified by shinobi_immortals_base.js's own ed25519_verify.  Only @solana/kit's key pair signers (such as those of
 // generateKeyPairSigner and createKeyPairSignerFromBytes), for callers that hold a secret key themselves, need it.
 
-const Kit = require("@solana/kit");
-
-const Base = require("./shinobi_immortals_base.js");
+import {
+    address as to_kit_address,
+    appendTransactionMessageInstruction,
+    compileTransaction,
+    createSolanaRpc,
+    createTransactionMessage,
+    getBase64EncodedWireTransaction,
+    getBase64Encoder,
+    isSolanaError,
+    isTransactionModifyingSigner,
+    isTransactionPartialSigner,
+    pipe,
+    setTransactionMessageFeePayerSigner,
+    setTransactionMessageLifetimeUsingBlockhash,
+    signTransactionMessageWithSigners,
+    SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE
+} from "@solana/kit";
 
 // Names from shinobi_immortals_base.js that are used in this file
-const {
+import {
     base58_decode,
     g_system_program_address,
     g_config_program_address,
@@ -53,8 +65,24 @@ const {
     buffer_le_u32,
     buffer_le_u64,
     buffer_address,
-    buffer_string
-} = Base;
+    buffer_string,
+    address_to_bytes,
+    ed25519_verify,
+    make_bid_instruction,
+    make_buy_instruction,
+    make_claim_losing_instruction,
+    make_delegate_instruction,
+    make_destake_instruction,
+    make_harvest_instruction,
+    make_level_up_instruction,
+    make_measure_reward_rate_instruction,
+    make_refund_instruction,
+    make_settle_winning_bid_instruction,
+    make_stake_instruction,
+    make_thaw_instruction,
+    make_update_epochs_staked_instruction,
+    make_withdraw_excess_instruction
+} from "./shinobi_immortals_base.js";
 
 const BLOCKS_AT_ONCE = 3;
 const ENTRIES_AT_ONCE = 20;
@@ -70,7 +98,7 @@ function delay(delay_ms)
 // the base64 string and the encoding name
 function account_data_bytes(data)
 {
-    return Uint8Array.from(Kit.getBase64Encoder().encode(data[0]));
+    return Uint8Array.from(getBase64Encoder().encode(data[0]));
 }
 
 
@@ -112,7 +140,7 @@ class RpcConnection
         this.rpc_endpoint = rpc_endpoint;
 
         // The @solana/kit RPC client for the server
-        this.rpc = Kit.createSolanaRpc(rpc_endpoint);
+        this.rpc = createSolanaRpc(rpc_endpoint);
 
         this.update(max_requests, max_data);
     }
@@ -146,14 +174,14 @@ class RpcConnection
         if (data_slice != null) {
             config.dataSlice = data_slice;
         }
-        let result = await this.execute(() => this.rpc.getAccountInfo(Kit.address(address), config).send(), 10 * 1024);
+        let result = await this.execute(() => this.rpc.getAccountInfo(to_kit_address(address), config).send(), 10 * 1024);
         return normalize_account(result.value);
     }
 
     // Returns the accounts at addresses, in the same order, each as get_account returns it
     async get_multiple_accounts(addresses)
     {
-        let result = await this.execute(() => this.rpc.getMultipleAccounts(addresses.map((a) => Kit.address(a)),
+        let result = await this.execute(() => this.rpc.getMultipleAccounts(addresses.map((a) => to_kit_address(a)),
                                                                            { encoding : "base64",
                                                                              commitment : "confirmed" }).send(),
                                         addresses.length * 10 * 1024);
@@ -165,7 +193,7 @@ class RpcConnection
     // null if there is no account.
     async get_parsed_account(address)
     {
-        let result = await this.execute(() => this.rpc.getAccountInfo(Kit.address(address),
+        let result = await this.execute(() => this.rpc.getAccountInfo(to_kit_address(address),
                                                                       { encoding : "jsonParsed",
                                                                         commitment : "confirmed" }).send(),
                                         10 * 1024);
@@ -193,7 +221,7 @@ class RpcConnection
     // Returns the lamports held by the account at address, as a BigInt
     async get_balance(address)
     {
-        let result = await this.execute(() => this.rpc.getBalance(Kit.address(address),
+        let result = await this.execute(() => this.rpc.getBalance(to_kit_address(address),
                                                                   { commitment : "confirmed" }).send(),
                                         1024);
         return BigInt(result.value);
@@ -204,7 +232,7 @@ class RpcConnection
     async get_parsed_token_accounts_by_owner(owner_address, program_address)
     {
         let result = await this.execute(() => this.rpc.getTokenAccountsByOwner(
-            Kit.address(owner_address), { programId : Kit.address(program_address) },
+            to_kit_address(owner_address), { programId : to_kit_address(program_address) },
             { encoding : "jsonParsed", commitment : "confirmed" }).send(), 20 * 1024);
         return result.value.map((a) => ({ address : a.pubkey,
                                           account : { lamports : BigInt(a.account.lamports),
@@ -216,7 +244,7 @@ class RpcConnection
     async get_parsed_program_accounts(program_address, filters)
     {
         let result = await this.execute(() => this.rpc.getProgramAccounts(
-            Kit.address(program_address), { encoding : "jsonParsed", commitment : "confirmed", filters : filters })
+            to_kit_address(program_address), { encoding : "jsonParsed", commitment : "confirmed", filters : filters })
                                         .send(), 20 * 1024);
         return result.map((a) => ({ address : a.pubkey,
                                     account : { lamports : BigInt(a.account.lamports), data : a.account.data } }));
@@ -1850,21 +1878,21 @@ class Wallet
         let admin_address = await this.fetch_admin_address_or_throw();
 
         return this.complete_tx((wallet_address) => {
-            return Base.make_buy_instruction(entry, maximum_price_lamports, wallet_address, admin_address);
+            return make_buy_instruction(entry, maximum_price_lamports, wallet_address, admin_address);
         }, signer);
     }
 
     async refund_entry(entry, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_refund_instruction(entry, wallet_address);
+            return make_refund_instruction(entry, wallet_address);
         }, signer);
     }
 
     async bid_on_entry(entry, minimum_bid_lamports, maximum_bid_lamports, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_bid_instruction(entry, minimum_bid_lamports, maximum_bid_lamports, wallet_address);
+            return make_bid_instruction(entry, minimum_bid_lamports, maximum_bid_lamports, wallet_address);
         }, signer);
     }
 
@@ -1876,12 +1904,12 @@ class Wallet
 
             // Claiming a winning bid is settling it, with the wallet as both the funding account and the bidder
             return this.complete_tx((wallet_address) => {
-                return Base.make_settle_winning_bid_instruction(entry, wallet_address, admin_address, wallet_address);
+                return make_settle_winning_bid_instruction(entry, wallet_address, admin_address, wallet_address);
             }, signer);
         }
 
         return this.complete_tx((wallet_address) => {
-            return Base.make_claim_losing_instruction(entry, wallet_address);
+            return make_claim_losing_instruction(entry, wallet_address);
         }, signer);
     }
 
@@ -1891,7 +1919,7 @@ class Wallet
     async stake_entry(entry, stake_account, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_stake_instruction(entry, stake_account, wallet_address);
+            return make_stake_instruction(entry, stake_account, wallet_address);
         }, signer);
     }
 
@@ -1908,7 +1936,7 @@ class Wallet
     async destake_entry(entry, signer, no_ki_harvest, no_thaw)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_destake_instruction(entry, wallet_address, no_ki_harvest, no_thaw);
+            return make_destake_instruction(entry, wallet_address, no_ki_harvest, no_thaw);
         }, signer);
     }
 
@@ -1917,14 +1945,14 @@ class Wallet
     async thaw_entry(entry, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_thaw_instruction(entry, wallet_address);
+            return make_thaw_instruction(entry, wallet_address);
         }, signer);
     }
 
     async harvest_entry(entry, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_harvest_instruction(entry, wallet_address);
+            return make_harvest_instruction(entry, wallet_address);
         }, signer);
     }
 
@@ -1932,7 +1960,7 @@ class Wallet
     async level_up_entry(entry, ki_to_apply, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_level_up_instruction(entry, ki_to_apply, wallet_address);
+            return make_level_up_instruction(entry, ki_to_apply, wallet_address);
         }, signer);
     }
 
@@ -1947,7 +1975,7 @@ class Wallet
         let admin_address = await this.fetch_admin_address_or_throw();
 
         return this.complete_tx((wallet_address) => {
-            return Base.make_settle_winning_bid_instruction(entry, bidder_address, admin_address, wallet_address);
+            return make_settle_winning_bid_instruction(entry, bidder_address, admin_address, wallet_address);
         }, signer);
     }
 
@@ -1958,7 +1986,7 @@ class Wallet
     async delegate(entry, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_delegate_instruction(entry);
+            return make_delegate_instruction(entry);
         }, signer);
     }
 
@@ -1970,7 +1998,7 @@ class Wallet
     async update_epochs_staked(entry, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_update_epochs_staked_instruction(entry);
+            return make_update_epochs_staked_instruction(entry);
         }, signer);
     }
 
@@ -1983,7 +2011,7 @@ class Wallet
     async measure_reward_rate(require_measured, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_measure_reward_rate_instruction(require_measured);
+            return make_measure_reward_rate_instruction(require_measured);
         }, signer);
     }
 
@@ -1998,7 +2026,7 @@ class Wallet
     async withdraw_excess(account_type, account, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return Base.make_withdraw_excess_instruction(account_type, account, wallet_address);
+            return make_withdraw_excess_instruction(account_type, account, wallet_address);
         }, signer);
     }
 
@@ -2042,20 +2070,20 @@ class Wallet
             }
 
             // A legacy transaction, which every tool can decode, with the wallet's signer as fee payer
-            let message = Kit.pipe(
-                Kit.createTransactionMessage({ version : "legacy" }),
-                (m) => Kit.setTransactionMessageFeePayerSigner(signer, m),
-                (m) => Kit.setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
-                (m) => Kit.appendTransactionMessageInstruction(instruction, m));
+            let message = pipe(
+                createTransactionMessage({ version : "legacy" }),
+                (m) => setTransactionMessageFeePayerSigner(signer, m),
+                (m) => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
+                (m) => appendTransactionMessageInstruction(instruction, m));
 
             // The bytes that are signed; the signed transaction must hold exactly these
-            let message_bytes = Kit.compileTransaction(message).messageBytes;
+            let message_bytes = compileTransaction(message).messageBytes;
 
             // Have the transaction signed, aborting the signing if the blockhash expires first
             let expiry = this.watch_for_expiry(lifetime.lastValidBlockHeight);
             let signed;
             try {
-                signed = await Kit.signTransactionMessageWithSigners(message, { abortSignal : expiry.signal });
+                signed = await signTransactionMessageWithSigners(message, { abortSignal : expiry.signal });
             }
             catch (error) {
                 if (expiry.expired) {
@@ -2083,7 +2111,7 @@ class Wallet
 
             verify_transaction_signatures(signed);
 
-            return this.send_transaction(Kit.getBase64EncodedWireTransaction(signed));
+            return this.send_transaction(getBase64EncodedWireTransaction(signed));
         }
     }
 
@@ -2130,8 +2158,8 @@ class Wallet
             catch (error) {
                 // A transaction that failed when the RPC server simulated it would fail again; report why, with its
                 // programs' logs, at once
-                const PREFLIGHT_FAILURE = Kit.SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE;
-                if (Kit.isSolanaError(error, PREFLIGHT_FAILURE)) {
+                const PREFLIGHT_FAILURE = SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE;
+                if (isSolanaError(error, PREFLIGHT_FAILURE)) {
                     let reason = ((error.cause != null) && error.cause.message) ? error.cause.message : error.message;
                     let logs = ((error.context != null) && Array.isArray(error.context.logs)) ?
                         ("\n" + error.context.logs.join("\n")) : "";
@@ -2163,7 +2191,7 @@ function check_signer(signer, wallet_address)
         throw new Error("The signer's address " + signer.address + " is not the wallet's address " + wallet_address);
     }
 
-    if (!Kit.isTransactionPartialSigner(signer) && !Kit.isTransactionModifyingSigner(signer)) {
+    if (!isTransactionPartialSigner(signer) && !isTransactionModifyingSigner(signer)) {
         throw new Error("The signer must be a @solana/kit TransactionPartialSigner or TransactionModifyingSigner");
     }
 }
@@ -2190,7 +2218,7 @@ function bytes_equal(a, b)
 // which not every runtime has; with this, nothing in this file needs WebCrypto.
 function verify_signature(address, signature, message_bytes)
 {
-    return Base.ed25519_verify(Base.address_to_bytes(address), signature, message_bytes);
+    return ed25519_verify(address_to_bytes(address), signature, message_bytes);
 }
 
 
@@ -2229,7 +2257,7 @@ function verify_transaction_signatures(transaction)
 // or 64 bytes.  To decline to sign, it throws.  The signature is checked, and an invalid one throws an error.
 function create_callback_signer(address, callback)
 {
-    let signer_address = Kit.address(address);
+    let signer_address = to_kit_address(address);
 
     return Object.freeze({
         address : signer_address,
@@ -2245,7 +2273,7 @@ function create_callback_signer(address, callback)
                     abort_signal.throwIfAborted();
                 }
 
-                let returned = await callback(Kit.getBase64EncodedWireTransaction(transaction), abort_signal);
+                let returned = await callback(getBase64EncodedWireTransaction(transaction), abort_signal);
 
                 let signature = (typeof(returned) == "string") ? base58_decode(returned.trim()) :
                     Uint8Array.from(returned);
@@ -2267,14 +2295,17 @@ function create_callback_signer(address, callback)
 }
 
 
-exports.RpcConnections = RpcConnections;
-exports.Cluster = Cluster;
-exports.Block = Block;
-exports.EntryState = EntryState;
-exports.Entry = Entry;
-exports.Wallet = Wallet;
-exports.WithdrawExcessAccountType = WithdrawExcessAccountType;
-exports.RpcConnection = RpcConnection;
-exports.create_callback_signer = create_callback_signer;
-// Everything in shinobi_immortals_base.js is also available here
-exports.Base = Base;
+export {
+    RpcConnections,
+    Cluster,
+    Block,
+    EntryState,
+    Entry,
+    Wallet,
+    WithdrawExcessAccountType,
+    RpcConnection,
+    create_callback_signer
+};
+
+// Everything in shinobi_immortals_base.js is also available here, as Base
+export * as Base from "./shinobi_immortals_base.js";

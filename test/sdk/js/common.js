@@ -201,9 +201,11 @@ function solxact_pda(program_address, seeds)
 const PACKAGES_DIR = path.join(__dirname, "node_modules");
 
 
-// If the packages are installed, makes them available to require(), both here and in sdk/js/shinobi_immortals.js
-// (which is outside of this directory, so would not otherwise find them), and returns true.  Otherwise prints that
-// the test is skipped and returns false.
+// If the packages are installed, makes them available to sdk/js/shinobi_immortals.js, and returns true.  Otherwise
+// prints that the test is skipped and returns false.  The tests in this directory find the packages in node_modules
+// here without help.  sdk/js/shinobi_immortals.js is outside of this directory, so would not find them, and as an ES
+// module it ignores NODE_PATH; so a module resolution hook resolves the packages that it imports as if they had been
+// imported from here.
 function use_packages(results_name)
 {
     if (!require("fs").existsSync(PACKAGES_DIR)) {
@@ -211,10 +213,19 @@ function use_packages(results_name)
         return false;
     }
 
-    // Module search paths are fixed when Node starts, so add this directory to them and have Node recompute them
-    process.env.NODE_PATH = [ PACKAGES_DIR ].concat(process.env.NODE_PATH ? [ process.env.NODE_PATH ] : [ ])
-        .join(path.delimiter);
-    require("module").Module._initPaths();
+    const { pathToFileURL } = require("url");
+    const sdk_url = pathToFileURL(SDK_DIR + path.sep).href;
+    const here_url = pathToFileURL(__filename).href;
+    require("module").registerHooks({
+        resolve(specifier, context, next_resolve) {
+            // A bare specifier (a package name) imported by a file of the SDK
+            let is_package = !/^(\.|\/|[a-z]+:)/.test(specifier);
+            if (is_package && context.parentURL && context.parentURL.startsWith(sdk_url)) {
+                return next_resolve(specifier, { ...context, parentURL : here_url });
+            }
+            return next_resolve(specifier, context);
+        }
+    });
     return true;
 }
 

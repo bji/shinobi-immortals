@@ -164,7 +164,9 @@ The sdk/js directory includes a Javascript API for interaction with Shinobi Immo
 shinobi_immortals_base.js holds the program's addresses, account decoders, and instruction builders, and has no
 dependencies; its instructions can be used directly with @solana/kit.  shinobi_immortals.js, built on it, reads the
 cluster and signs and sends transactions, using @solana/kit.  It verifies every signature before sending, with
-shinobi_immortals_base.js's own ed25519 verification, so it does not need WebCrypto's Ed25519 support.
+shinobi_immortals_base.js's own ed25519 verification, so it does not need WebCrypto's Ed25519 support.  Both files are
+ES modules (`import { Wallet } from "./shinobi_immortals.js"`).  In Node they can also be loaded with `require()`, from
+version 22.12 on.
 
 The sdk/rust directory holds a Rust crate, `shinobi-immortals`, for Rust programs and clients, and in particular for
 on-chain programs (such as games) that use Immortals as game pieces.  It has the program's account types, read in place

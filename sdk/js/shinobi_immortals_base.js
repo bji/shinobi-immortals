@@ -1,5 +1,3 @@
-'use strict';
-
 // shinobi_immortals_base.js
 //
 // The foundation of the Shinobi Immortals Javascript API.  This file holds everything that is needed to interact with
@@ -2470,132 +2468,134 @@ function c_string_to_bytes(str, length)
 
 // Exports ------------------------------------------------------------------------------------------------------------
 
-exports.LAMPORTS_PER_SOL = LAMPORTS_PER_SOL;
-exports.base58_encode = base58_encode;
-exports.base58_decode = base58_decode;
-exports.to_address = to_address;
-exports.address_to_bytes = address_to_bytes;
-exports.utf8_to_bytes = utf8_to_bytes;
-exports.bytes_to_hex = bytes_to_hex;
-exports.hex_to_bytes = hex_to_bytes;
-exports.sha256 = sha256;
-exports.is_on_curve = is_on_curve;
-exports.sha512 = sha512;
-exports.ed25519_verify = ed25519_verify;
-exports.create_program_address = create_program_address;
-exports.find_pda = find_pda;
-exports.AccountRole = AccountRole;
-exports.account_meta = account_meta;
-exports.make_instruction = make_instruction;
-exports.g_system_program_address = g_system_program_address;
-exports.g_self_program_address = g_self_program_address;
-exports.g_metaplex_program_address = g_metaplex_program_address;
-exports.g_spl_token_program_address = g_spl_token_program_address;
-exports.g_spl_associated_token_program_address = g_spl_associated_token_program_address;
-exports.g_stake_program_address = g_stake_program_address;
-exports.g_config_program_address = g_config_program_address;
-exports.g_validator_info_address = g_validator_info_address;
-exports.g_program_authority_address = g_program_authority_address;
-exports.g_program_state_address = g_program_state_address;
-exports.g_shinobi_systems_vote_address = g_shinobi_systems_vote_address;
-exports.g_ki_mint_address = g_ki_mint_address;
-exports.g_ki_metadata_address = g_ki_metadata_address;
-exports.g_bid_marker_mint_address = g_bid_marker_mint_address;
-exports.g_bid_marker_metadata_address = g_bid_marker_metadata_address;
-exports.g_reference_stake_address = g_reference_stake_address;
-exports.g_rent_sysvar_address = g_rent_sysvar_address;
-exports.g_clock_sysvar_address = g_clock_sysvar_address;
-exports.g_stake_history_sysvar_address = g_stake_history_sysvar_address;
-exports.g_stake_config_address = g_stake_config_address;
-exports.g_epoch_rewards_sysvar_address = g_epoch_rewards_sysvar_address;
-exports.INSTRUCTION_INITIALIZE = INSTRUCTION_INITIALIZE;
-exports.INSTRUCTION_SET_ADMIN = INSTRUCTION_SET_ADMIN;
-exports.INSTRUCTION_CREATE_BLOCK = INSTRUCTION_CREATE_BLOCK;
-exports.INSTRUCTION_ADD_ENTRIES_TO_BLOCK = INSTRUCTION_ADD_ENTRIES_TO_BLOCK;
-exports.INSTRUCTION_SET_METADATA_BYTES = INSTRUCTION_SET_METADATA_BYTES;
-exports.INSTRUCTION_REVEAL_ENTRIES = INSTRUCTION_REVEAL_ENTRIES;
-exports.INSTRUCTION_ADD_WHITELIST_ENTRIES = INSTRUCTION_ADD_WHITELIST_ENTRIES;
-exports.INSTRUCTION_DELETE_WHITELIST = INSTRUCTION_DELETE_WHITELIST;
-exports.INSTRUCTION_WITHDRAW_EXCESS = INSTRUCTION_WITHDRAW_EXCESS;
-exports.INSTRUCTION_BUY = INSTRUCTION_BUY;
-exports.INSTRUCTION_REFUND = INSTRUCTION_REFUND;
-exports.INSTRUCTION_BID = INSTRUCTION_BID;
-exports.INSTRUCTION_CLAIM_LOSING = INSTRUCTION_CLAIM_LOSING;
-exports.INSTRUCTION_STAKE = INSTRUCTION_STAKE;
-exports.INSTRUCTION_DESTAKE = INSTRUCTION_DESTAKE;
-exports.INSTRUCTION_THAW = INSTRUCTION_THAW;
-exports.INSTRUCTION_HARVEST = INSTRUCTION_HARVEST;
-exports.INSTRUCTION_LEVEL_UP = INSTRUCTION_LEVEL_UP;
-exports.INSTRUCTION_SETTLE_WINNING_BID = INSTRUCTION_SETTLE_WINNING_BID;
-exports.INSTRUCTION_DELEGATE = INSTRUCTION_DELEGATE;
-exports.INSTRUCTION_UPDATE_EPOCHS_STAKED = INSTRUCTION_UPDATE_EPOCHS_STAKED;
-exports.INSTRUCTION_MEASURE_REWARD_RATE = INSTRUCTION_MEASURE_REWARD_RATE;
-exports.INSTRUCTION_REAUTHORIZE = INSTRUCTION_REAUTHORIZE;
-exports.ACCOUNT_TYPE_AUTHORITY = ACCOUNT_TYPE_AUTHORITY;
-exports.WithdrawExcessAccountType = WithdrawExcessAccountType;
-exports.get_metaplex_metadata_address = get_metaplex_metadata_address;
-exports.get_block_address = get_block_address;
-exports.get_whitelist_address = get_whitelist_address;
-exports.get_entry_mint_address = get_entry_mint_address;
-exports.get_entry_address = get_entry_address;
-exports.get_entry_token_address = get_entry_token_address;
-exports.get_associated_token_address = get_associated_token_address;
-exports.get_bid_marker_token_address = get_bid_marker_token_address;
-exports.get_bid_address = get_bid_address;
-exports.entry_address_of = entry_address_of;
-exports.block_address_of = block_address_of;
-exports.decode_program_state = decode_program_state;
-exports.decode_authority = decode_authority;
-exports.decode_block = decode_block;
-exports.decode_entry = decode_entry;
-exports.KI_HARVEST_RETENTION_ONE = KI_HARVEST_RETENTION_ONE;
-exports.compute_ki_harvest = compute_ki_harvest;
-exports.compute_retained_ki_harvest = compute_retained_ki_harvest;
-exports.compute_ki_harvest_retention = compute_ki_harvest_retention;
-exports.compute_effective_stake_earnings = compute_effective_stake_earnings;
-exports.compute_price = compute_price;
-exports.compute_minimum_bid = compute_minimum_bid;
-exports.REWARD_RATE_ONE = REWARD_RATE_ONE;
-exports.REWARD_RATE_MIN = REWARD_RATE_MIN;
-exports.REWARD_RATE_MAX = REWARD_RATE_MAX;
-exports.compute_measured_reward_rate = compute_measured_reward_rate;
-exports.compute_updated_reward_rate = compute_updated_reward_rate;
-exports.compute_reward_rate_bps = compute_reward_rate_bps;
-exports.level_up_reward_bps = level_up_reward_bps;
-exports.excess_of = excess_of;
-exports.make_initialize_instruction = make_initialize_instruction;
-exports.make_set_admin_instruction = make_set_admin_instruction;
-exports.make_create_block_instruction = make_create_block_instruction;
-exports.make_add_entries_to_block_instruction = make_add_entries_to_block_instruction;
-exports.make_set_metadata_bytes_instruction = make_set_metadata_bytes_instruction;
-exports.make_reveal_entries_instruction = make_reveal_entries_instruction;
-exports.MAX_WHITELIST_ADD_ENTRIES = MAX_WHITELIST_ADD_ENTRIES;
-exports.make_add_whitelist_entries_instruction = make_add_whitelist_entries_instruction;
-exports.make_delete_whitelist_instruction = make_delete_whitelist_instruction;
-exports.make_withdraw_excess_instruction = make_withdraw_excess_instruction;
-exports.make_buy_instruction = make_buy_instruction;
-exports.make_refund_instruction = make_refund_instruction;
-exports.make_bid_instruction = make_bid_instruction;
-exports.make_claim_losing_instruction = make_claim_losing_instruction;
-exports.make_stake_instruction = make_stake_instruction;
-exports.make_destake_instruction = make_destake_instruction;
-exports.make_thaw_instruction = make_thaw_instruction;
-exports.make_harvest_instruction = make_harvest_instruction;
-exports.make_level_up_instruction = make_level_up_instruction;
-exports.make_settle_winning_bid_instruction = make_settle_winning_bid_instruction;
-exports.make_delegate_instruction = make_delegate_instruction;
-exports.make_update_epochs_staked_instruction = make_update_epochs_staked_instruction;
-exports.make_measure_reward_rate_instruction = make_measure_reward_rate_instruction;
-exports.make_reauthorize_instruction = make_reauthorize_instruction;
-exports.buffer_le_u64 = buffer_le_u64;
-exports.buffer_le_s64 = buffer_le_s64;
-exports.buffer_le_u32 = buffer_le_u32;
-exports.buffer_le_u16 = buffer_le_u16;
-exports.buffer_sha256 = buffer_sha256;
-exports.buffer_address = buffer_address;
-exports.buffer_string = buffer_string;
-exports.u32_to_le_bytes = u32_to_le_bytes;
-exports.u64_to_le_bytes = u64_to_le_bytes;
-exports.u16_to_le_bytes = u16_to_le_bytes;
-exports.sha256_to_bytes = sha256_to_bytes;
-exports.c_string_to_bytes = c_string_to_bytes;
+export {
+    LAMPORTS_PER_SOL,
+    base58_encode,
+    base58_decode,
+    to_address,
+    address_to_bytes,
+    utf8_to_bytes,
+    bytes_to_hex,
+    hex_to_bytes,
+    sha256,
+    is_on_curve,
+    sha512,
+    ed25519_verify,
+    create_program_address,
+    find_pda,
+    AccountRole,
+    account_meta,
+    make_instruction,
+    g_system_program_address,
+    g_self_program_address,
+    g_metaplex_program_address,
+    g_spl_token_program_address,
+    g_spl_associated_token_program_address,
+    g_stake_program_address,
+    g_config_program_address,
+    g_validator_info_address,
+    g_program_authority_address,
+    g_program_state_address,
+    g_shinobi_systems_vote_address,
+    g_ki_mint_address,
+    g_ki_metadata_address,
+    g_bid_marker_mint_address,
+    g_bid_marker_metadata_address,
+    g_reference_stake_address,
+    g_rent_sysvar_address,
+    g_clock_sysvar_address,
+    g_stake_history_sysvar_address,
+    g_stake_config_address,
+    g_epoch_rewards_sysvar_address,
+    INSTRUCTION_INITIALIZE,
+    INSTRUCTION_SET_ADMIN,
+    INSTRUCTION_CREATE_BLOCK,
+    INSTRUCTION_ADD_ENTRIES_TO_BLOCK,
+    INSTRUCTION_SET_METADATA_BYTES,
+    INSTRUCTION_REVEAL_ENTRIES,
+    INSTRUCTION_ADD_WHITELIST_ENTRIES,
+    INSTRUCTION_DELETE_WHITELIST,
+    INSTRUCTION_WITHDRAW_EXCESS,
+    INSTRUCTION_BUY,
+    INSTRUCTION_REFUND,
+    INSTRUCTION_BID,
+    INSTRUCTION_CLAIM_LOSING,
+    INSTRUCTION_STAKE,
+    INSTRUCTION_DESTAKE,
+    INSTRUCTION_THAW,
+    INSTRUCTION_HARVEST,
+    INSTRUCTION_LEVEL_UP,
+    INSTRUCTION_SETTLE_WINNING_BID,
+    INSTRUCTION_DELEGATE,
+    INSTRUCTION_UPDATE_EPOCHS_STAKED,
+    INSTRUCTION_MEASURE_REWARD_RATE,
+    INSTRUCTION_REAUTHORIZE,
+    ACCOUNT_TYPE_AUTHORITY,
+    WithdrawExcessAccountType,
+    get_metaplex_metadata_address,
+    get_block_address,
+    get_whitelist_address,
+    get_entry_mint_address,
+    get_entry_address,
+    get_entry_token_address,
+    get_associated_token_address,
+    get_bid_marker_token_address,
+    get_bid_address,
+    entry_address_of,
+    block_address_of,
+    decode_program_state,
+    decode_authority,
+    decode_block,
+    decode_entry,
+    KI_HARVEST_RETENTION_ONE,
+    compute_ki_harvest,
+    compute_retained_ki_harvest,
+    compute_ki_harvest_retention,
+    compute_effective_stake_earnings,
+    compute_price,
+    compute_minimum_bid,
+    REWARD_RATE_ONE,
+    REWARD_RATE_MIN,
+    REWARD_RATE_MAX,
+    compute_measured_reward_rate,
+    compute_updated_reward_rate,
+    compute_reward_rate_bps,
+    level_up_reward_bps,
+    excess_of,
+    make_initialize_instruction,
+    make_set_admin_instruction,
+    make_create_block_instruction,
+    make_add_entries_to_block_instruction,
+    make_set_metadata_bytes_instruction,
+    make_reveal_entries_instruction,
+    MAX_WHITELIST_ADD_ENTRIES,
+    make_add_whitelist_entries_instruction,
+    make_delete_whitelist_instruction,
+    make_withdraw_excess_instruction,
+    make_buy_instruction,
+    make_refund_instruction,
+    make_bid_instruction,
+    make_claim_losing_instruction,
+    make_stake_instruction,
+    make_destake_instruction,
+    make_thaw_instruction,
+    make_harvest_instruction,
+    make_level_up_instruction,
+    make_settle_winning_bid_instruction,
+    make_delegate_instruction,
+    make_update_epochs_staked_instruction,
+    make_measure_reward_rate_instruction,
+    make_reauthorize_instruction,
+    buffer_le_u64,
+    buffer_le_s64,
+    buffer_le_u32,
+    buffer_le_u16,
+    buffer_sha256,
+    buffer_address,
+    buffer_string,
+    u32_to_le_bytes,
+    u64_to_le_bytes,
+    u16_to_le_bytes,
+    sha256_to_bytes,
+    c_string_to_bytes
+};
