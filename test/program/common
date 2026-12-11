@@ -674,7 +674,6 @@ function poke_byte ()
 #   168 reveal_sha256: all zero, meaning revealed
 #   208 purchase_price_lamports (u64): non-zero, meaning owned
 #   304 level (u8): 8
-#   308 metadata.level_1_credits (u32): 100
 function make_max_level_entry_fixture ()
 {
     local PROGRAM_PUBKEY=$1
@@ -694,7 +693,6 @@ function make_max_level_entry_fixture ()
     pubkey_binary `pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]` | dd of=$DATA_FILE bs=1 seek=4 conv=notrunc status=none
     poke_byte $DATA_FILE 208 1
     poke_byte $DATA_FILE 304 8
-    poke_byte $DATA_FILE 308 100
 
     # Write the account in the JSON format that solana-test-validator --account loads
     cat > $FIXTURES/max_level_entry.json <<EOF
@@ -758,6 +756,15 @@ function setup ()
     # consecutive level-up transactions to usually land in the same window, and short enough to wait for the next
     # window.
     export LEVEL_CREDIT_WINDOW_SECONDS=60
+
+    # The whole level credits needed to reach level 1 that the test program is built with (production uses 1024).  It
+    # does not change how much Ki levelling takes, only how finely credits are counted.  The test program's short
+    # window (above) gives so many windows per year that, with the production value, a window could earn at most 5
+    # tenths of a credit, and the level-up tests could not tell one contribution's credits from another's.  This value,
+    # a multiple of 1024, satisfies all of test_user_level_up's needs (see there): contributions of up to about 2000 Ki
+    # each to an entry with ki_factor 9460 earn distinct credits; an entry with ki_factor 1 earns exactly the same
+    # credits for any contribution of 1 Ki or more; and an entry with ki_factor 4294967295 earns nothing for 1 to 5 Ki.
+    export LEVEL_1_CREDITS=3072000
 
     # The number of seconds after the end of an auction during which only the winning bidder may settle the winning
     # bid, that the test program is built with (production uses 30 days).  It is long enough for the tests to try a
@@ -850,21 +857,27 @@ function setup ()
     echo "Making build script"
     $SOURCE/make_build_program.sh $LEDGER/program.json $LEDGER/super.json $SHINOBI_SYSTEMS_VOTE_PUBKEY               \
         > $LEDGER/build_program.sh.in
-    # The test program differs from a production build in exactly three respects: a short level credit window, so
-    # that window rollover can be tested in real time; a short delay before anyone other than the winning bidder may
+    # The test program differs from a production build in exactly four respects: a short level credit window, so
+    # that window rollover can be tested in real time; a larger level 1 credits value, to suit that window (see
+    # LEVEL_1_CREDITS above); a short delay before anyone other than the winning bidder may
     # settle a winning bid, so that the tests can wait it out; and the auction extension (see
     # AUCTION_EXTENSION_SECONDS above).  Production builds have no way to set these
     # (the generated build script has no override hook), so the defines are inserted here, into the test's copy of
     # the build script only, immediately after the program include directory argument.
     awk -v WINDOW=$LEVEL_CREDIT_WINDOW_SECONDS -v DELAY=$SETTLE_WINNING_BID_DELAY_SECONDS                            \
-        -v EXTENSION=$AUCTION_EXTENSION_SECONDS                                                                     \
+        -v EXTENSION=$AUCTION_EXTENSION_SECONDS -v LEVEL_1=$LEVEL_1_CREDITS                                         \
         '{ print } /^ *-I\$SOURCE_ROOT\/program / { print "    -DSI_LEVEL_CREDIT_WINDOW_SECONDS=" WINDOW "ul \\";    \
+                                                    print "    -DSI_LEVEL_1_CREDITS=" LEVEL_1 "ul \\";             \
                                                     print "    -DSETTLE_WINNING_BID_DELAY_SECONDS=" DELAY "ul \\";   \
                                                     print "    -DAUCTION_EXTENSION_SECONDS=" EXTENSION "ul \\" }' \
         $LEDGER/build_program.sh.in > $LEDGER/build_program.sh
     # Fail loudly if the build script's format changed and the define could not be inserted
     if ! grep -q -- "-DSI_LEVEL_CREDIT_WINDOW_SECONDS=${LEVEL_CREDIT_WINDOW_SECONDS}ul" $LEDGER/build_program.sh; then
         echo "FAIL: could not insert LEVEL_CREDIT_WINDOW_SECONDS into the test build script"
+        exit 1
+    fi
+    if ! grep -q -- "-DSI_LEVEL_1_CREDITS=${LEVEL_1_CREDITS}ul" $LEDGER/build_program.sh; then
+        echo "FAIL: could not insert LEVEL_1_CREDITS into the test build script"
         exit 1
     fi
     if ! grep -q -- "-DSETTLE_WINNING_BID_DELAY_SECONDS=${SETTLE_WINNING_BID_DELAY_SECONDS}ul" $LEDGER/build_program.sh

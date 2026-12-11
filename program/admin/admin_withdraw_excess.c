@@ -70,7 +70,9 @@ static uint64_t admin_withdraw_excess(const SolParameters *params)
     // Validate that the account to withdraw from really is an account of the type named, and compute the number of
     // lamports that an account of that type is required to hold.  Each type is validated in the same way that the
     // other instruction handlers validate it, so that only genuine accounts of the program are accepted.  All of
-    // them are owned by this program, which the validation checks.
+    // them are owned by this program.  For block, entry and whitelist accounts, the validation checks the owner.  The
+    // program state and authority accounts are checked only by address: the admin check above passed, so
+    // Initialize has run, and it created both of them owned by this program and correctly sized.
     uint64_t required;
 
     switch (data->account_type) {

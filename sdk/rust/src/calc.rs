@@ -20,6 +20,10 @@ pub const MINIMUM_BID_INCREMENT_BPS: u64 = 500;
 /// The effective stake ceiling, in whole SOL (`EFFECTIVE_STAKE_CEILING_SOL`; see [`compute_effective_stake_earnings`])
 pub const EFFECTIVE_STAKE_CEILING_SOL: u64 = 50;
 
+/// The whole level credits needed to reach level 1 (`SI_LEVEL_1_CREDITS`), the same for every entry; each later level
+/// needs 50% more than the one before.  [`crate::Entry::total_level_credits`] is in tenths of a credit.
+pub const LEVEL_1_CREDITS: u64 = 1024;
+
 /// Lamports per SOL
 pub const LAMPORTS_PER_SOL: u64 = 1_000_000_000;
 

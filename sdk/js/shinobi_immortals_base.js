@@ -1049,8 +1049,8 @@ function decode_entry(data)
     entry.epochs_staked = buffer_le_u64(data, 3176);
     entry.epochs_staked_counted_to_epoch = buffer_le_u64(data, 3184);
 
-    entry.metadata_level_1_credits = buffer_le_u32(data, 308);
-    entry.metadata_random = [ buffer_le_u32(data, 312),
+    entry.metadata_random = [ buffer_le_u32(data, 308),
+                             buffer_le_u32(data, 312),
                              buffer_le_u32(data, 316),
                              buffer_le_u32(data, 320),
                              buffer_le_u32(data, 324),
@@ -1064,26 +1064,25 @@ function decode_entry(data)
                              buffer_le_u32(data, 356),
                              buffer_le_u32(data, 360),
                              buffer_le_u32(data, 364),
-                             buffer_le_u32(data, 368),
-                             buffer_le_u32(data, 372) ];
+                             buffer_le_u32(data, 368) ];
     entry.level_metadata = [ ];
 
     for (let i = 0; i < 9; i += 1) {
         entry.level_metadata[i] = {
             // form is a uint32_t in LevelMetadata (sdk/c/inc/shinobi_immortals/entry.h)
-            form : buffer_le_u32(data, 376 + (i * 308)),
-            skill : data[380 + (i * 308)],
-            ki_factor : buffer_le_u32(data, 384 + (i * 308)),
-            name : buffer_string(data, 388 + (i * 308), 32),
-            title : buffer_string(data, 420 + (i * 308), 32),
-            uri : buffer_string(data, 452 + (i * 308), 200),
-            uri_contents_sha256 : buffer_sha256(data, 652 + (i * 308))
+            form : buffer_le_u32(data, 372 + (i * 308)),
+            skill : data[376 + (i * 308)],
+            ki_factor : buffer_le_u32(data, 380 + (i * 308)),
+            name : buffer_string(data, 384 + (i * 308), 32),
+            title : buffer_string(data, 416 + (i * 308), 32),
+            uri : buffer_string(data, 448 + (i * 308), 200),
+            uri_contents_sha256 : buffer_sha256(data, 648 + (i * 308))
         };
     }
 
     // The fraction, of UINT32_MAX, by which Ki harvests are reduced for each day of the entry's life span.  (The
     // expected annual stake reward rate, which calibrates the level credits curve, is the block's: see decode_block.)
-    entry.metadata_ki_harvest_reduction_per_day = buffer_le_u32(data, 3148);
+    entry.metadata_ki_harvest_reduction_per_day = buffer_le_u32(data, 3144);
 
     return entry;
 }

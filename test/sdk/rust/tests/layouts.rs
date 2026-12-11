@@ -132,7 +132,6 @@ fn rust_structure(name: &str, bytes: &[u8]) -> (usize, usize, Fields) {
         }
         "EntryMetadata" => {
             let x: EntryMetadata = bytemuck::pod_read_unaligned(bytes);
-            field!(f, EntryMetadata, x, level_1_credits, value);
             field!(f, EntryMetadata, x, random, value);
             field!(f, EntryMetadata, x, level_metadata, structure);
             field!(f, EntryMetadata, x, ki_harvest_reduction_per_day, value);

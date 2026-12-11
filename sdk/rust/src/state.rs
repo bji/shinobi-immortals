@@ -312,8 +312,6 @@ pub const MAX_LEVEL: u8 = 8;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct EntryMetadata {
-    /// The whole level credits needed to reach level 1; each later level needs 50% more than the one before
-    pub level_1_credits: u32,
     /// Random numbers, generated for each entry, for other programs to use
     pub random: [u32; 16],
     /// The metadata of each level, indexed by level (0 through 8)
@@ -407,6 +405,7 @@ pub struct Entry {
     _padding3: [u8; 3],
     /// The entry's metadata, which is final only once the entry is revealed (see [`Entry::revealed_metadata`])
     pub metadata: EntryMetadata,
+    _padding4: [u8; 4],
     /// The level credit window in which `ki_applied_this_window` last changed
     pub most_recent_ki_applied_window: u64,
     /// The Ki applied in that window
@@ -559,7 +558,7 @@ const _: () = assert!(core::mem::size_of::<Authority>() == 16);
 const _: () = assert!(core::mem::size_of::<BlockConfiguration>() == 56);
 const _: () = assert!(core::mem::size_of::<Block>() == 96);
 const _: () = assert!(core::mem::size_of::<LevelMetadata>() == 308);
-const _: () = assert!(core::mem::size_of::<EntryMetadata>() == 2844);
+const _: () = assert!(core::mem::size_of::<EntryMetadata>() == 2840);
 const _: () = assert!(core::mem::size_of::<Entry>() == 3192);
 const _: () = assert!(core::mem::size_of::<Bid>() == 68);
 const _: () = assert!(core::mem::size_of::<Whitelist>() == 9608);

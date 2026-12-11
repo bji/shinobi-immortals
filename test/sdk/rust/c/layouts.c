@@ -178,7 +178,6 @@ int main(void)
 
     DECLARE(SI_EntryMetadata, entry_metadata);
     BEGIN(SI_EntryMetadata, entry_metadata);
-    FIELD(SI_EntryMetadata, entry_metadata, level_1_credits, Unsigned);
     FIELD(SI_EntryMetadata, entry_metadata, random, Bytes);
     FIELD(SI_EntryMetadata, entry_metadata, level_metadata, Structure);
     FIELD(SI_EntryMetadata, entry_metadata, ki_harvest_reduction_per_day, Unsigned);

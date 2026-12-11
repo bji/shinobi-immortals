@@ -64,7 +64,8 @@ uint64_t entrypoint(const uint8_t *input)
     SolAccountInfo account_info[SI_MAX_INSTRUCTION_ACCOUNTS];
     params.ka = account_info;
 
-    // Deserialize parameters.  Must succeed.
+    // Deserialize parameters.  Must succeed.  If there are extra accounts in the instruction beyond
+    // SI_MAX_INSTRUCTION_ACCOUNTS, they are silently ignored by sol_deserialize.
     if (!sol_deserialize(input, &params, ARRAY_LEN(account_info))) {
         return SI_Error_InvalidData;
     }

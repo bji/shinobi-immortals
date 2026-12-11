@@ -49,6 +49,21 @@ static_assert((SI_EFFECTIVE_STAKE_CEILING_SOL > 0) && ((SI_EFFECTIVE_STAKE_CEILI
 // 40 for K = 50 SOL.
 #define SI_LEVEL_CREDIT_SCALE (2000ul / SI_EFFECTIVE_STAKE_CEILING_SOL)
 
+// The whole level credits needed to reach level index 1 (displayed level 2); each later level needs 50% more than the
+// one before.  This is the same for every entry, so that every entry's level credits mean the same thing.  It does not
+// affect how much Ki or time levelling takes: the level credit curve is scaled by the total requirement (see
+// SI_compute_level_credits), so it only sets the unit in which credits are counted, and how finely they are rounded.
+// 1024 is large enough that rounding to tenths of a credit is negligible, and as a multiple of 2^7 it makes every
+// level's requirement (1024 * 1.5^n for n up to 7) a whole number of credits; level 9 requires 50,440 credits.  It
+// must be non-zero and fit in a uint32_t, which is what the level credit calculations take.  Like
+// SI_LEVEL_CREDIT_WINDOW_SECONDS, only the program tests define a different value, to suit their much shorter window;
+// the reproducible build of the published program uses the default.
+#ifndef SI_LEVEL_1_CREDITS
+#define SI_LEVEL_1_CREDITS 1024ul
+#endif
+static_assert((SI_LEVEL_1_CREDITS > 0) && (SI_LEVEL_1_CREDITS <= UINT32_MAX),
+              "LEVEL_1_CREDITS must be non-zero and fit in a uint32_t");
+
 //   floor((value * numerator) / denominator),
 // with
 //   (numerator <= denominator)
@@ -155,7 +170,9 @@ uint64_t SI_compute_level_credit_window(uint64_t unix_timestamp, uint64_t most_r
                                         uint64_t window_seconds);
 
 // Cumulative level requirement in tenths of a credit. There are eight upgrades from displayed level 1 (index 0) to
-// displayed level 9 (index 8).
+// displayed level 9 (index 8).  The program always passes SI_LEVEL_1_CREDITS as level_1_credits; it is a parameter of
+// this and of the level credit calculations below, as windows_per_year is, so that the calculation tests can check them
+// across a range of values.
 uint64_t SI_compute_level_requirement(uint32_t level_1_credits, uint8_t upgrades);
 
 //   P(k) = (6 * L * k) / (N * ((5 * B) + k)),

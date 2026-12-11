@@ -1,23 +1,24 @@
 
 # Set up
-# Level 1 credits is the first little endian 32 bit value.  0x00286bee is 4000000000 in little-endian.
-# This is deliberately huge.  Credits per level credit window can never exceed 6*L/N tenths, where L is the lifetime
-# level requirement (about 49.26 * 10 * level_1_credits) and N is the number of windows per year.  The test program's
-# short window (LEVEL_CREDIT_WINDOW_SECONDS in test/program/common) makes N very large (525600 for 60 second windows),
-# so with a small level_1_credits every contribution earns 0 credits no matter how large it is, and the credit checks
-# would compare 0 with 0.  With this value, even a 1 Ki contribution earns many tenths of a credit.  As a consequence
-# the entry never actually reaches level 1 in these tests.
-# The ki_factor for levels appears as an unsigned little-endian 32 bit value at offset 76 + (level * 308).
-# 0xf4240000 is 9460 in little-endian.
+# The level credits needed to reach level 1 are the same for every entry: SI_LEVEL_1_CREDITS, which the test program
+# is built with as LEVEL_1_CREDITS (3072000; see test/program/common).  Credits per level credit window can never
+# exceed 6*L/N tenths, where L is the lifetime level requirement (about 49.26 * 10 * LEVEL_1_CREDITS) and N is the
+# number of windows per year.  The test program's short window (LEVEL_CREDIT_WINDOW_SECONDS in test/program/common)
+# makes N very large (525600 for 60 second windows), so that is about 17,274 tenths, far below the 30,720,000 tenths
+# that level 1 requires: the entries never actually reach level 1 in these tests.  The entries differ only in their
+# ki_factor, which shapes the curve: P(k) = 240*L*k / (factor*bps + 40*N*k) tenths (see level_credit_reference below).
+# The ki_factor for levels appears as an unsigned little-endian 32 bit value at offset 72 + (level * 308), after the
+# 16 random values (64 bytes).
+# 0xf4240000 is 9460 in little-endian.  With this factor a contribution of 1 Ki earns 14,153 tenths, and two successive
+# contributions in one window earn distinct credits as long as each is no more than about 2000 Ki.
 # Also set the names to the level.  This is used to ensure that metaplex metadata is being updated.  The first
-# character of the name is at 80 + (level * 308).
-# The last 4 bytes, at offset 2840, are ki_harvest_reduction_per_day, which is 0 (Ki harvests are never reduced).
+# character of the name is at 76 + (level * 308).
+# The last 4 bytes, at offset 2836, are ki_harvest_reduction_per_day, which is 0 (Ki harvests are never reduced).
 # The annual reward rate, which calibrates the level credit curve, is the program state's: 490 basis points (4.90%
 # per year), given to Initialize (see test_super_initialize), until MeasureRewardRate changes it (see
 # test_anyone_measure_reward_rate, which runs after these tests).
 
-METADATA=`(echo 0x00286bee | xxd -r | tr -d '\n';                                                                    \
-           dd if=/dev/zero bs=1 count=64 status=none;                                                                \
+METADATA=`(dd if=/dev/zero bs=1 count=64 status=none;                                                                \
            for i in \`seq 0 8\`; do                                                                                  \
                dd if=/dev/zero bs=1 count=8 status=none;                                                             \
                echo 0xf4240000 | xxd -r | tr -d '\n';                                                                \
@@ -29,23 +30,23 @@ METADATA_PIECE1=`echo "$METADATA" | base64 -d | dd bs=1 count=900 status=none   
 METADATA_PIECE2=`echo "$METADATA" | base64 -d | dd bs=1 count=900 status=none skip=900  | base64 | tr -d '\n'`
 METADATA_PIECE3=`echo "$METADATA" | base64 -d | dd bs=1 count=900 status=none skip=1800 | base64 | tr -d '\n'`
 METADATA_PIECE4=`echo "$METADATA" | base64 -d | dd bs=1           status=none skip=2700 | base64 | tr -d '\n'`
-# Entry 2 gets the same metadata except that its level 1 credits is 1 (0x01000000 in little-endian).  As explained
-# above, with the test program's short window no contribution to such an entry can earn even a tenth of a credit,
-# which is what the user_level_up_no_credits test needs.  Only the first four bytes differ, so only the first piece
-# differs.
-METADATA_NO_CREDITS=`(echo 0x01000000 | xxd -r | tr -d '\n';                                                         \
-                      echo "$METADATA" | base64 -d | dd bs=1 status=none skip=4) | base64 | tr -d '\n'`
+# Entry 2 gets the same metadata except that its level 0 ki_factor, at offset 72, is 4294967295 (0xffffffff), the
+# largest possible.  That makes factor*bps (about 2.1 * 10^12) so large next to 240*L (about 3.6 * 10^11) that
+# contributions of 1 to 5 Ki earn not even a tenth of a credit, which is what the user_level_up_no_credits test needs.
+# Only those four bytes differ, so only the first piece differs.
+METADATA_NO_CREDITS=`(echo "$METADATA" | base64 -d | dd bs=1 count=72 status=none;                                  \
+                      echo 0xffffffff | xxd -r | tr -d '\n';                                                         \
+                      echo "$METADATA" | base64 -d | dd bs=1 status=none skip=76) | base64 | tr -d '\n'`
 METADATA_NO_CREDITS_PIECE1=`echo "$METADATA_NO_CREDITS" | base64 -d | dd bs=1 count=900 status=none                 \
                             | base64 | tr -d '\n'`
 # Entry 3 gets metadata whose level credit curve is flat from the very first Ki, so that applying more than 1 Ki earns
 # no more credits than applying 1 Ki does; this is what the user_level_up_excess_not_burned test needs.  The curve is
 # P(k) = 240*L*k / (factor*bps + 40*N*k) tenths of a credit (see level_credit_reference below).  With ki_factor 1 and
 # the reward rate of 490 basis points, factor*bps is 490, which is negligible next to 40*N*k (more than 21 million for
-# every k >= 1, with the test program's short window), so P(k) is 6*L/N rounded down for every k >= 1.
-# level_1_credits 10000 (0x10270000 in little-endian) makes that 56 tenths of a credit, far below the 100000 tenths
-# that level 1 requires.
-METADATA_FLAT=`(echo 0x10270000 | xxd -r | tr -d '\n';                                                               \
-                dd if=/dev/zero bs=1 count=64 status=none;                                                           \
+# every k >= 1, with the test program's short window), so P(k) is 6*L/N rounded down for every k >= 1: 17,273 tenths
+# for every k, with the test program's LEVEL_1_CREDITS.  (Whether P(1) rounds down to the same value as P(k) for large
+# k depends on LEVEL_1_CREDITS; the value in test/program/common was chosen so that it does.)
+METADATA_FLAT=`(dd if=/dev/zero bs=1 count=64 status=none;                                                           \
                 for i in \`seq 0 8\`; do                                                                             \
                     dd if=/dev/zero bs=1 count=8 status=none;                                                        \
                     echo 0x01000000 | xxd -r | tr -d '\n';                                                           \
@@ -625,7 +626,7 @@ function apply_level_ki_and_check ()
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     after=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
-    first=$(echo "$before" | jq -r '.metadata.level_1_credits')
+    first=$LEVEL_1_CREDITS
     factor=$(echo "$before" | jq -r '.metadata.level_metadata[0].ki_factor')
     bps=`level_up_bps_reference`
     old_window=$(echo "$before" | jq -r '.most_recent_ki_applied_window')
@@ -781,8 +782,8 @@ for invalid_case in zero overflow; do
 done
 
 # A contribution that earns no level credits is rejected, so that no Ki is burned for nothing.  Entry 16 0 2 has a
-# level 1 credits value so small that no amount of Ki earns a tenth of a credit in the test program's short windows.
-# Both a small and a large amount are tried.  rich_user2 holds no Ki at all, so receiving this error, and not the
+# level 0 ki_factor so large that small contributions earn not even a tenth of a credit (see METADATA_NO_CREDITS).
+# Both 1 Ki and the largest amount that still earns nothing are tried.  rich_user2 holds no Ki at all, so receiving this error, and not the
 # insufficient Ki error (0x3fb), also shows that the contribution is rejected before the burn is reached.
 if should_run_test user_level_up_no_credits; then
     # rich_user2 buys entry 2, which until now was left unowned for user_level_up_unowned_entry
@@ -793,7 +794,14 @@ if should_run_test user_level_up_no_credits; then
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
     BEFORE=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 2)
-    for no_credits_amount in 1 1000000000; do
+    # The least Ki that earns a tenth of a credit; one less is the largest amount that earns nothing
+    NO_CREDITS_FACTOR=$(echo "$BEFORE" | jq -r '.metadata.level_metadata[0].ki_factor')
+    LEAST=$(level_credit_least_ki_reference $LEVEL_1_CREDITS $NO_CREDITS_FACTOR `level_up_bps_reference` 1)
+    if [ "$LEAST" = none ] || [ "$LEAST" -lt 3 ]; then
+        echo "FAIL: user_level_up_no_credits: precondition: entry 16 0 2 earns a credit for $LEAST Ki"
+        exit 1
+    fi
+    for no_credits_amount in 1 $((LEAST - 1)); do
         # 0x411 = 1041 = Error_NoLevelCreditsEarned
         assert_fail user_level_up_no_credits_$no_credits_amount                                                      \
         'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x40f'                 \
@@ -1045,7 +1053,7 @@ if should_run_test user_level_up_excess_not_burned; then
     fi
     REQUESTED=$((WHOLE_KI_BALANCE + 1))
     BEFORE=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 3)
-    FIRST=$(echo "$BEFORE" | jq -r '.metadata.level_1_credits')
+    FIRST=$LEVEL_1_CREDITS
     FACTOR=$(echo "$BEFORE" | jq -r '.metadata.level_metadata[0].ki_factor')
     BPS=`level_up_bps_reference`
     # Precondition: this is the entry's first contribution, so the window's Ki total starts at 0 whatever the window

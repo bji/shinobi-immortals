@@ -566,7 +566,6 @@ if [ -z "$TESTS" ]; then
   "epochs_staked": 0,
   "epochs_staked_counted_to_epoch": 0,
   "metadata": {
-    "level_1_credits": 0,
     "random": [
       0,
       0,

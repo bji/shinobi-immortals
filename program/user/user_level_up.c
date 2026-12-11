@@ -156,15 +156,14 @@ static uint64_t user_level_up(const SolParameters *params)
     // Contributions must be positive and use a fixed level-zero ki_factor.
     // Changing levels must not change the curve within a window or retroactively
     // change the credit attributed to earlier contributions in that window.
-    if (!data->ki_to_apply || !entry->metadata.level_1_credits ||
-        !entry->metadata.level_metadata[0].ki_factor) {
+    if (!data->ki_to_apply || !entry->metadata.level_metadata[0].ki_factor) {
         return SI_Error_InvalidData_First;
     }
 
     // Reset only the window's raw contribution counter; lifetime credits persist.
     uint64_t previous_ki = ((entry->most_recent_ki_applied_window == window) ? entry->ki_applied_this_window : 0);
     bool overflow = false;
-    uint64_t old_credits = SI_compute_level_credits(entry->metadata.level_1_credits,
+    uint64_t old_credits = SI_compute_level_credits(SI_LEVEL_1_CREDITS,
                                                     entry->metadata.level_metadata[0].ki_factor,
                                                     reward_bps,
                                                     previous_ki, SI_LEVEL_CREDIT_WINDOWS_PER_YEAR, &overflow);
@@ -177,7 +176,7 @@ static uint64_t user_level_up(const SolParameters *params)
     // amount.  Find the smallest window Ki total that does so, and limit this contribution to the difference between
     // that and what the window has already received.  The entry is below level 9 (checked above), so it still needs
     // credits; and since metadata cannot change after reveal, total_level_credits is below the level 9 requirement.
-    uint64_t max_level_requirement = SI_compute_level_requirement(entry->metadata.level_1_credits, 8);
+    uint64_t max_level_requirement = SI_compute_level_requirement(SI_LEVEL_1_CREDITS, 8);
     uint64_t ki_to_apply = data->ki_to_apply;
     if (entry->total_level_credits >= max_level_requirement) {
         // Defensive only: there is nothing left to earn, so no Ki would be burned
@@ -188,7 +187,7 @@ static uint64_t user_level_up(const SolParameters *params)
     if (overflow) {
         return SI_Error_InvalidData_First;
     }
-    uint64_t ki_needed = SI_compute_level_credits_ki_needed(entry->metadata.level_1_credits,
+    uint64_t ki_needed = SI_compute_level_credits_ki_needed(SI_LEVEL_1_CREDITS,
                                                             entry->metadata.level_metadata[0].ki_factor,
                                                             reward_bps,
                                                             target_credits, SI_LEVEL_CREDIT_WINDOWS_PER_YEAR);
@@ -203,7 +202,7 @@ static uint64_t user_level_up(const SolParameters *params)
     }
 
     uint64_t new_ki = SI_checked_add(previous_ki, ki_to_apply, &overflow);
-    uint64_t new_credits = SI_compute_level_credits(entry->metadata.level_1_credits,
+    uint64_t new_credits = SI_compute_level_credits(SI_LEVEL_1_CREDITS,
                                                     entry->metadata.level_metadata[0].ki_factor,
                                                     reward_bps,
                                                     new_ki, SI_LEVEL_CREDIT_WINDOWS_PER_YEAR, &overflow);
@@ -229,7 +228,7 @@ static uint64_t user_level_up(const SolParameters *params)
     // new_ki, which reaches new_credits.  The contribution is reduced so that the window total is that smallest total.
     // The credits earned are unchanged; only the Ki burned, and the window's recorded Ki total, are reduced.
     {
-        uint64_t least_ki = SI_compute_level_credits_ki_needed(entry->metadata.level_1_credits,
+        uint64_t least_ki = SI_compute_level_credits_ki_needed(SI_LEVEL_1_CREDITS,
                                                                entry->metadata.level_metadata[0].ki_factor,
                                                                reward_bps,
                                                                new_credits, SI_LEVEL_CREDIT_WINDOWS_PER_YEAR);
@@ -240,7 +239,7 @@ static uint64_t user_level_up(const SolParameters *params)
             // the reduction can never change the credits awarded.  SI_compute_level_credits_ki_needed already
             // guarantees this; it is checked again here because getting it wrong would cost the user credits.
             bool least_overflow = false;
-            uint64_t least_credits = SI_compute_level_credits(entry->metadata.level_1_credits,
+            uint64_t least_credits = SI_compute_level_credits(SI_LEVEL_1_CREDITS,
                                                               entry->metadata.level_metadata[0].ki_factor,
                                                               reward_bps, least_ki,
                                                               SI_LEVEL_CREDIT_WINDOWS_PER_YEAR, &least_overflow);
@@ -294,7 +293,7 @@ static uint64_t user_level_up(const SolParameters *params)
     // earn credits without changing level; update metadata only when needed.
     uint8_t previous_level = entry->level;
     while ((entry->level < 8) &&
-           (total_credits >= SI_compute_level_requirement(entry->metadata.level_1_credits, entry->level + 1))) {
+           (total_credits >= SI_compute_level_requirement(SI_LEVEL_1_CREDITS, entry->level + 1))) {
         entry->level++;
     }
     if (entry->level != previous_level) {

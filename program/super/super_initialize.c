@@ -32,7 +32,6 @@ static uint64_t super_initialize(const SolParameters *params)
         DECLARE_ACCOUNT(8,   system_program_account,        ReadOnly,   NotSigner,  KnownAccount_SystemProgram);
         DECLARE_ACCOUNT(9,   spl_token_program_account,     ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
         DECLARE_ACCOUNT(10,  metaplex_program_account,      ReadOnly,   NotSigner,  KnownAccount_MetaplexProgram);
-        // These are needed to create the reference stake account and delegate it to Shinobi Systems
         DECLARE_ACCOUNT(11,  reference_stake_account,       ReadWrite,  NotSigner,  KnownAccount_ReferenceStake);
         DECLARE_ACCOUNT(12,  shinobi_systems_vote_account,  ReadOnly,   NotSigner,  KnownAccount_ShinobiSystemsVote);
         DECLARE_ACCOUNT(13,  clock_sysvar_account,          ReadOnly,   NotSigner,  KnownAccount_ClockSysvar);

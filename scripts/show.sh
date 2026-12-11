@@ -726,19 +726,17 @@ case $1 in
 
         echo -n '"metadata":{'
 
-        echo -n '"level_1_credits":'`get_data_u32 308 "$ACCOUNT_DATA"`','
-
         echo -n '"random":['
 
         # The 16 random values: the first 15 followed by commas, then the last
         for i in `seq 0 14`; do
-            echo -n `get_data_u32 $(($i*4+312)) "$ACCOUNT_DATA"`','
+            echo -n `get_data_u32 $(($i*4+308)) "$ACCOUNT_DATA"`','
         done
 
-        echo -n `get_data_u32 372 "$ACCOUNT_DATA"`'],"level_metadata":['
+        echo -n `get_data_u32 368 "$ACCOUNT_DATA"`'],"level_metadata":['
 
         for i in `seq 0 8`; do
-            OFFSET=$(($i*308+376))
+            OFFSET=$(($i*308+372))
             echo -n '{"form":'`get_data_u32 $(($OFFSET+0)) "$ACCOUNT_DATA"`','
 
             echo -n '"skill":'`get_data_u8 $(($OFFSET+4)) "$ACCOUNT_DATA"`','
@@ -761,7 +759,7 @@ case $1 in
         done            
 
         # The fraction, of UINT32_MAX, by which Ki harvests are reduced per day of the entry's life span
-        echo -n '],"ki_harvest_reduction_per_day":'`get_data_u32 3148 "$ACCOUNT_DATA"`
+        echo -n '],"ki_harvest_reduction_per_day":'`get_data_u32 3144 "$ACCOUNT_DATA"`
 
         echo '}}'
 

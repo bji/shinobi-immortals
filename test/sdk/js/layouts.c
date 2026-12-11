@@ -215,7 +215,6 @@ static void entry(void)
     random_pubkey(&e.owned.stake_account);
     e.owned.last_ki_harvest_stake_account_lamports = next_u64();
     e.level = (uint8_t) (next_u64() % 9);
-    e.metadata.level_1_credits = (uint32_t) next_u64();
     for (unsigned i = 0; i < ARRAY_LEN(e.metadata.random); i++) {
         e.metadata.random[i] = (uint32_t) next_u64();
     }
@@ -262,7 +261,6 @@ static void entry(void)
     print_u64("total_level_credits", e.total_level_credits);
     print_u64("epochs_staked", e.epochs_staked);
     print_u64("epochs_staked_counted_to_epoch", e.epochs_staked_counted_to_epoch);
-    print_u64("metadata_level_1_credits", e.metadata.level_1_credits);
     // metadata_random is an array of 16 values, and level_metadata an array of 9 objects
     member_prefix("metadata_random");
     printf("[");

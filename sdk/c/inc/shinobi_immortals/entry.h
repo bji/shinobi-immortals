@@ -64,10 +64,6 @@ typedef struct
 
 typedef struct
 {
-    // Number of whole level credits to achieve level 1.  Each subsequent level requires 50% more level credits to
-    // achieve than the previous.
-    uint32_t level_1_credits;
-
     // These are random numbers that can be used by other programs.  These values are randomly generated per entry.
     uint32_t random[16];
 
@@ -194,7 +190,8 @@ typedef struct
     // Current level of the entry
     uint8_t level;
 
-    // This is the entry's metadata
+    // This is the entry's metadata.  It is 2840 bytes long and ends at offset 3148, so the compiler inserts 4 bytes of
+    // padding after it to align the uint64_t that follows.
     SI_EntryMetadata metadata;
 
     // The level credit window (Clock.unix_timestamp / SI_LEVEL_CREDIT_WINDOW_SECONDS) in which ki_applied_this_window

@@ -51,8 +51,8 @@ entry_data[217] = 0;                                                   // not re
 entry_data.set(Base.address_to_bytes(STAKE_ACCOUNT), 264);             // staked
 entry_data.writeBigUInt64LE(1000000000000n, 296);                      // stake at the last harvest
 entry_data[304] = 2;                                                   // level
-entry_data.writeUInt32LE(1000, 384 + (2 * 308));                       // level 2's ki_factor
-entry_data.writeUInt32LE(4294967, 3148);                               // Ki harvest reduction per day (0.1%)
+entry_data.writeUInt32LE(1000, 380 + (2 * 308));                       // level 2's ki_factor
+entry_data.writeUInt32LE(4294967, 3144);                               // Ki harvest reduction per day (0.1%)
 
 // The entry's stake account: delegated to Shinobi Systems since an earlier epoch, having earned 2 SOL since the last
 // harvest
