@@ -24,16 +24,32 @@ ENTRY_INDEX=$4
 DATA_START_INDEX=$5
 BASE64_ENCODED_DATA=$6
 
+# Base64 output is often wrapped into lines, so ignore white space
+BASE64_ENCODED_DATA=$(printf '%s' "$BASE64_ENCODED_DATA" | tr -d '[:space:]')
+
 require $ADMIN_PUBKEY
 require $GROUP_NUMBER
 require $BLOCK_NUMBER
 require $ENTRY_INDEX
 require $DATA_START_INDEX
-require $BASE64_ENCODED_DATA
+require "$BASE64_ENCODED_DATA"
 
-# Convert BASE64_ENCODED_BYTES into METADATA_BYTES
-METADATA_BYTES=$(echo $BASE64_ENCODED_DATA | base64 -d | od -An -tu1 -v | tr -d '\n' | tr -s ' ')
-METADATA_BYTES_COUNT=$(echo $BASE64_ENCODED_DATA | base64 -d | wc -c)
+# Unquoted base64 data that contains white space arrives as several arguments; do not silently use only the first
+if [ $# -gt 6 ]; then
+    require ""
+fi
+
+# Re-encoding the decoded data must give back exactly what was provided.  This is stricter than checking the exit
+# status of base64 -d, which accepts some malformed data.
+if [ "$(printf '%s' "$BASE64_ENCODED_DATA" | base64 -d 2>/dev/null | base64 | tr -d '\n')" !=                         \
+     "$BASE64_ENCODED_DATA" ]; then
+    echo "Invalid base64 data" >&2
+    exit 1
+fi
+
+# Convert BASE64_ENCODED_DATA into an array of decimal byte values
+METADATA_BYTES=($(printf '%s' "$BASE64_ENCODED_DATA" | base64 -d | od -An -tu1 -v))
+METADATA_BYTES_COUNT=${#METADATA_BYTES[@]}
 
 # Compute program, block, entry, and related pubkeys.  These may not all be valid, depending on input parameters
 # to the script, but any that are invalid won't be used by the solxact encode command that follows.
@@ -110,4 +126,4 @@ solxact encode                                                                  
         u8 4                                                                                                          \
         u16 $DATA_START_INDEX                                                                                         \
         u16 $METADATA_BYTES_COUNT                                                                                     \
-        u8 $METADATA_BYTES
+        u8 ${METADATA_BYTES[@]}
