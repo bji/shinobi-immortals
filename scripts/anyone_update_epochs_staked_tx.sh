@@ -1,21 +1,16 @@
 #!/bin/bash
 
-set -e
-
-# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
-# replace them with the names of matching files
-set -f
-
 # Emits an encoded transaction that brings an entry's epochs_staked up to date, so that it is exact as of the current
 # epoch.  Anyone may do this.  If the entry is not staked, this does nothing (its epochs_staked is already exact), and
 # the stake account need not be given.
 
-# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
-# into several solxact arguments, and so could encode as a different transaction.
-function require ()
+# Load the definitions shared by these scripts
+. "$(dirname "$0")/common.sh" || exit
+
+# Prints the usage message and exits
+function usage ()
 {
-    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
-        cat <<EOF
+    cat <<EOF
 
 Usage: anyone_update_epochs_staked_tx.sh <FEE_PAYER_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX> \\
                                          [<ENTRY_STAKE_ACCOUNT_PUBKEY>|none]
@@ -24,8 +19,7 @@ If the entry is staked, <ENTRY_STAKE_ACCOUNT_PUBKEY> must be its stake account. 
 be omitted or given as "none".
 
 EOF
-        exit 1
-    fi
+    exit 1
 }
 
 FEE_PAYER_PUBKEY=$1
@@ -39,23 +33,8 @@ require "$GROUP_NUMBER"
 require "$BLOCK_NUMBER"
 require "$ENTRY_INDEX"
 
-# Compute program, block, and entry pubkeys
-
-if [ -z "$PROGRAM_PUBKEY" ]; then
-        PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
-fi
-      SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"
-               BLOCK_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
-                                 [ u8 10                                                                              \
-                                   u32 $GROUP_NUMBER                                                                  \
-                                   u32 $BLOCK_NUMBER ]"
-          ENTRY_MINT_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
-                                 [ u8 4                                                                               \
-                                   $BLOCK_PUBKEY                                                                      \
-                                   u16 $ENTRY_INDEX ]"
-               ENTRY_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
-                                 [ u8 11                                                                              \
-                                   $ENTRY_MINT_PUBKEY ]"
+# Set the addresses used below
+compute_entry_pubkeys
 
 # The stake account is not used if the entry is not staked; the system program serves as a placeholder
 if [ -z "$ENTRY_STAKE_ACCOUNT_PUBKEY" ] || [ "$ENTRY_STAKE_ACCOUNT_PUBKEY" = "none" ]; then
