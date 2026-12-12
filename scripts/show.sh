@@ -143,26 +143,56 @@ function to_hex ()
     fi
 }
 
+# Makes the JSON-RPC call $2 with JSON params $3 to the RPC server $1, and prints the response.  If there is no
+# valid response, prints the reason to stderr and returns 2.
+function rpc_call ()
+{
+    local url=$1
+    local method=$2
+    local params=$3
+    # These are declared separately from their assignments because "local" would replace the assigned command's status
+    local response
+    local message
+
+    # -sS: no progress meter, but curl still explains its own failures on stderr
+    response=$(curl -sS --connect-timeout 10 --max-time 30 "$url" -X POST -H "Content-Type: application/json"        \
+                    -d '{"jsonrpc":"2.0","id":1,"method":"'"$method"'","params":'"$params"'}')
+    if [ $? -ne 0 ]; then
+        echo "RPC request $method to $url failed" >&2
+        return 2
+    fi
+
+    # A usable response is a JSON object that has a result (which may be null) and no error
+    if ! echo "$response" | jq -e 'type == "object" and has("result") and (.error == null)' >/dev/null 2>&1; then
+        message=$(echo "$response" | jq -r '.error.message // empty' 2>/dev/null)
+        echo "RPC request $method to $url failed: ${message:-invalid response}" >&2
+        return 2
+    fi
+
+    echo "$response"
+}
+
+# The following functions return nonzero if the RPC request fails.  They are run in subshells, so they cannot exit
+# the script themselves: every caller must check for failure, for example with "|| exit".
+
+# Prints the base64 data of the account $2, or nothing if the account does not exist.  If $3 is given, only the $4
+# bytes of data at offset $3 are loaded.
 function get_account_data ()
 {
     local RPC_URL=$1
     local ACCOUNT_PUBKEY=$2
     local DATA_OFFSET=$3
     local DATA_LEN=$4
+    local DATA_SLICE=
+    local response
 
     if [ -n "$DATA_OFFSET" ]; then
         DATA_SLICE="\"dataSlice\":{\"offset\":$DATA_OFFSET,\"length\":$DATA_LEN},"
-    else
-        DATA_SLICE=
     fi
 
-    DATA=`curl -s $RPC_URL -X POST -H "Content-Type: application/json" -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getAccountInfo\",\"params\":[\"$ACCOUNT_PUBKEY\",{$DATA_SLICE\"encoding\":\"base64\"}]}" | jq -r ".result.value.data[0]"`
+    response=$(rpc_call "$RPC_URL" getAccountInfo "[\"$ACCOUNT_PUBKEY\",{$DATA_SLICE\"encoding\":\"base64\"}]") || return
 
-    if [ "$DATA" = "null" ]; then
-        echo -n ""
-    else
-        echo -n "$DATA"
-    fi
+    echo "$response" | jq -r ".result.value.data[0] // empty"
 }
 
 # Given base64 data $2 (as loaded by get_account_data), returns the numeric u8 value at offset $1
@@ -234,9 +264,13 @@ function get_account_lamports ()
 {
     local RPC_URL=$1
     local ACCOUNT_PUBKEY=$2
+    local response
 
     # Request a zero length slice of the account's data, since only its lamports are wanted
-    curl -s $RPC_URL -X POST -H "Content-Type: application/json" -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getAccountInfo\",\"params\":[\"$ACCOUNT_PUBKEY\",{\"dataSlice\":{\"offset\":0,\"length\":0},\"encoding\":\"base64\"}]}" | jq -r ".result.value.lamports // empty"
+    response=$(rpc_call "$RPC_URL" getAccountInfo                                                                     \
+                        "[\"$ACCOUNT_PUBKEY\",{\"dataSlice\":{\"offset\":0,\"length\":0},\"encoding\":\"base64\"}]") || return
+
+    echo "$response" | jq -r ".result.value.lamports // empty"
 }
 
 # Prints the rent exempt minimum, in lamports, of an account with $2 bytes of data
@@ -244,8 +278,11 @@ function get_rent_exempt_minimum ()
 {
     local RPC_URL=$1
     local DATA_LEN=$2
+    local response
 
-    curl -s $RPC_URL -X POST -H "Content-Type: application/json" -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getMinimumBalanceForRentExemption\",\"params\":[$DATA_LEN]}" | jq -r ".result"
+    response=$(rpc_call "$RPC_URL" getMinimumBalanceForRentExemption "[$DATA_LEN]") || return
+
+    echo "$response" | jq -r ".result"
 }
 
 # Prints the excess of an account that holds $1 lamports and is required to hold $2 lamports: the amount that the
@@ -318,7 +355,7 @@ case $1 in
             usage_exit
         fi
 
-        ACCOUNT_DATA=`get_account_data $RPC_URL $STATE_PUBKEY`
+        ACCOUNT_DATA=`get_account_data $RPC_URL $STATE_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
             echo "State account does not exist"
@@ -349,6 +386,10 @@ case $1 in
         SNAPSHOT_EPOCH=`get_data_u64 56 "$ACCOUNT_DATA"`
         SNAPSHOT_EPOCH_START_TIMESTAMP=`get_data_u64 64 "$ACCOUNT_DATA"`
 
+        # Load everything else that is needed before printing anything, so that an RPC failure never leaves partial JSON
+        REFERENCE_DATA=`get_account_data $RPC_URL $REFERENCE_STAKE_PUBKEY` || exit
+        REFERENCE_LAMPORTS=`get_account_lamports $RPC_URL $REFERENCE_STAKE_PUBKEY` || exit
+
         echo -n '{"state_account":"'$STATE_PUBKEY'","admin_pubkey":"'$ADMIN_PUBKEY'",'
 
         # The reward rate (set by Initialize, then updated by MeasureRewardRate) is shown both as stored, and in basis
@@ -371,11 +412,10 @@ case $1 in
         # in the Stake state (2) holds, after the 4 byte state and the 120 byte Meta, the voter pubkey (offset 124),
         # the delegated stake (156), the activation epoch (164), and the deactivation epoch (172).
         echo -n '"reference_stake":{"account":"'$REFERENCE_STAKE_PUBKEY'",'
-        REFERENCE_DATA=`get_account_data $RPC_URL $REFERENCE_STAKE_PUBKEY`
         if [ -z "$REFERENCE_DATA" ]; then
             echo '"exists":false}}'
         else
-            echo -n '"balance":'`to_sol \`get_account_lamports $RPC_URL $REFERENCE_STAKE_PUBKEY\``','
+            echo -n '"balance":'`to_sol $REFERENCE_LAMPORTS`','
             if [ "0`get_data_u32 0 "$REFERENCE_DATA"`" -eq 2 ]; then
                 echo -n '"voter":"'`get_data_pubkey 124 "$REFERENCE_DATA"`'",'
                 echo -n '"delegated_stake":'`to_sol \`get_data_u64 156 "$REFERENCE_DATA"\``','
@@ -400,7 +440,7 @@ case $1 in
             usage_exit
         fi
 
-        ACCOUNT_DATA=`get_account_data $RPC_URL $AUTHORITY_PUBKEY`
+        ACCOUNT_DATA=`get_account_data $RPC_URL $AUTHORITY_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
             echo "Authority account does not exist"
@@ -426,10 +466,10 @@ case $1 in
         ESCROW_LAMPORTS=`get_data_u64 8 "$ACCOUNT_DATA"`
 
         # Everything that the account holds
-        LAMPORTS=`get_account_lamports $RPC_URL $AUTHORITY_PUBKEY`
+        LAMPORTS=`get_account_lamports $RPC_URL $AUTHORITY_PUBKEY` || exit
 
         # The rent exempt minimum of the account
-        RENT_LAMPORTS=`get_rent_exempt_minimum $RPC_URL $ACCOUNT_DATA_LEN`
+        RENT_LAMPORTS=`get_rent_exempt_minimum $RPC_URL $ACCOUNT_DATA_LEN` || exit
 
         # The account is required to hold its rent exempt minimum plus the escrow; the admin can withdraw the rest
         # with the WithdrawExcess instruction
@@ -456,7 +496,7 @@ case $1 in
 
         BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 $1 $2 ]`
 
-        ACCOUNT_DATA=`get_account_data $RPC_URL $BLOCK_PUBKEY`
+        ACCOUNT_DATA=`get_account_data $RPC_URL $BLOCK_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
             echo "Block account $1 $2 does not exist"
@@ -615,7 +655,7 @@ case $1 in
 
         ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
 
-        ACCOUNT_DATA=`get_account_data $RPC_URL $ENTRY_PUBKEY`
+        ACCOUNT_DATA=`get_account_data $RPC_URL $ENTRY_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
             echo "Entry account $1 $2 $3 does not exist"
@@ -783,7 +823,7 @@ case $1 in
 
         BID_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 6 pubkey $BID_MARKER_PUBKEY ]`
 
-        ACCOUNT_DATA=`get_account_data $RPC_URL $BID_PUBKEY`
+        ACCOUNT_DATA=`get_account_data $RPC_URL $BID_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
             echo "Bid account $1 $2 $3 for pubkey $4 does not exist"
@@ -808,13 +848,13 @@ case $1 in
 
         BIDDER_PUBKEY=`get_data_pubkey 36 "$ACCOUNT_DATA"`
 
-        BID_SOL=`solana -u $RPC_URL balance $BID_PUBKEY | cut -d ' ' -f 1`
+        BID_LAMPORTS=`get_account_lamports $RPC_URL $BID_PUBKEY` || exit
 
         echo -n '{"mint_pubkey":"'$BID_MINT_PUBKEY'",'
 
         echo -n '"bidder_pubkey":"'$BIDDER_PUBKEY'",'
 
-        echo -n '"bid_amount":'$BID_SOL'}'
+        echo -n '"bid_amount":'`to_sol $BID_LAMPORTS`'}'
 
     ;;
     
@@ -830,7 +870,7 @@ case $1 in
 
         WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
         
-        ACCOUNT_DATA=`get_account_data $RPC_URL $WHITELIST_PUBKEY`
+        ACCOUNT_DATA=`get_account_data $RPC_URL $WHITELIST_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
             echo "Whitelist account for $1 $2 does not exist"
@@ -896,7 +936,7 @@ case $1 in
                                                         pubkey $METAPLEX_PROGRAM_PUBKEY                               \
                                                         pubkey $MINT_PUBKEY ]`
 
-        ACCOUNT_DATA=`get_account_data $RPC_URL $METADATA_PUBKEY`
+        ACCOUNT_DATA=`get_account_data $RPC_URL $METADATA_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
             echo "Metaplex metadata account $1 $2 $3 does not exist"
