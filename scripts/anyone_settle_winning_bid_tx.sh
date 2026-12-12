@@ -2,6 +2,10 @@
 
 set -e
 
+# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
+# replace them with the names of matching files
+set -f
+
 # Emits an encoded transaction that settles the winning bid of an auction that has ended: the entry's token goes to
 # the winning bidder's associated token account, the winning bid goes to the admin, and anything that the bid account
 # holds beyond the winning bid goes back to the bidder.
@@ -19,9 +23,11 @@ set -e
 # if the bidder has already burned or closed it.  When anyone else settles, the bid marker is always left alone,
 # because reclaiming it needs the bidder's signature.
 
+# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
+# into several solxact arguments, and so could encode as a different transaction.
 function require ()
 {
-    if [ -z "$1" ]; then
+    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
         cat <<EOF
 
 Usage: anyone_settle_winning_bid_tx.sh <FUNDING_PUBKEY> <ADMIN_PUBKEY> <BIDDER_PUBKEY> \\
@@ -40,12 +46,12 @@ BLOCK_NUMBER=$5
 ENTRY_INDEX=$6
 KEEP_BID_MARKER=$7
 
-require $FUNDING_PUBKEY
-require $ADMIN_PUBKEY
-require $BIDDER_PUBKEY
-require $GROUP_NUMBER
-require $BLOCK_NUMBER
-require $ENTRY_INDEX
+require "$FUNDING_PUBKEY"
+require "$ADMIN_PUBKEY"
+require "$BIDDER_PUBKEY"
+require "$GROUP_NUMBER"
+require "$BLOCK_NUMBER"
+require "$ENTRY_INDEX"
 
 # The pubkeys computed below that belong to a user (the token destination, the bid marker token account and the bid
 # account) are those of the bidder
@@ -57,7 +63,7 @@ USER_PUBKEY=$BIDDER_PUBKEY
 if [ -z "$PROGRAM_PUBKEY" ]; then
         PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
-if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
+if [ -z "$SHINOBI_SYSTEMS_VOTE_PUBKEY" ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
 fi
       SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"

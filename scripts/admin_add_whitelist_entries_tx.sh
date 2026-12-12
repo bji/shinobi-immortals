@@ -2,12 +2,18 @@
 
 set -e
 
+# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
+# replace them with the names of matching files
+set -f
+
 # Emits an encoded transaction that adds whitelist entries to the whitelist of a block.  Assumes that admin is the
 # funding_account.
 
+# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
+# into several solxact arguments, and so could encode as a different transaction.
 function require ()
 {
-    if [ -z "$1" ]; then
+    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
         cat <<EOF
 
 Usage: admin_add_whitelist_entries_tx.sh <ADMIN_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <PUBKEY_TO_WHITELIST>...
@@ -24,16 +30,17 @@ BLOCK_NUMBER=$3
 # Compose whitelist pubkey list
 WHITELIST_PUBKEYS=
 WHITELIST_PUBKEYS_COUNT=0
-while [ -n "$4" ]; do
+require "$4"
+while [ $# -gt 3 ]; do
+    require "$4"
     WHITELIST_PUBKEYS="$WHITELIST_PUBKEYS pubkey $4"
     WHITELIST_PUBKEYS_COUNT=$(($WHITELIST_PUBKEYS_COUNT+1))
     shift
 done
 
-require $ADMIN_PUBKEY
-require $GROUP_NUMBER
-require $BLOCK_NUMBER
-require $WHITELIST_PUBKEYS
+require "$ADMIN_PUBKEY"
+require "$GROUP_NUMBER"
+require "$BLOCK_NUMBER"
 
 # Compute program, block, entry, and related pubkeys.  These may not all be valid, depending on input parameters
 # to the script, but any that are invalid won't be used by the solxact encode command that follows.
@@ -41,7 +48,7 @@ require $WHITELIST_PUBKEYS
 if [ -z "$PROGRAM_PUBKEY" ]; then
         PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
-if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
+if [ -z "$SHINOBI_SYSTEMS_VOTE_PUBKEY" ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
 fi
       SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"

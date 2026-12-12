@@ -24,7 +24,7 @@ function usage_exit ()
 
 function pda ()
 {
-    solxact pda $@ | cut -d . -f 1
+    solxact pda "$@" | cut -d . -f 1
 }
 
 function normalize_float ()
@@ -200,7 +200,7 @@ function get_data_u8 ()
 {
     local offset=$1
     
-    echo "$2" | base64 -d | od -An -j$offset -N1 -tu1 -v | tr -d [:space:]
+    echo "$2" | base64 -d | od -An -j$offset -N1 -tu1 -v | tr -d '[:space:]'
 }
 
 # Given base64 data $2 (as loaded by get_account_data), returns the numeric u16 value at offset $1
@@ -208,7 +208,7 @@ function get_data_u16 ()
 {
     local offset=$1
     
-    echo "$2" | base64 -d | od -An -j$offset -N2 -tu2 -v | tr -d [:space:]
+    echo "$2" | base64 -d | od -An -j$offset -N2 -tu2 -v | tr -d '[:space:]'
 }
 
 # Given base64 data $2 (as loaded by get_account_data), returns the numeric u32 value at offset $1
@@ -216,7 +216,7 @@ function get_data_u32 ()
 {
     local offset=$1
     
-    echo "$2" | base64 -d | od -An -j$offset -N4 -tu4 -v | tr -d [:space:]
+    echo "$2" | base64 -d | od -An -j$offset -N4 -tu4 -v | tr -d '[:space:]'
 }
 
 # Given base64 data $2 (as loaded by get_account_data), returns the numeric u64 value at offset $1
@@ -224,7 +224,7 @@ function get_data_u64 ()
 {
     local offset=$1
     
-    echo "$2" | base64 -d | od -An -j$offset -N8 -tu8 -v | tr -d [:space:]
+    echo "$2" | base64 -d | od -An -j$offset -N8 -tu8 -v | tr -d '[:space:]'
 }
 
 # Given base64 data $2 (as loaded by get_account_data), returns the bool value at offset $1
@@ -783,11 +783,11 @@ case $1 in
 
             echo -n '"ki_factor":'`get_data_u32 $(($OFFSET+8)) "$ACCOUNT_DATA"`','
 
-            echo -n '"name":"'`get_data_string $(($OFFSET+12)) 32 "$ACCOUNT_DATA"`'",'
+            echo -n '"name":"'"$(get_data_string $(($OFFSET+12)) 32 "$ACCOUNT_DATA")"'",'
 
-            echo -n '"title":"'`get_data_string $(($OFFSET+44)) 32 "$ACCOUNT_DATA"`'",'
+            echo -n '"title":"'"$(get_data_string $(($OFFSET+44)) 32 "$ACCOUNT_DATA")"'",'
 
-            echo -n '"uri":"'`get_data_string $(($OFFSET+76)) 200 "$ACCOUNT_DATA"`'",'
+            echo -n '"uri":"'"$(get_data_string $(($OFFSET+76)) 200 "$ACCOUNT_DATA")"'",'
 
             echo -n '"uri_contents_sha256":"'`get_data_sha256 $(($OFFSET+276)) "$ACCOUNT_DATA"`'"'
 
@@ -1189,11 +1189,11 @@ case $1 in
 
         echo -n '"mint_pubkey":"'$MINT_PUBKEY'",'
 
-        echo -n '"name":"'$NAME'",'
+        echo -n '"name":"'"$NAME"'",'
 
-        echo -n '"symbol":"'$SYMBOL'",'
+        echo -n '"symbol":"'"$SYMBOL"'",'
 
-        echo -n '"uri":"'$URI'",'
+        echo -n '"uri":"'"$URI"'",'
 
         echo -n '"seller_fee_basis_points":'$SELLER_FEE_BASIS_POINTS
 

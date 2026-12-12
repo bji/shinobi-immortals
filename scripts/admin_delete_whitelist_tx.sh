@@ -2,11 +2,17 @@
 
 set -e
 
+# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
+# replace them with the names of matching files
+set -f
+
 # Emits an encoded transaction that deletes a block's whitelist.  Assumes that admin is the funding_account.
 
+# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
+# into several solxact arguments, and so could encode as a different transaction.
 function require ()
 {
-    if [ -z "$1" ]; then
+    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
         cat <<EOF
 
 Usage: admin_delete_whitelist_tx.sh <ADMIN_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER>
@@ -20,9 +26,9 @@ ADMIN_PUBKEY=$1
 GROUP_NUMBER=$2
 BLOCK_NUMBER=$3
 
-require $ADMIN_PUBKEY
-require $GROUP_NUMBER
-require $BLOCK_NUMBER
+require "$ADMIN_PUBKEY"
+require "$GROUP_NUMBER"
+require "$BLOCK_NUMBER"
 
 # Compute program, block, entry, and related pubkeys.  These may not all be valid, depending on input parameters
 # to the script, but any that are invalid won't be used by the solxact encode command that follows.
@@ -30,7 +36,7 @@ require $BLOCK_NUMBER
 if [ -z "$PROGRAM_PUBKEY" ]; then
         PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
-if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
+if [ -z "$SHINOBI_SYSTEMS_VOTE_PUBKEY" ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
 fi
       SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"

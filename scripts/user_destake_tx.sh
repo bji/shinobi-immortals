@@ -2,6 +2,10 @@
 
 set -e
 
+# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
+# replace them with the names of matching files
+set -f
+
 # Emits an encoded transaction that performs an entry destake.  The stake account withdrawal authority will be set
 # to the user pubkey.
 #
@@ -15,9 +19,11 @@ set -e
 # must be before the entry can be staked again.  This exists so that the stake account can still be recovered if
 # thawing the token account were ever to fail; there is no other reason to use it.
 
+# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
+# into several solxact arguments, and so could encode as a different transaction.
 function require ()
 {
-    if [ -z "$1" ]; then
+    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
         cat <<EOF
 
 Usage: user_destake_tx.sh <USER_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX> <STAKE_ACCOUNT_PUBKEY> \\
@@ -47,7 +53,7 @@ NO_THAW_FLAG=0
 # The remaining arguments are an optional <TOKEN_PUBKEY>, which must come first if given, and then the optional
 # no_ki_harvest and no_thaw arguments, in either order
 shift 5 2>/dev/null || true
-while [ -n "$1" ]; do
+while [ $# -gt 0 ]; do
     if [ "$1" = "no_ki_harvest" ] && [ $NO_KI_HARVEST_FLAG = 0 ]; then
         NO_KI_HARVEST_FLAG=1
     elif [ "$1" = "no_thaw" ] && [ $NO_THAW_FLAG = 0 ]; then
@@ -61,11 +67,11 @@ while [ -n "$1" ]; do
     shift
 done
 
-require $USER_PUBKEY
-require $GROUP_NUMBER
-require $BLOCK_NUMBER
-require $ENTRY_INDEX
-require $STAKE_ACCOUNT_PUBKEY
+require "$USER_PUBKEY"
+require "$GROUP_NUMBER"
+require "$BLOCK_NUMBER"
+require "$ENTRY_INDEX"
+require "$STAKE_ACCOUNT_PUBKEY"
 
 # Compute program, block, entry, and related pubkeys.  These may not all be valid, depending on input parameters
 # to the script, but any that are invalid won't be used by the solxact encode command that follows.
@@ -73,7 +79,7 @@ require $STAKE_ACCOUNT_PUBKEY
 if [ -z "$PROGRAM_PUBKEY" ]; then
         PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
-if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
+if [ -z "$SHINOBI_SYSTEMS_VOTE_PUBKEY" ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
 fi
       SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"

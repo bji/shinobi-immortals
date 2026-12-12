@@ -2,11 +2,17 @@
 
 set -e
 
+# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
+# replace them with the names of matching files
+set -f
+
 # Emits an encoded transaction that reveals block entries.  Assumes that admin is the funding_account.
 
+# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
+# into several solxact arguments, and so could encode as a different transaction.
 function require ()
 {
-    if [ -z "$1" ]; then
+    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
         cat <<EOF
 
 Usage: admin_reveal_entries_tx.sh <ADMIN_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <FIRST_ENTRY_INDEX> \\
@@ -22,10 +28,10 @@ GROUP_NUMBER=$2
 BLOCK_NUMBER=$3
 FIRST_ENTRY_INDEX=$4
 
-require $ADMIN_PUBKEY
-require $GROUP_NUMBER
-require $BLOCK_NUMBER
-require $FIRST_ENTRY_INDEX
+require "$ADMIN_PUBKEY"
+require "$GROUP_NUMBER"
+require "$BLOCK_NUMBER"
+require "$FIRST_ENTRY_INDEX"
 
 # Compute program, block, entry, and related pubkeys.  These may not all be valid, depending on input parameters
 # to the script, but any that are invalid won't be used by the solxact encode command that follows.
@@ -33,7 +39,7 @@ require $FIRST_ENTRY_INDEX
 if [ -z "$PROGRAM_PUBKEY" ]; then
         PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
-if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
+if [ -z "$SHINOBI_SYSTEMS_VOTE_PUBKEY" ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
 fi
       SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"
@@ -94,7 +100,9 @@ STAKE_HISTORY_SYSVAR_PUBKEY="SysvarStakeHistory1111111111111111111111111"
 ENTRY_ACCOUNTS=
 SALT_VALUES=
 ENTRY_INDEX=$FIRST_ENTRY_INDEX
-while [ -n "$5" ]; do
+require "$5"
+while [ $# -gt 4 ]; do
+    require "$5"
     MINT_PUBKEY="pda $PROGRAM_PUBKEY [ u8 4 $BLOCK_PUBKEY u16 $ENTRY_INDEX ]"
     ENTRY_PUBKEY="pda $PROGRAM_PUBKEY [ u8 11 $MINT_PUBKEY ]"
     METADATA_PUBKEY="pda $METAPLEX_PROGRAM_PUBKEY [ string metadata pubkey $METAPLEX_PROGRAM_PUBKEY                   \
@@ -105,8 +113,6 @@ while [ -n "$5" ]; do
     shift
     ENTRY_INDEX=$(($ENTRY_INDEX+1))
 done
-
-require $SALT_VALUES
 
 solxact encode                                                                                                        \
         encoding c                                                                                                    \

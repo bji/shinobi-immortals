@@ -2,11 +2,17 @@
 
 set -e
 
+# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
+# replace them with the names of matching files
+set -f
+
 # Emits an encoded transaction that sets metadata bytes within an entry.  Assumes that admin is the funding_account.
 
+# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
+# into several solxact arguments, and so could encode as a different transaction.
 function require ()
 {
-    if [ -z "$1" ]; then
+    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
         cat <<EOF
 
 Usage: admin_set_metadata_bytes_tx.sh <ADMIN_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX> \\
@@ -27,11 +33,11 @@ BASE64_ENCODED_DATA=$6
 # Base64 output is often wrapped into lines, so ignore white space
 BASE64_ENCODED_DATA=$(printf '%s' "$BASE64_ENCODED_DATA" | tr -d '[:space:]')
 
-require $ADMIN_PUBKEY
-require $GROUP_NUMBER
-require $BLOCK_NUMBER
-require $ENTRY_INDEX
-require $DATA_START_INDEX
+require "$ADMIN_PUBKEY"
+require "$GROUP_NUMBER"
+require "$BLOCK_NUMBER"
+require "$ENTRY_INDEX"
+require "$DATA_START_INDEX"
 require "$BASE64_ENCODED_DATA"
 
 # Unquoted base64 data that contains white space arrives as several arguments; do not silently use only the first
@@ -57,7 +63,7 @@ METADATA_BYTES_COUNT=${#METADATA_BYTES[@]}
 if [ -z "$PROGRAM_PUBKEY" ]; then
         PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
-if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
+if [ -z "$SHINOBI_SYSTEMS_VOTE_PUBKEY" ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
 fi
       SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"

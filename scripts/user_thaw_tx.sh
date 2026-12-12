@@ -2,14 +2,20 @@
 
 set -e
 
+# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
+# replace them with the names of matching files
+set -f
+
 # Emits an encoded transaction that thaws the token account holding an entry's token.  This is only needed after a
 # destake that left the token account frozen (user_destake_tx.sh with no_thaw).  It must be signed by the owner of the
 # token account, and only succeeds if the entry is not staked and the token account is frozen.  The entry cannot be
 # staked again until its token account has been thawed.
 
+# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
+# into several solxact arguments, and so could encode as a different transaction.
 function require ()
 {
-    if [ -z "$1" ]; then
+    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
         cat <<EOF
 
 Usage: user_thaw_tx.sh <USER_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX> [<TOKEN_PUBKEY>]
@@ -27,10 +33,10 @@ BLOCK_NUMBER=$3
 ENTRY_INDEX=$4
 TOKEN_PUBKEY=$5
 
-require $USER_PUBKEY
-require $GROUP_NUMBER
-require $BLOCK_NUMBER
-require $ENTRY_INDEX
+require "$USER_PUBKEY"
+require "$GROUP_NUMBER"
+require "$BLOCK_NUMBER"
+require "$ENTRY_INDEX"
 
 # Compute program, block, entry, and related pubkeys
 

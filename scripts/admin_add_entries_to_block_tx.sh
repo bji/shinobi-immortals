@@ -2,11 +2,17 @@
 
 set -e
 
+# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
+# replace them with the names of matching files
+set -f
+
 # Emits an encoded transaction that adds entries to a block.  Assumes that admin is the funding_account.
 
+# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
+# into several solxact arguments, and so could encode as a different transaction.
 function require ()
 {
-    if [ -z "$1" ]; then
+    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
         cat <<EOF
 
 Usage: admin_add_entries_to_block_tx.sh <ADMIN_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <METAPLEX_METADATA_URI> \\
@@ -25,12 +31,12 @@ METAPLEX_METADATA_URI=$4
 SECOND_METAPLEX_METADATA_CREATOR_OR_NONE=$5
 FIRST_ENTRY_INDEX=$6
 
-require $ADMIN_PUBKEY
-require $GROUP_NUMBER
-require $BLOCK_NUMBER
-require $METAPLEX_METADATA_URI
-require $SECOND_METAPLEX_METADATA_CREATOR_OR_NONE
-require $FIRST_ENTRY_INDEX
+require "$ADMIN_PUBKEY"
+require "$GROUP_NUMBER"
+require "$BLOCK_NUMBER"
+require "$METAPLEX_METADATA_URI"
+require "$SECOND_METAPLEX_METADATA_CREATOR_OR_NONE"
+require "$FIRST_ENTRY_INDEX"
 
 if [ "$SECOND_METAPLEX_METADATA_CREATOR_OR_NONE" = "none" ]; then
     SECOND_METAPLEX_METADATA_CREATOR_OR_NONE="11111111111111111111111111111111"
@@ -42,7 +48,7 @@ fi
 if [ -z "$PROGRAM_PUBKEY" ]; then
         PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
-if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
+if [ -z "$SHINOBI_SYSTEMS_VOTE_PUBKEY" ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
 fi
       SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"
@@ -103,6 +109,7 @@ STAKE_HISTORY_SYSVAR_PUBKEY="SysvarStakeHistory1111111111111111111111111"
 ENTRY_ACCOUNTS=
 SHA256_DATA=
 ENTRY_INDEX=$FIRST_ENTRY_INDEX
+require "$7"
 while [ $# -gt 6 ]; do
     MINT_PUBKEY="pda $PROGRAM_PUBKEY [ u8 4 $BLOCK_PUBKEY u16 $ENTRY_INDEX ]"
     ENTRY_PUBKEY="pda $PROGRAM_PUBKEY [ u8 11 $MINT_PUBKEY ]"
@@ -125,8 +132,6 @@ while [ $# -gt 6 ]; do
     ENTRY_INDEX=$(($ENTRY_INDEX+1))
 done
 
-require $SHA256_DATA
-               
 solxact encode                                                                                                        \
         encoding c                                                                                                    \
         fee_payer $ADMIN_PUBKEY                                                                                       \
@@ -143,7 +148,7 @@ solxact encode                                                                  
         $ENTRY_ACCOUNTS                                                                                               \
         // Instruction code 3 = AddEntriesToBlockData //                                                              \
         u8 3                                                                                                          \
-        c_string 200 $METAPLEX_METADATA_URI                                                                           \
+        c_string 200 "$METAPLEX_METADATA_URI"                                                                         \
         pubkey $SECOND_METAPLEX_METADATA_CREATOR_OR_NONE                                                              \
         u16 $FIRST_ENTRY_INDEX                                                                                        \
         u8 $SHA256_DATA

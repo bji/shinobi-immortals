@@ -2,14 +2,20 @@
 
 set -e
 
+# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
+# replace them with the names of matching files
+set -f
+
 # Emits an encoded transaction that initializes a cluster for use with Shinobi Immortals.  The superuser pays for all
 # of the accounts that are created, including the reference stake account, which is funded with 2 SOL (see
 # REFERENCE_STAKE_ACCOUNT_LAMPORTS in program/inc/constants.h) plus its rent exempt reserve, and which is delegated to
 # Shinobi Systems.
 
+# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
+# into several solxact arguments, and so could encode as a different transaction.
 function require ()
 {
-    if [ -z "$1" ]; then
+    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
         cat <<EOF
 
 Usage: super_initialize_tx.sh <SUPERUSER_PUBKEY> <ADMIN_PUBKEY> <INITIAL_REWARD_BPS>
@@ -27,9 +33,9 @@ SUPERUSER_PUBKEY=$1
 ADMIN_PUBKEY=$2
 INITIAL_REWARD_BPS=$3
 
-require $SUPERUSER_PUBKEY
-require $ADMIN_PUBKEY
-require $INITIAL_REWARD_BPS
+require "$SUPERUSER_PUBKEY"
+require "$ADMIN_PUBKEY"
+require "$INITIAL_REWARD_BPS"
 
 # Compute program, block, entry, and related pubkeys.  These may not all be valid, depending on input parameters
 # to the script, but any that are invalid won't be used by the solxact encode command that follows.
@@ -37,7 +43,7 @@ require $INITIAL_REWARD_BPS
 if [ -z "$PROGRAM_PUBKEY" ]; then
         PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
-if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
+if [ -z "$SHINOBI_SYSTEMS_VOTE_PUBKEY" ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
 fi
       SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"

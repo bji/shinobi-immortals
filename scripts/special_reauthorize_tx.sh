@@ -2,11 +2,17 @@
 
 set -e
 
+# Values below are expanded unquoted, so that they are split into separate solxact arguments; do not also let the shell
+# replace them with the names of matching files
+set -f
+
 # Emits an encoded transaction that performs reauthorize on an entry.
 
+# Exits with the usage message unless $1 is a single non-empty word.  A value with white space in it would be split
+# into several solxact arguments, and so could encode as a different transaction.
 function require ()
 {
-    if [ -z "$1" ]; then
+    if [[ -z "$1" || "$1" =~ [[:space:]] ]]; then
         cat <<EOF
 
 Usage: special_reauthorize_tx.sh <FEE_PAYER_PUBKEY> <ADMIN_PUBKEY> <USER_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> \\
@@ -38,15 +44,15 @@ NEW_METADATA_AUTHORITY_PUBKEY=$8
 REAUTHORIZE_METADATA=$9
 TOKEN_PUBKEY=${10}
 
-require $FEE_PAYER_PUBKEY
-require $ADMIN_PUBKEY
-require $USER_PUBKEY
-require $GROUP_NUMBER
-require $BLOCK_NUMBER
-require $ENTRY_INDEX
-require $ENTRY_STAKE_ACCOUNT_PUBKEY
-require $NEW_METADATA_AUTHORITY_PUBKEY
-require $REAUTHORIZE_METADATA
+require "$FEE_PAYER_PUBKEY"
+require "$ADMIN_PUBKEY"
+require "$USER_PUBKEY"
+require "$GROUP_NUMBER"
+require "$BLOCK_NUMBER"
+require "$ENTRY_INDEX"
+require "$ENTRY_STAKE_ACCOUNT_PUBKEY"
+require "$NEW_METADATA_AUTHORITY_PUBKEY"
+require "$REAUTHORIZE_METADATA"
 
 # The reauthorize metadata flag must be exactly "true" or "false"; anything else is a usage error
 case "$REAUTHORIZE_METADATA" in
@@ -60,7 +66,7 @@ esac
 if [ -z "$PROGRAM_PUBKEY" ]; then
         PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
-if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
+if [ -z "$SHINOBI_SYSTEMS_VOTE_PUBKEY" ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
 fi
       SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"
