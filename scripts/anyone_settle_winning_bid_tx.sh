@@ -47,6 +47,11 @@ require "$GROUP_NUMBER"
 require "$BLOCK_NUMBER"
 require "$ENTRY_INDEX"
 
+# Anything other than keep_bid_marker is a mistake, which must not silently cause the bid marker to be reclaimed
+if [ -n "$KEEP_BID_MARKER" ] && [ "$KEEP_BID_MARKER" != "keep_bid_marker" ]; then
+    usage
+fi
+
 # The pubkeys computed below that belong to a user (the token destination, the bid marker token account and the bid
 # account) are those of the bidder
 USER_PUBKEY=$BIDDER_PUBKEY

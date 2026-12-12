@@ -18,6 +18,17 @@ function require ()
     fi
 }
 
+# Prints the whole number $1 without any leading zeros, which would make bash arithmetic read it as octal (010 as 8).
+# Exits with an error message if $1 is not a whole number; $2 is what the message calls it.
+function to_decimal ()
+{
+    if [[ ! "$1" =~ ^0*([0123456789]+)$ ]]; then
+        echo "Invalid $2: \"$1\" is not a whole number" >&2
+        exit 1
+    fi
+    echo "${BASH_REMATCH[1]}"
+}
+
 # The program and the vote account can be overridden by the environment, which is how the tests use their own
 if [ -z "$PROGRAM_PUBKEY" ]; then
     PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"

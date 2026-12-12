@@ -825,8 +825,8 @@ case $1 in
 
         echo -n '"level":'`get_data_u8 304 "$ACCOUNT_DATA"`','
 
-        # Progression uses token-base-unit precision (tenths); these counters
-        # persist across stake changes and are appended after the old metadata.
+        # Level up progress: the 5 day window in which Ki was last contributed, the whole Ki contributed in that window,
+        # and all of the level credits ever earned, in tenths of a credit
         echo -n '"most_recent_ki_applied_window":'`get_data_u64 3152 "$ACCOUNT_DATA"`','
         echo -n '"ki_applied_this_window":'`get_data_u64 3160 "$ACCOUNT_DATA"`','
         echo -n '"total_level_credits":'`get_data_u64 3168 "$ACCOUNT_DATA"`','

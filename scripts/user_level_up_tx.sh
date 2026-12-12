@@ -18,8 +18,8 @@ burned; any more than that would earn nothing, and is neither burned nor require
 The contribution earns level credits even if no level threshold is crossed.
 
 If the entry is staked, <STAKE_ACCOUNT_PUBKEY> must be its stake account: the Ki that it has earned is harvested
-into the user's Ki account (which is created if it does not exist yet) before the contribution is applied.  If the entry is not staked, it may be omitted or
-given as "none".
+into the user's Ki account (which is created if it does not exist yet) before the contribution is applied.  If the
+entry is not staked, it may be omitted or given as "none".
 
 If <TOKEN_PUBKEY> is not provided, it is assumed to be the Associated Token Account.
 

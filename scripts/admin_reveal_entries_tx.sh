@@ -27,6 +27,9 @@ require "$GROUP_NUMBER"
 require "$BLOCK_NUMBER"
 require "$FIRST_ENTRY_INDEX"
 
+# The index is counted up from below, so it must be a number that bash and solxact both read the same way
+FIRST_ENTRY_INDEX=$(to_decimal "$FIRST_ENTRY_INDEX" "first entry index")
+
 # Compose entry salt and accounts
 ENTRY_ACCOUNTS=
 SALT_VALUES=

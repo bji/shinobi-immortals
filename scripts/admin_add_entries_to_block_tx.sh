@@ -32,6 +32,9 @@ require "$METAPLEX_METADATA_URI"
 require "$SECOND_METAPLEX_METADATA_CREATOR_OR_NONE"
 require "$FIRST_ENTRY_INDEX"
 
+# The index is counted up from below, so it must be a number that bash and solxact both read the same way
+FIRST_ENTRY_INDEX=$(to_decimal "$FIRST_ENTRY_INDEX" "first entry index")
+
 if [ "$SECOND_METAPLEX_METADATA_CREATOR_OR_NONE" = "none" ]; then
     SECOND_METAPLEX_METADATA_CREATOR_OR_NONE="11111111111111111111111111111111"
 fi

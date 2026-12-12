@@ -23,21 +23,22 @@ USER_PUBKEY=$1
 GROUP_NUMBER=$2
 BLOCK_NUMBER=$3
 ENTRY_INDEX=$4
-if [ "$5" = "true" ]; then
-    RECLAIM_BID_MARKER=true
-else
-    RECLAIM_BID_MARKER=false
-fi
+RECLAIM_BID_MARKER=$5
 
 require "$USER_PUBKEY"
 require "$GROUP_NUMBER"
 require "$BLOCK_NUMBER"
 require "$ENTRY_INDEX"
 
+# Anything other than true is a mistake, which must not silently leave the bid marker unreclaimed
+if [ -n "$RECLAIM_BID_MARKER" ] && [ "$RECLAIM_BID_MARKER" != "true" ]; then
+    usage
+fi
+
 # Set the addresses used below
 compute_user_pubkeys
 
-if [ $RECLAIM_BID_MARKER = true ]; then
+if [ "$RECLAIM_BID_MARKER" = "true" ]; then
     EXTRA_ACCOUNTS="account $BID_MARKER_MINT_PUBKEY w                                                                 \
                     account $BID_MARKER_TOKEN_PUBKEY w                                                                \
                     account $AUTHORITY_PUBKEY                                                                         \
