@@ -326,7 +326,9 @@ if should_run_test user_bid_success; then
 {
   "mint_pubkey": "$MINT_PUBKEY",
   "bidder_pubkey": "$RICH_USER1_PUBKEY",
-  "bid_amount": 10
+  "is_highest_bid": true,
+  "bid_amount": 10,
+  "balance": 10
 }
 EOF`
     if [ "$BID_ACCOUNT_JSON" != "$EXPECTED_JSON" ]; then
@@ -354,7 +356,9 @@ if should_run_test user_bid_overbid; then
 {
   "mint_pubkey": "$MINT_PUBKEY",
   "bidder_pubkey": "$RICH_USER1_PUBKEY",
-  "bid_amount": 20
+  "is_highest_bid": true,
+  "bid_amount": 20,
+  "balance": 20
 }
 EOF`
     if [ "$BID_ACCOUNT_JSON" != "$EXPECTED_JSON" ]; then

@@ -864,13 +864,39 @@ case $1 in
 
         BIDDER_PUBKEY=`get_data_pubkey 36 "$ACCOUNT_DATA"`
 
+        # Everything that the bid account holds.  This is at least the bid, but can be more, since anyone can transfer
+        # lamports to the account.
         BID_LAMPORTS=`get_account_lamports $RPC_URL $BID_PUBKEY` || exit
+
+        # The bid account does not record the amount that was bid, but the entry does, for the highest bid only
+        ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+
+        ENTRY_DATA=`get_account_data $RPC_URL $ENTRY_PUBKEY` || exit
+
+        # 3 is AccountType_Entry
+        if [ -z "$ENTRY_DATA" ] || [ "0`get_data_u32 0 "$ENTRY_DATA"`" -ne 3 ]; then
+            echo "Entry account $1 $2 $3 does not exist or is invalid" >&2
+            exit 1
+        fi
+
+        if [ "`get_data_pubkey 232 "$ENTRY_DATA"`" = "$BID_PUBKEY" ]; then
+            IS_HIGHEST_BID=true
+            BID_AMOUNT=`to_sol \`get_data_u64 224 "$ENTRY_DATA"\``
+        else
+            IS_HIGHEST_BID=false
+            BID_AMOUNT=null
+        fi
 
         echo -n '{"mint_pubkey":"'$BID_MINT_PUBKEY'",'
 
         echo -n '"bidder_pubkey":"'$BIDDER_PUBKEY'",'
 
-        echo -n '"bid_amount":'`to_sol $BID_LAMPORTS`'}'
+        echo -n '"is_highest_bid":'$IS_HIGHEST_BID','
+
+        # null if this is not the highest bid, since the amount is then not recorded on chain
+        echo -n '"bid_amount":'$BID_AMOUNT','
+
+        echo -n '"balance":'`to_sol $BID_LAMPORTS`'}'
 
     ;;
     
