@@ -49,8 +49,8 @@ typedef struct
 
     // Title of the entry at each level: an additional line of identifying text, for example "Master Swordsman" for an
     // entry named "Harajuki Katsudo".  It is not part of the Metaplex metadata, so wallets will not show it, but game
-    // UIs can.  Like the name, it is padded with zero bytes, and a 32 byte title has no terminating zero.
-    uint8_t title[32];
+    // UIs can.  Like the name, it is padded with zero bytes, and a 40 byte title has no terminating zero.
+    uint8_t title[40];
 
     // Metadata URL of the entry at this level (metaplex metadata uri length is 200)
     uint8_t uri[200];
@@ -190,7 +190,7 @@ typedef struct
     // Current level of the entry
     uint8_t level;
 
-    // This is the entry's metadata.  It is 2840 bytes long and ends at offset 3148, so the compiler inserts 4 bytes of
+    // This is the entry's metadata.  It is 2912 bytes long and ends at offset 3220, so the compiler inserts 4 bytes of
     // padding after it to align the uint64_t that follows.
     SI_EntryMetadata metadata;
 

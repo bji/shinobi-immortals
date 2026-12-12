@@ -735,8 +735,8 @@ case $1 in
 
         ACCOUNT_DATA_LEN=`echo "$ACCOUNT_DATA" | base64 -d | wc -c`
 
-        if [ $ACCOUNT_DATA_LEN -ne 3192 ]; then
-            echo "Entry account has invalid size $ACCOUNT_DATA_LEN, expected 3192" >&2
+        if [ $ACCOUNT_DATA_LEN -ne 3264 ]; then
+            echo "Entry account has invalid size $ACCOUNT_DATA_LEN, expected 3264" >&2
             exit 1
         fi
 
@@ -827,13 +827,13 @@ case $1 in
 
         # Level up progress: the 5 day window in which Ki was last contributed, the whole Ki contributed in that window,
         # and all of the level credits ever earned, in tenths of a credit
-        echo -n '"most_recent_ki_applied_window":'`get_data_u64 3152 "$ACCOUNT_DATA"`','
-        echo -n '"ki_applied_this_window":'`get_data_u64 3160 "$ACCOUNT_DATA"`','
-        echo -n '"total_level_credits":'`get_data_u64 3168 "$ACCOUNT_DATA"`','
+        echo -n '"most_recent_ki_applied_window":'`get_data_u64 3224 "$ACCOUNT_DATA"`','
+        echo -n '"ki_applied_this_window":'`get_data_u64 3232 "$ACCOUNT_DATA"`','
+        echo -n '"total_level_credits":'`get_data_u64 3240 "$ACCOUNT_DATA"`','
 
         # Whole epochs staked with stake active at Shinobi Systems, as last counted, and the epoch counted up to
-        echo -n '"epochs_staked":'`get_data_u64 3176 "$ACCOUNT_DATA"`','
-        echo -n '"epochs_staked_counted_to_epoch":'`get_data_u64 3184 "$ACCOUNT_DATA"`','
+        echo -n '"epochs_staked":'`get_data_u64 3248 "$ACCOUNT_DATA"`','
+        echo -n '"epochs_staked_counted_to_epoch":'`get_data_u64 3256 "$ACCOUNT_DATA"`','
 
         echo -n '"metadata":{'
 
@@ -847,7 +847,7 @@ case $1 in
         echo -n `get_data_u32 368 "$ACCOUNT_DATA"`'],"level_metadata":['
 
         for ((i = 0; i <= 8; i++)); do
-            OFFSET=$(($i*308+372))
+            OFFSET=$(($i*316+372))
             echo -n '{"form":'`get_data_u32 $(($OFFSET+0)) "$ACCOUNT_DATA"`','
 
             echo -n '"skill":'`get_data_u8 $(($OFFSET+4)) "$ACCOUNT_DATA"`','
@@ -856,11 +856,11 @@ case $1 in
 
             echo -n '"name":'"$(get_data_string $(($OFFSET+12)) 32 "$ACCOUNT_DATA")"','
 
-            echo -n '"title":'"$(get_data_string $(($OFFSET+44)) 32 "$ACCOUNT_DATA")"','
+            echo -n '"title":'"$(get_data_string $(($OFFSET+44)) 40 "$ACCOUNT_DATA")"','
 
-            echo -n '"uri":'"$(get_data_string $(($OFFSET+76)) 200 "$ACCOUNT_DATA")"','
+            echo -n '"uri":'"$(get_data_string $(($OFFSET+84)) 200 "$ACCOUNT_DATA")"','
 
-            echo -n '"uri_contents_sha256":"'`get_data_sha256 $(($OFFSET+276)) "$ACCOUNT_DATA"`'"'
+            echo -n '"uri_contents_sha256":"'`get_data_sha256 $(($OFFSET+284)) "$ACCOUNT_DATA"`'"'
 
             echo -n '}'
 
@@ -870,7 +870,7 @@ case $1 in
         done            
 
         # The fraction, of UINT32_MAX, by which Ki harvests are reduced per day of the entry's life span
-        echo -n '],"ki_harvest_reduction_per_day":'`get_data_u32 3144 "$ACCOUNT_DATA"`
+        echo -n '],"ki_harvest_reduction_per_day":'`get_data_u32 3216 "$ACCOUNT_DATA"`
 
         echo '}}'
 

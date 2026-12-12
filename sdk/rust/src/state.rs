@@ -263,7 +263,7 @@ pub struct LevelMetadata {
     /// [`LevelMetadata::name()`])
     pub name: [u8; 32],
     /// The title of the entry at this level: a NUL terminated string, unless it fills the field
-    pub title: [u8; 32],
+    pub title: [u8; 40],
     /// The URI of the entry's Metaplex metadata at this level: a NUL terminated string, unless it fills the field
     pub uri: [u8; 200],
     /// The SHA-256 of the contents of `uri`
@@ -557,8 +557,8 @@ const _: () = assert!(core::mem::size_of::<ProgramState>() == 72);
 const _: () = assert!(core::mem::size_of::<Authority>() == 16);
 const _: () = assert!(core::mem::size_of::<BlockConfiguration>() == 56);
 const _: () = assert!(core::mem::size_of::<Block>() == 96);
-const _: () = assert!(core::mem::size_of::<LevelMetadata>() == 308);
-const _: () = assert!(core::mem::size_of::<EntryMetadata>() == 2840);
-const _: () = assert!(core::mem::size_of::<Entry>() == 3192);
+const _: () = assert!(core::mem::size_of::<LevelMetadata>() == 316);
+const _: () = assert!(core::mem::size_of::<EntryMetadata>() == 2912);
+const _: () = assert!(core::mem::size_of::<Entry>() == 3264);
 const _: () = assert!(core::mem::size_of::<Bid>() == 68);
 const _: () = assert!(core::mem::size_of::<Whitelist>() == 9608);

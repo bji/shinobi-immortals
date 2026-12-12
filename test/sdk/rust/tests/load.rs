@@ -293,8 +293,8 @@ fn entry_methods() {
     let mut level = entry.metadata.level_metadata[0];
     level.name[..6].copy_from_slice(b"Kage\0x");
     assert_eq!(level.name(), Some("Kage"));
-    level.title = [ b't'; 32 ];
-    assert_eq!(level.title(), Some("t".repeat(32).as_str()));
+    level.title = [ b't'; 40 ];
+    assert_eq!(level.title(), Some("t".repeat(40).as_str()));
     level.uri[0] = 0xff;
     assert_eq!(level.uri(), None, "invalid UTF-8");
 

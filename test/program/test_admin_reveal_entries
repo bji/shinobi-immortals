@@ -200,8 +200,8 @@ if [ -z "$TESTS" ]; then
 fi
 
 # Need metadata to set.  Use something very simple as the actual contents do not matter.
-METADATA0=`(echo -n 0; dd if=/dev/zero bs=1 count=2839 status=none) | base64 | tr -d '\n'`
-METADATA1=`(echo -n 1; dd if=/dev/zero bs=1 count=2839 status=none) | base64 | tr -d '\n'`
+METADATA0=`(echo -n 0; dd if=/dev/zero bs=1 count=2911 status=none) | base64 | tr -d '\n'`
+METADATA1=`(echo -n 1; dd if=/dev/zero bs=1 count=2911 status=none) | base64 | tr -d '\n'`
 SALT0=0
 SALT1=1
 SHA2560=`compute_metadata_sha256 $METADATA0 $SALT0`
@@ -467,7 +467,7 @@ fi
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Full-length name, title and uri (current_issues.txt issue 19).  LevelMetadata.name is 32 bytes, the Metaplex
-# maximum, and LevelMetadata.uri is 200 bytes, also the Metaplex maximum.  LevelMetadata.title is 32 bytes and is not
+# maximum, and LevelMetadata.uri is 200 bytes, also the Metaplex maximum.  LevelMetadata.title is 40 bytes and is not
 # part of the Metaplex metadata.  A value that fills its field has no terminating zero.  Revealing an entry writes its
 # level 0 name and uri into its Metaplex metadata, which must receive them in full (and without reading beyond their
 # fields).  So reveal an entry whose level 0 name, title and uri fill their fields, then check the entry (as decoded by
@@ -476,26 +476,26 @@ fi
 
 if should_run_test admin_reveal_entries_full_length_name_title_and_uri; then
     TEST_NAME=admin_reveal_entries_full_length_name_title_and_uri
-    # 32 byte name and title, and 200 byte uri; none has a terminating zero within its field
+    # 32 byte name, 40 byte title, and 200 byte uri; none has a terminating zero within its field
     FULL_NAME="ABCDEFGHIJKLMNOPQRSTUVWXYZ012345"
-    FULL_TITLE="Master Swordsman of the Northern"
+    FULL_TITLE="Master Swordsman of the Northern Seaside"
     FULL_URI="https://example.com/`printf 'x%.0s' \`seq 1 180\``"
-    if [ ${#FULL_NAME} -ne 32 ] || [ ${#FULL_TITLE} -ne 32 ] || [ ${#FULL_URI} -ne 200 ]; then
+    if [ ${#FULL_NAME} -ne 32 ] || [ ${#FULL_TITLE} -ne 40 ] || [ ${#FULL_URI} -ne 200 ]; then
         echo "FAIL: $TEST_NAME: test name, title or uri has the wrong length"
         exit 1
     fi
     # EntryMetadata (see "EntryMetadata layout" in instructions.txt): random (64 bytes), then
-    # level 0's LevelMetadata: form, skill and padding, and ki_factor (12 bytes), name (32), title (32), uri (200),
-    # and uri_contents_sha256 (32); then levels 1-8 (8 * 308 bytes) and ki_harvest_reduction_per_day (4), all zero.
-    # 2840 bytes in all.
+    # level 0's LevelMetadata: form, skill and padding, and ki_factor (12 bytes), name (32), title (40), uri (200),
+    # and uri_contents_sha256 (32); then levels 1-8 (8 * 316 bytes) and ki_harvest_reduction_per_day (4), all zero.
+    # 2912 bytes in all.
     FULL_METADATA_FILE=$LEDGER/full_length_metadata.bin
     (dd if=/dev/zero bs=1 count=76 status=none;
      printf '%s' "$FULL_NAME";
      printf '%s' "$FULL_TITLE";
      printf '%s' "$FULL_URI";
-     dd if=/dev/zero bs=1 count=$((32 + 8*308 + 4)) status=none) > $FULL_METADATA_FILE
-    if [ `wc -c < $FULL_METADATA_FILE` -ne 2840 ]; then
-        echo "FAIL: $TEST_NAME: metadata is `wc -c < $FULL_METADATA_FILE` bytes, expected 2840"
+     dd if=/dev/zero bs=1 count=$((32 + 8*316 + 4)) status=none) > $FULL_METADATA_FILE
+    if [ `wc -c < $FULL_METADATA_FILE` -ne 2912 ]; then
+        echo "FAIL: $TEST_NAME: metadata is `wc -c < $FULL_METADATA_FILE` bytes, expected 2912"
         exit 1
     fi
     FULL_METADATA=`base64 < $FULL_METADATA_FILE | tr -d '\n'`
@@ -517,7 +517,7 @@ if should_run_test admin_reveal_entries_full_length_name_title_and_uri; then
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Set the metadata in four pieces, since all of it does not fit in one transaction
-    for PIECE in "0 900" "900 900" "1800 900" "2700 148"; do
+    for PIECE in "0 900" "900 900" "1800 900" "2700 212"; do
         read -r PIECE_START PIECE_LEN <<< "$PIECE"
         PIECE_DATA=`dd if=$FULL_METADATA_FILE bs=1 skip=$PIECE_START count=$PIECE_LEN status=none | base64 | tr -d '\n'`
         assert ${TEST_NAME}_set_metadata_$PIECE_START                                                                \
