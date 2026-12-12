@@ -56,11 +56,35 @@ function normalize_float ()
     fi
 }
 
+# Prints $1 lamports as SOL.  The decimal point is placed by editing the string of digits, because arithmetic would fail
+# for values of 2^63 and above, which bash treats as negative.
 function to_sol ()
 {
     local lamports=$1
 
-    normalize_float `echo "20 k $lamports 1000 1000 1000 * * / p" | dc`
+    # Pad to at least 10 digits, so that there is always a digit before the decimal point
+    while [ ${#lamports} -lt 10 ]; do
+        lamports="0$lamports"
+    done
+
+    # The last 9 digits are the fractional part
+    local whole=${lamports%?????????}
+
+    normalize_float "$whole.${lamports#$whole}"
+}
+
+# Prints the reward rate $1, which is a fraction of 2^32, in basis points, to 10 decimal places
+function to_reward_rate_bps ()
+{
+    local value=$(($1*10000))
+    local whole=$(($value/4294967296))
+
+    # Long division, 5 decimal places at a time, because 10 at once would overflow 64 bits
+    local remainder=$((($value%4294967296)*100000))
+    local high=$(($remainder/4294967296))
+    local low=$((($remainder%4294967296)*100000/4294967296))
+
+    normalize_float `printf '%d.%05d%05d' $whole $high $low`
 }
 
 function to_bool ()
@@ -74,21 +98,20 @@ function to_bool ()
     fi
 }
 
+# Prints the whole number of seconds $1 as days, hours, minutes, and seconds
 function to_duration ()
 {
-    local T=${1%.*}
-    local F=$(echo "$1 $T - p" | dc)
+    local T=$1
     local D=$((T/60/60/24))
     local H=$((T/60/60%24))
     local M=$((T/60%60))
     local S=$((T%60))
-    
+
     (($D > 0)) && printf '%d day%s ' $D $((($D > 1)) && echo s)
     (($D+$H > 0)) && printf '%d hr%s ' $H $((($H > 1)) && echo s)
     (($D+$H+$M > 0)) && printf '%d min%s ' $M $((($M > 1)) && echo s)
 
-    S=$(echo "$S $F + p" | dc)
-    printf '%0.2f sec' $S
+    printf '%d.00 sec' $S
 }
 
 function to_timestamp ()
@@ -97,7 +120,8 @@ function to_timestamp ()
 
     local timestamp=$1
 
-    echo -n `date -d @$timestamp` "("
+    # POSIX date cannot print a given timestamp, so jq does it, in local time
+    echo -n `jq -nr "$timestamp | strflocaltime(\"%a %b %e %H:%M:%S %Z %Y\")"` "("
 
     if [ "0$timestamp" -gt "0$now" ]; then
         echo -n "in "
@@ -118,37 +142,44 @@ function bit_bool ()
     to_bool $(($value & $((1 << $bit))))
 }
 
-# Data is piped in
+# Prints the bytes given as arguments, each a decimal number, as a Base58 string
 function to_base58 ()
 {
-    local -a base58_chars=(
-        1 2 3 4 5 6 7 8 9
-        A B C D E F G H   J K L M N   P Q R S T U V W X Y Z
-        a b c d e f g h i j k   m n o p q r s t u v w x y z
-    )
-    xxd -p -u | tr -d '\n' |
-        {
-            read hex
-            while [[ "$hex" =~ ^00 ]]; do
-                echo -n 1; hex="${hex:2}"
-            done
-            if test -n "$hex"; then
-                dc -e "16i0$hex Ai[58~rd0<x]dsxx+f" |
-                    while read -r
-                    do echo -n "${base58_chars[REPLY]}"
-                    done
-            fi
-            echo
-        }
-}
+    local alphabet=123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz
+    local result=
+    # The Base58 digits of the number that the bytes make up, least significant first
+    local -a digits=()
+    local byte
+    local carry
+    local i
 
-function to_hex ()
-{
-    if [ -z "$1" ]; then
-        od -An -tx1 -v | tr -d '[:space:]'
-    else
-        printf "%032x" $1
-    fi
+    # Each leading zero byte is represented by a 1
+    while [ "$1" = 0 ]; do
+        result+=1
+        shift
+    done
+
+    for byte in "$@"; do
+        # Multiply the number by 256 and add the byte, carrying from each digit to the next
+        carry=$byte
+        for ((i = 0; i < ${#digits[@]}; i++)); do
+            carry=$((carry+digits[i]*256))
+            digits[i]=$((carry%58))
+            carry=$((carry/58))
+        done
+        # Whatever is left over becomes new digits
+        while ((carry > 0)); do
+            digits[${#digits[@]}]=$((carry%58))
+            carry=$((carry/58))
+        done
+    done
+
+    # Print the most significant digit first
+    for ((i = ${#digits[@]}-1; i >= 0; i--)); do
+        result+=${alphabet:${digits[i]}:1}
+    done
+
+    echo "$result"
 }
 
 # Makes the JSON-RPC call $2 with JSON params $3 to the RPC server $1, and prints the response.  If there is no
@@ -203,36 +234,58 @@ function get_account_data ()
     echo "$response" | jq -r ".result.value.data[0] // empty"
 }
 
+# Given base64 data $3 (as loaded by get_account_data), prints the $2 bytes at offset $1 as decimal numbers
+function get_data_bytes ()
+{
+    local offset=$1
+    local length=$2
+
+    echo "$3" | base64 -d | od -An -j$offset -N$length -tu1 -v
+}
+
+# Given base64 data $3 (as loaded by get_account_data), prints the unsigned little endian number of $2 bytes at offset
+# $1, or nothing if there is no data there.  The bytes are read one at a time and combined here, because od reads
+# larger numbers in the byte order of the host.
+function get_data_uint ()
+{
+    local bytes=`get_data_bytes $1 $2 "$3"`
+    local value=0
+    local shift=0
+    local byte
+
+    [ -z "$bytes" ] && return
+
+    for byte in $bytes; do
+        value=$((value | (byte << shift)))
+        shift=$((shift+8))
+    done
+
+    # %u because bash numbers are signed, so u64 values of 2^63 and above are negative here
+    printf '%u' $value
+}
+
 # Given base64 data $2 (as loaded by get_account_data), returns the numeric u8 value at offset $1
 function get_data_u8 ()
 {
-    local offset=$1
-    
-    echo "$2" | base64 -d | od -An -j$offset -N1 -tu1 -v | tr -d '[:space:]'
+    get_data_uint $1 1 "$2"
 }
 
 # Given base64 data $2 (as loaded by get_account_data), returns the numeric u16 value at offset $1
 function get_data_u16 ()
 {
-    local offset=$1
-    
-    echo "$2" | base64 -d | od -An -j$offset -N2 -tu2 -v | tr -d '[:space:]'
+    get_data_uint $1 2 "$2"
 }
 
 # Given base64 data $2 (as loaded by get_account_data), returns the numeric u32 value at offset $1
 function get_data_u32 ()
 {
-    local offset=$1
-    
-    echo "$2" | base64 -d | od -An -j$offset -N4 -tu4 -v | tr -d '[:space:]'
+    get_data_uint $1 4 "$2"
 }
 
 # Given base64 data $2 (as loaded by get_account_data), returns the numeric u64 value at offset $1
 function get_data_u64 ()
 {
-    local offset=$1
-    
-    echo "$2" | base64 -d | od -An -j$offset -N8 -tu8 -v | tr -d '[:space:]'
+    get_data_uint $1 8 "$2"
 }
 
 # Given base64 data $2 (as loaded by get_account_data), returns the bool value at offset $1
@@ -250,14 +303,15 @@ function get_data_bool ()
 # Given base64 data $2 (as loaded by get_account_data), returns the pubkey value at offset $1 (as Base58 string)
 function get_data_pubkey ()
 {
-    local offset=$1
-    echo "$2" | base64 -d | dd bs=1 count=32 skip=$offset status=none | to_base58
+    # Not quoted, so that each byte is a separate argument
+    to_base58 `get_data_bytes $1 32 "$2"`
 }
 
+# Given base64 data $2 (as loaded by get_account_data), returns the SHA-256 value at offset $1 (as hex)
 function get_data_sha256 ()
 {
     local offset=$1
-    echo "$2" | base64 -d | dd bs=1 count=32 skip=$offset status=none | to_hex
+    echo "$2" | base64 -d | od -An -j$offset -N32 -tx1 -v | tr -d '[:space:]'
 }
 
 # Data is piped in, and printed as a JSON string, including its quotes
@@ -272,7 +326,8 @@ function get_data_string ()
 {
     local offset=$1
     local max_length=$2
-    echo "$3" | base64 -d | dd bs=1 count=$max_length skip=$offset status=none | tr -d '\0' | to_json_string
+    # dd always reports its transfer counts on stderr, so that is discarded
+    echo "$3" | base64 -d | dd bs=1 count=$max_length skip=$offset 2>/dev/null | tr -d '\0' | to_json_string
 }
 
 # Prints the number of lamports held by the account $2, or nothing if the account does not exist
@@ -411,7 +466,7 @@ case $1 in
         # The reward rate (set by Initialize, then updated by MeasureRewardRate) is shown both as stored, and in basis
         # points (with its fractional part), and as LevelUp uses it: rounded to the nearest basis point
         echo -n '"reward_rate":'$REWARD_RATE','
-        echo -n '"reward_rate_bps":'`normalize_float \`echo "10 k $REWARD_RATE 10000 * 4294967296 / p" | dc\``','
+        echo -n '"reward_rate_bps":'`to_reward_rate_bps $REWARD_RATE`','
         echo -n '"level_up_reward_bps":'$((($REWARD_RATE*10000+2147483648)/4294967296))','
         echo -n '"reward_rate_window":'$REWARD_RATE_WINDOW','
 
@@ -621,7 +676,7 @@ case $1 in
         echo -n '"entries_added":['
 
         # Skip to the entries added bitmap
-        BITMAP_BYTES=`echo "$ACCOUNT_DATA" | base64 -d | dd bs=1 skip=96 status=none | od -An -tu1 -v`
+        BITMAP_BYTES=`echo "$ACCOUNT_DATA" | base64 -d | od -An -j96 -tu1 -v`
 
         N=0
         COMMA=
@@ -785,13 +840,13 @@ case $1 in
         echo -n '"random":['
 
         # The 16 random values: the first 15 followed by commas, then the last
-        for i in `seq 0 14`; do
+        for ((i = 0; i <= 14; i++)); do
             echo -n `get_data_u32 $(($i*4+308)) "$ACCOUNT_DATA"`','
         done
 
         echo -n `get_data_u32 368 "$ACCOUNT_DATA"`'],"level_metadata":['
 
-        for i in `seq 0 8`; do
+        for ((i = 0; i <= 8; i++)); do
             OFFSET=$(($i*308+372))
             echo -n '{"form":'`get_data_u32 $(($OFFSET+0)) "$ACCOUNT_DATA"`','
 
@@ -1130,7 +1185,7 @@ case $1 in
                     exit 1
                 fi
                 CREATORS_JSON='"creators":['
-                for i in `seq 1 $CREATORS_COUNT`; do
+                for ((i = 1; i <= CREATORS_COUNT; i++)); do
                     ADDRESS=`get_data_pubkey $OFFSET "$ACCOUNT_DATA"`
                     VERIFIED=`get_data_bool $(($OFFSET+32)) "$ACCOUNT_DATA"`
                     SHARE=`get_data_u8 $(($OFFSET+33)) "$ACCOUNT_DATA"`

@@ -120,14 +120,17 @@ while [ $# -gt 6 ]; do
     ENTRY_ACCOUNTS="$ENTRY_ACCOUNTS account $ENTRY_PUBKEY w account $MINT_PUBKEY w account $TOKEN_PUBKEY w            \
                     account $METADATA_PUBKEY w"
 
-    # Each value must be exactly 64 hex characters.  xxd skips characters that are not hex and accepts any length, so
-    # a mistyped value would otherwise give an entry a wrong hash, and that entry could then never be revealed.
+    # Each value must be exactly 64 hex characters.  A mistyped value would otherwise give an entry a wrong hash, and
+    # that entry could then never be revealed.
     if [[ ! "$7" =~ ^[0123456789abcdefABCDEF]{64}$ ]]; then
         echo "Invalid SHA-256 for entry $ENTRY_INDEX: \"$7\" is not 64 hex characters" >&2
         exit 1
     fi
 
-    SHA256_DATA="$SHA256_DATA $(echo "$7" | xxd -r -p | od -An -v -tu1 | tr -d '\n' | tr -s '[:space:]')"
+    # Add the value's 32 bytes, each converted from 2 hex characters to a decimal number
+    for ((i = 0; i < 64; i += 2)); do
+        SHA256_DATA="$SHA256_DATA $((16#${7:$i:2}))"
+    done
     shift
     ENTRY_INDEX=$(($ENTRY_INDEX+1))
 done
