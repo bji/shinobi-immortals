@@ -101,9 +101,9 @@ STAKE_HISTORY_SYSVAR_PUBKEY="SysvarStakeHistory1111111111111111111111111"
 
 # Compute entry pubkeys and sha256               
 ENTRY_ACCOUNTS=
-ENTERY_SHA256S=
+SHA256_DATA=
 ENTRY_INDEX=$FIRST_ENTRY_INDEX
-while [ -n "$7" ]; do
+while [ $# -gt 6 ]; do
     MINT_PUBKEY="pda $PROGRAM_PUBKEY [ u8 4 $BLOCK_PUBKEY u16 $ENTRY_INDEX ]"
     ENTRY_PUBKEY="pda $PROGRAM_PUBKEY [ u8 11 $MINT_PUBKEY ]"
     TOKEN_PUBKEY="pda $PROGRAM_PUBKEY [ u8 5 $MINT_PUBKEY ]"
@@ -112,6 +112,14 @@ while [ -n "$7" ]; do
     
     ENTRY_ACCOUNTS="$ENTRY_ACCOUNTS account $ENTRY_PUBKEY w account $MINT_PUBKEY w account $TOKEN_PUBKEY w            \
                     account $METADATA_PUBKEY w"
+
+    # Each value must be exactly 64 hex characters.  xxd skips characters that are not hex and accepts any length, so
+    # a mistyped value would otherwise give an entry a wrong hash, and that entry could then never be revealed.
+    if [[ ! "$7" =~ ^[0123456789abcdefABCDEF]{64}$ ]]; then
+        echo "Invalid SHA-256 for entry $ENTRY_INDEX: \"$7\" is not 64 hex characters" >&2
+        exit 1
+    fi
+
     SHA256_DATA="$SHA256_DATA $(echo "$7" | xxd -r -p | od -An -v -tu1 | tr -d '\n' | tr -s '[:space:]')"
     shift
     ENTRY_INDEX=$(($ENTRY_INDEX+1))
