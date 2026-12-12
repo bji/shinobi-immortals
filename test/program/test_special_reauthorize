@@ -32,81 +32,81 @@ if [ -z "$TESTS" ]; then
 
     # 18 0
     assert special_reauthorize_setup_18_0_a                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 18 0 3 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                            \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert special_reauthorize_setup_18_0_b                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 18 0 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert special_reauthorize_setup_18_0_c                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 18 0 "http://foo.bar.com" none 2 $SHA2562                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata
     assert special_reauthorize_setup_18_0_d                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 18 0 0 0 $METADATA_HEAD                                                                       \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert special_reauthorize_setup_18_0_e                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 18 0 1 0 $METADATA_HEAD                                                                       \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert special_reauthorize_setup_18_0_f                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 18 0 2 0 $METADATA_HEAD                                                                       \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal entries
     assert special_reauthorize_setup_18_0_g                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 18 0 0 $SALT0 $SALT1 $SALT2                                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # rich_user1 buy entry 0
     assert special_reauthorize_setup_18_0_h                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 18 0 0 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     # rich_user1 stake entry 0
     assert special_reauthorize_setup_18_0_i                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
          $RICH_USER1_PUBKEY 18 0 0 $LEDGER/delegated6_stake.json                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     # rich_user2 buy entry 1
     assert special_reauthorize_setup_18_0_j                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER2_PUBKEY 18 0 1 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
     # rich_user2 stake entry 1
     assert special_reauthorize_setup_18_0_k                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
          $RICH_USER2_PUBKEY 18 0 1 $LEDGER/delegated6_stake2.json                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
     # rich_user2 buy entry 2
     assert special_reauthorize_setup_18_0_l                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 18 0 2 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -129,7 +129,7 @@ export     DELEGATED_STAKE2_PUBKEY=`solxact pubkey $LEDGER/delegated6_stake2.jso
 if should_run_test special_reauthorize_not_authorized_by_admin; then
     assert_fail special_reauthorize_not_authorized_by_admin                                                          \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ec'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER1_PUBKEY $RICH_USER1_PUBKEY $RICH_USER1_PUBKEY 18 0 0 $DELEGATED_STAKE_PUBKEY $RICH_USER1_PUBKEY  \
          true                                                                                                        \
         | solxact hash l                                                                                             \
@@ -142,7 +142,7 @@ fi
 if should_run_test special_reauthorize_not_authorized_by_user; then
     assert_fail special_reauthorize_not_authorized_by_user                                                           \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44f'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $ADMIN_PUBKEY $ADMIN_PUBKEY $ADMIN_PUBKEY 18 0 0 $DELEGATED_STAKE_PUBKEY $ADMIN_PUBKEY true                 \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -152,9 +152,9 @@ fi
 
 # Bad data size
 if should_run_test special_reauthorize_bad_data; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                  \
                                                     pubkey $METAPLEX_PROGRAM_PUBKEY                                  \
@@ -163,7 +163,7 @@ if should_run_test special_reauthorize_bad_data; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY s                                                                                   \
            account $ENTRY_PUBKEY w                                                                                   \
@@ -189,9 +189,9 @@ fi
 
 # Bad entry
 if should_run_test special_reauthorize_bad_entry; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                  \
                                                     pubkey $METAPLEX_PROGRAM_PUBKEY                                  \
@@ -200,7 +200,7 @@ if should_run_test special_reauthorize_bad_entry; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY s                                                                                   \
            account $STATE_PUBKEY w                                                                                  \
@@ -230,7 +230,7 @@ fi
 if should_run_test special_reauthorize_entry_not_owned; then
     assert_fail special_reauthorize_entry_not_owned                                                                  \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44f'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER1_PUBKEY $ADMIN_PUBKEY $RICH_USER1_PUBKEY 18 0 1 $DELEGATED_STAKE_PUBKEY $RICH_USER1_PUBKEY true  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -241,9 +241,9 @@ fi
 
 # Bad metaplex metadata account
 if should_run_test special_reauthorize_bad_metadata; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                  \
                                                     pubkey $METAPLEX_PROGRAM_PUBKEY                                  \
@@ -252,7 +252,7 @@ if should_run_test special_reauthorize_bad_metadata; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x451'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY s                                                                                   \
            account $ENTRY_PUBKEY w                                                                                   \
@@ -282,7 +282,7 @@ fi
 if should_run_test special_reauthorize_no_stake; then
     assert_fail special_reauthorize_no_stake                                                                         \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x452'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER1_PUBKEY $ADMIN_PUBKEY $RICH_USER1_PUBKEY 18 0 0 $SYSTEM_PROGRAM_PUBKEY $RICH_USER1_PUBKEY true   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -295,7 +295,7 @@ fi
 if should_run_test special_reauthorize_bad_stake; then
     assert_fail special_reauthorize_entry_bad_stake                                                                  \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x452'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER1_PUBKEY $ADMIN_PUBKEY $RICH_USER1_PUBKEY 18 0 0 $DELEGATED_STAKE2_PUBKEY $RICH_USER1_PUBKEY true \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -306,9 +306,9 @@ fi
 
 # Invalid reauthorize metadata flag (must be 0 or 1)
 if should_run_test special_reauthorize_bad_flag; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                  \
                                                     pubkey $METAPLEX_PROGRAM_PUBKEY                                  \
@@ -317,7 +317,7 @@ if should_run_test special_reauthorize_bad_flag; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x514'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                     \
            account $ADMIN_PUBKEY s                                                                                   \
            account $ENTRY_PUBKEY w                                                                                   \
@@ -348,7 +348,7 @@ fi
 if should_run_test special_reauthorize_stake_only_not_staked; then
     assert_fail special_reauthorize_stake_only_not_staked                                                            \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x403'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER1_PUBKEY $ADMIN_PUBKEY $RICH_USER1_PUBKEY 18 0 2 $SYSTEM_PROGRAM_PUBKEY $RICH_USER1_PUBKEY false  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -362,19 +362,19 @@ fi
 # goes to the token owner and not to the new metadata authority.
 if should_run_test special_reauthorize_success; then
     assert special_reauthorize_success                                                                               \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER1_PUBKEY $ADMIN_PUBKEY $RICH_USER1_PUBKEY 18 0 0 $DELEGATED_STAKE_PUBKEY $RICH_USER2_PUBKEY true  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     # Check metadata update authority, which must be the new metadata authority
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                  \
                                                     pubkey $METAPLEX_PROGRAM_PUBKEY                                  \
                                                     pubkey $MINT_PUBKEY ]`
-    UPDATE_AUTHORITY=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l metaplex 18 0 0 |             \
+    UPDATE_AUTHORITY=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l metaplex 18 0 0 |                  \
                       jq -r .update_authority_pubkey`
     if [ "$UPDATE_AUTHORITY" != "$RICH_USER2_PUBKEY" ]; then
         echo "FAIL: special_reauthorize_success: Invalid metadata update authority:"
@@ -406,13 +406,13 @@ if should_run_test special_reauthorize_success; then
 
     # Success when no stake account is provided
     assert special_reauthorize_success                                                                               \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER1_PUBKEY $ADMIN_PUBKEY $RICH_USER1_PUBKEY 18 0 2 $SYSTEM_PROGRAM_PUBKEY $RICH_USER1_PUBKEY true   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    UPDATE_AUTHORITY=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l metaplex 18 0 2 |             \
+    UPDATE_AUTHORITY=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l metaplex 18 0 2 |                  \
                       jq -r .update_authority_pubkey`
     if [ "$UPDATE_AUTHORITY" != "$RICH_USER1_PUBKEY" ]; then
         echo "FAIL: special_reauthorize_success: Invalid metadata update authority:"
@@ -421,7 +421,7 @@ if should_run_test special_reauthorize_success; then
         exit 1
     fi
     # The freeze authority of the entry mint moves with the metadata authority for an entry that is not staked too
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 2 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 2 ]`
     if ! mint_freeze_authority_is $MINT_PUBKEY $RICH_USER1_PUBKEY; then
         echo "FAIL: special_reauthorize_success: mint freeze authority was not passed to the new authority"
         exit 1
@@ -432,9 +432,9 @@ fi
 # Success without reauthorizing metadata - the stake account must be returned to the token owner, the metadata must
 # keep the program authority as its update authority, and the metadata account passed in must be ignored entirely
 if should_run_test special_reauthorize_stake_only_success; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 18 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER2_PUBKEY`
     # The entry is staked, so its token account must be frozen (state 2) beforehand
     if [ "`get_token_account_state $MINT_PUBKEY $RICH_USER2_PUBKEY`" != "2" ]; then
@@ -447,7 +447,7 @@ if should_run_test special_reauthorize_stake_only_success; then
     assert special_reauthorize_stake_only_success                                                                    \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER2_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                     \
            account $ADMIN_PUBKEY s                                                                                   \
            account $ENTRY_PUBKEY w                                                                                   \
@@ -494,8 +494,8 @@ if should_run_test special_reauthorize_stake_only_success; then
         exit 1
     fi
     # Check the metadata update authority, which must still be the program authority
-    PROGRAM_AUTHORITY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 2 ]`
-    UPDATE_AUTHORITY=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l metaplex 18 0 1 |             \
+    PROGRAM_AUTHORITY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 2 ]`
+    UPDATE_AUTHORITY=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l metaplex 18 0 1 |                  \
                       jq -r .update_authority_pubkey`
     if [ "$UPDATE_AUTHORITY" != "$PROGRAM_AUTHORITY_PUBKEY" ]; then
         echo "FAIL: special_reauthorize_stake_only_success: Metadata update authority was changed:"
@@ -505,7 +505,7 @@ if should_run_test special_reauthorize_stake_only_success; then
     fi
 
     # A stake-only reauthorize must not retire the entry, since its metadata is still controlled by this program
-    if [ "`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 18 0 1 | jq -r .reauthorized`"     \
+    if [ "`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 18 0 1 | jq -r .reauthorized`"          \
          != "false" ]; then
         echo "FAIL: special_reauthorize_stake_only_success: stake-only reauthorize marked the entry reauthorized"
         exit 1
@@ -514,7 +514,7 @@ if should_run_test special_reauthorize_stake_only_success; then
     # The entry is no longer staked, so a second stake-only reauthorize has nothing to do and must fail
     assert_fail special_reauthorize_stake_only_success                                                               \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x403'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER2_PUBKEY $ADMIN_PUBKEY $RICH_USER2_PUBKEY 18 0 1 $SYSTEM_PROGRAM_PUBKEY $RICH_USER2_PUBKEY false  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -523,13 +523,13 @@ if should_run_test special_reauthorize_stake_only_success; then
 
     # The metadata can still be reauthorized afterwards, by a second reauthorize that requests it
     assert special_reauthorize_stake_only_success                                                                    \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER2_PUBKEY $ADMIN_PUBKEY $RICH_USER2_PUBKEY 18 0 1 $SYSTEM_PROGRAM_PUBKEY $RICH_USER2_PUBKEY true   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
-    UPDATE_AUTHORITY=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l metaplex 18 0 1 |             \
+    UPDATE_AUTHORITY=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l metaplex 18 0 1 |                  \
                       jq -r .update_authority_pubkey`
     if [ "$UPDATE_AUTHORITY" != "$RICH_USER2_PUBKEY" ]; then
         echo "FAIL: special_reauthorize_stake_only_success: Invalid metadata update authority:"
@@ -544,7 +544,7 @@ fi
 # stake account to rich_user1.
 if should_run_test special_reauthorize_retired; then
     # The entry must be marked as reauthorized, and must no longer hold a stake account
-    ENTRY_JSON=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 18 0 0`
+    ENTRY_JSON=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 18 0 0`
     if [ "`echo "$ENTRY_JSON" | jq -r .reauthorized`" != "true" ] ||
        [ "`echo "$ENTRY_JSON" | jq -r '.owned.stake_account // empty'`" != "" ]; then
         echo "FAIL: special_reauthorize_retired: entry is not marked reauthorized, or still has a stake account:"
@@ -556,7 +556,7 @@ if should_run_test special_reauthorize_retired; then
     # 0x402 = 1026 = Error_NotStakeable
     assert_fail special_reauthorize_retired_stake                                                                    \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x402'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
          $RICH_USER1_PUBKEY 18 0 0 $LEDGER/delegated6_stake.json                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -566,7 +566,7 @@ if should_run_test special_reauthorize_retired; then
     # 0x404 = 1028 = Error_NotOwned
     assert_fail special_reauthorize_retired_level_up                                                                 \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x404'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                    \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                              \
          $RICH_USER1_PUBKEY 18 0 0 1000                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -576,7 +576,7 @@ if should_run_test special_reauthorize_retired; then
     # 0x44e = 1102 = Error_InvalidAccount_First + 2
     assert_fail special_reauthorize_retired_reauthorize                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER1_PUBKEY $ADMIN_PUBKEY $RICH_USER1_PUBKEY 18 0 0 $SYSTEM_PROGRAM_PUBKEY $RICH_USER1_PUBKEY true   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \

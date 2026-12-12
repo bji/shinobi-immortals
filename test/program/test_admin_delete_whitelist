@@ -1,13 +1,13 @@
 
 # Make sure that the admin has signed the tx
 if should_run_test admin_delete_whitelist_no_auth; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 7 u32 0 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 7 u32 0 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     assert_fail admin_delete_whitelist_no_auth                                                                       \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ec'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
@@ -23,13 +23,13 @@ fi
 
 # Wrong block
 if should_run_test admin_delete_whitelist_wrong_block; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 7 u32 0 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 7 u32 0 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     assert_fail admin_delete_whitelist_wrong_block                                                                   \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x408'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY ws                                                                                  \
            account $STATE_PUBKEY                                                                                    \
@@ -45,13 +45,13 @@ fi
 
 # Wrong whitelist
 if should_run_test admin_delete_whitelist_wrong_whitelist; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 7 u32 0 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 7 u32 0 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     assert_fail admin_delete_whitelist_wrong_whitelist                                                               \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x408'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY ws                                                                                  \
            account $BLOCK_PUBKEY                                                                                     \
@@ -69,14 +69,14 @@ fi
 if should_run_test admin_delete_whitelist_in_progress; then
     # Make a whitelist
     assert admin_delete_whitelist_in_progress_setup                                                                  \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
          $ADMIN_PUBKEY 7 0 $RICH_USER1_PUBKEY                                                                        \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Make the block for that whitelist
     assert admin_delete_whitelist_in_progress_setup_2                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 7 0 2 1 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                                \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 12                                       \
         | solxact hash l                                                                                             \
@@ -87,14 +87,14 @@ if should_run_test admin_delete_whitelist_in_progress; then
     # block_start_timestamp is still 0 until its last entry is added)
     assert_fail admin_delete_whitelist_block_no_entries                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x40b'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_delete_whitelist_tx.sh                           \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_delete_whitelist_tx.sh                                     \
          $ADMIN_PUBKEY 7 0                                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Add the block's first entry only, leaving the block incomplete
     assert admin_delete_whitelist_in_progress_setup_3                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 7 0 "http://foo.bar.com" none 0 \`sha256_of 0\`                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -102,14 +102,14 @@ if should_run_test admin_delete_whitelist_in_progress; then
     # Delete the whitelist while its block is partially complete; fails for the same reason
     assert_fail admin_delete_whitelist_block_incomplete                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x40b'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_delete_whitelist_tx.sh                           \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_delete_whitelist_tx.sh                                     \
          $ADMIN_PUBKEY 7 0                                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Add the block's last entry, which completes the block and starts its whitelist period
     assert admin_delete_whitelist_in_progress_setup_4                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 7 0 "http://foo.bar.com" none 1 \`sha256_of 1\`                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -119,7 +119,7 @@ if should_run_test admin_delete_whitelist_in_progress; then
     # Delete the whitelist, fails because the non-empty whitelist is still in use
     assert_fail admin_delete_whitelist_in_progress                                                                   \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x40b'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_delete_whitelist_tx.sh                           \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_delete_whitelist_tx.sh                                     \
          $ADMIN_PUBKEY 7 0                                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -128,7 +128,7 @@ if should_run_test admin_delete_whitelist_in_progress; then
     wait_for_block_time $((START_BLOCK_TIME+13))
     # Delete the whitelist, succeeds because the non-empty whitelist is no longer in use
     assert admin_delete_whitelist_after_end                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_delete_whitelist_tx.sh                           \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_delete_whitelist_tx.sh                                     \
          $ADMIN_PUBKEY 7 0                                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \

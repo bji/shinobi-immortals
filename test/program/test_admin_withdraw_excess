@@ -19,16 +19,16 @@ WE_SHA2561=`compute_metadata_sha256 $WE_METADATA1 1`
 WE_SHA2562=`compute_metadata_sha256 $WE_METADATA2 2`
 
 # Addresses of the accounts that these tests withdraw from, or try to
-WE_BLOCK_0_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 77 u32 0 ]`
-WE_MINT_0_0_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $WE_BLOCK_0_PUBKEY u16 0 ]`
-WE_ENTRY_0_0_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $WE_MINT_0_0_PUBKEY ]`
-WE_BLOCK_1_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 77 u32 1 ]`
-WE_MINT_1_0_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $WE_BLOCK_1_PUBKEY u16 0 ]`
-WE_BID_MARKER_TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 8 pubkey $WE_MINT_1_0_PUBKEY pubkey $RICH_USER2_PUBKEY ]`
-WE_BID_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 6 pubkey $WE_BID_MARKER_TOKEN_PUBKEY ]`
+WE_BLOCK_0_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 77 u32 0 ]`
+WE_MINT_0_0_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $WE_BLOCK_0_PUBKEY u16 0 ]`
+WE_ENTRY_0_0_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $WE_MINT_0_0_PUBKEY ]`
+WE_BLOCK_1_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 77 u32 1 ]`
+WE_MINT_1_0_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $WE_BLOCK_1_PUBKEY u16 0 ]`
+WE_BID_MARKER_TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 8 pubkey $WE_MINT_1_0_PUBKEY pubkey $RICH_USER2_PUBKEY ]`
+WE_BID_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 6 pubkey $WE_BID_MARKER_TOKEN_PUBKEY ]`
 # The whitelist of block 77 5, a block that is never created
-WE_BLOCK_5_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 77 u32 5 ]`
-WE_WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $WE_BLOCK_5_PUBKEY ]`
+WE_BLOCK_5_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 77 u32 5 ]`
+WE_WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $WE_BLOCK_5_PUBKEY ]`
 
 # The account type codes of SI_WithdrawExcessAccountType in sdk/c/inc/shinobi_immortals/instruction.h
 WE_TYPE_STATE=0
@@ -64,7 +64,7 @@ function authority_rent_exempt_minimum ()
 # amounts in SOL, so the amount is converted back to lamports.
 function show_authority_lamports ()
 {
-    PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l authority | jq -r ".$1 * 1000000000 | round"
+    PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l authority | jq -r ".$1 * 1000000000 | round"
 }
 
 
@@ -90,7 +90,7 @@ function withdraw_excess ()
     local KEY_FILE=$1
     shift
 
-    SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY                                                                         \
+    PROGRAM_PUBKEY=$PROGRAM_PUBKEY                                                                                   \
         $SOURCE/scripts/admin_withdraw_excess_tx.sh `solxact pubkey $KEY_FILE` "$@"                                  \
         | solxact hash l                                                                                             \
         | solxact sign $KEY_FILE                                                                                     \
@@ -107,7 +107,7 @@ function withdraw_excess_raw ()
 
     echo "encoding c                                                                                                 \
           fee_payer $ADMIN_PUBKEY                                                                                    \
-          program $SELF_PROGRAM_PUBKEY                                                                               \
+          program $PROGRAM_PUBKEY                                                                                    \
           account $STATE_PUBKEY                                                                                      \
           account $ADMIN_PUBKEY ws                                                                                   \
           account $FROM_PUBKEY w                                                                                     \
@@ -182,7 +182,7 @@ function test_withdraw_excess_of_program_account ()
 if [ -z "$TESTS" ]; then
     # 77 0 -- three entries, two of them mysteries, with a 1 second reveal period
     assert withdraw_excess_setup_77_0_a                                                                              \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 77 0 3 2 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -190,14 +190,14 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries 0 and 1
     assert withdraw_excess_setup_77_0_b                                                                              \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 77 0 "http://foo.bar.com" none 0 $WE_SHA2560 $WE_SHA2561                                      \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # add entry 2
     assert withdraw_excess_setup_77_0_c                                                                              \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 77 0 "http://foo.bar.com" none 2 $WE_SHA2562                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -205,7 +205,7 @@ if [ -z "$TESTS" ]; then
 
     # 77 1 -- one entry, no mysteries, with an auction that lasts a day
     assert withdraw_excess_setup_77_1_a                                                                              \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 77 1 1 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` $((24*60*60)) 0 \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -213,28 +213,28 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entry 0
     assert withdraw_excess_setup_77_1_b                                                                              \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 77 1 "http://foo.bar.com" none 0 $WE_SHA2560                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata of 77 1 0
     assert withdraw_excess_setup_77_1_c                                                                              \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 77 1 0 0 $WE_BYTE_0                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal 77 1 0, which starts its auction
     assert withdraw_excess_setup_77_1_d                                                                              \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 77 1 0 0                                                                                      \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # rich_user2 bids on 77 1 0, which creates a bid account
     assert withdraw_excess_setup_77_1_e                                                                              \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER2_PUBKEY 77 1 0 \`lamports_from_sol 2\` \`lamports_from_sol 2\`                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -242,7 +242,7 @@ if [ -z "$TESTS" ]; then
 
     # A whitelist, for block 77 5, which is never created
     assert withdraw_excess_setup_whitelist                                                                           \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
          $ADMIN_PUBKEY 77 5 $RICH_USER1_PUBKEY                                                                       \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -366,13 +366,13 @@ if should_run_test admin_withdraw_excess_authority; then
     # rich_user1 buys mysteries 77 0 0 and 77 0 1; each purchase price goes into escrow
     ESCROW_BEFORE=`authority_escrow`
     assert ${TEST_NAME}_buy_0                                                                                        \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 77 0 0 \`lamports_from_sol 10000\`                                         \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     assert ${TEST_NAME}_buy_1                                                                                        \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 77 0 1 \`lamports_from_sol 10000\`                                         \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -419,14 +419,14 @@ if should_run_test admin_withdraw_excess_authority; then
 
     # Entry 77 0 1 is revealed: its purchase price leaves escrow for the admin
     assert ${TEST_NAME}_set_metadata_1                                                                               \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 77 0 1 0 $WE_BYTE_1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     AUTHORITY_BEFORE=`lamports_of $AUTHORITY_PUBKEY`
     assert ${TEST_NAME}_reveal_1                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 77 0 1 1                                                                                      \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -452,7 +452,7 @@ if should_run_test admin_withdraw_excess_authority; then
     USER_BEFORE=`lamports_of $RICH_USER1_PUBKEY`
     AUTHORITY_BEFORE=`lamports_of $AUTHORITY_PUBKEY`
     assert ${TEST_NAME}_refund_0                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_refund_tx.sh                                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_refund_tx.sh                                                \
          $RICH_USER1_PUBKEY 77 0 0                                                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -484,7 +484,7 @@ if should_run_test admin_withdraw_excess_user_stake_account; then
     make_stake_account $LEDGER/rich_user1.json $LEDGER/withdraw_excess_stake.json 10
     WE_STAKE_PUBKEY=`solxact pubkey $LEDGER/withdraw_excess_stake.json`
     assert admin_withdraw_excess_user_stake_account_stake                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
          $RICH_USER1_PUBKEY 77 0 1 $WE_STAKE_PUBKEY                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \

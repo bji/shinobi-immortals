@@ -16,7 +16,7 @@ SHA2562=`compute_metadata_sha256 $METADATA2 $SALT2`
 if [ -z "$TESTS" ]; then
     # 10 0 -- not complete
     assert user_bid_setup_10_0_a                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 10 0 1 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` $((24*60*60)) 0 \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -25,7 +25,7 @@ if [ -z "$TESTS" ]; then
 
     # 10 1 -- no auction
     assert user_bid_setup_10_1_a                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 10 1 1 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -33,21 +33,21 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entry
     assert user_bid_setup_10_1_b                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 10 1 "http://foo.bar.com" none 0 $SHA2560                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata of entry 10 1 0
     assert user_bid_setup_10_1_c                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 10 1 0 0 $BYTE_0                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal entry 10 1 0
     assert user_bid_setup_10_1_d                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 10 1 0 $SALT0                                                                                 \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -55,7 +55,7 @@ if [ -z "$TESTS" ]; then
     
     # 10 2 -- long auction (entries 0 and 1 revealed, entry 2 never revealed)
     assert user_bid_setup_10_2_a                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 10 2 3 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` $((24*60*60)) 0 \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -63,33 +63,33 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_bid_setup_10_2_b                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 10 2 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_10_2_c                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 10 2 "http://foo.bar.com" none 2 $SHA2562                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata of entries
     assert user_bid_setup_10_2_d                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 10 2 0 0 $BYTE_0                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_10_2_e                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 10 2 1 0 $BYTE_1                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal entries 10 2 0 and 10 2 1
     assert user_bid_setup_10_2_f                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 10 2 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -97,7 +97,7 @@ if [ -z "$TESTS" ]; then
 
     # 10 3 -- short auction
     assert user_bid_setup_10_3_a                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 10 3 3 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` 10 0 \`lamports_from_sol 1000\` 0                                                   \
         | solxact hash l                                                                                             \
@@ -105,40 +105,40 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_bid_setup_10_3_b                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 10 3 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_10_3_c                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 10 3 "http://foo.bar.com" none 2 $SHA2562                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata of entries
     assert user_bid_setup_10_3_d                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 10 3 0 0 $BYTE_0                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_10_3_e                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 10 3 1 0 $BYTE_1                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal entries 10 3 0 and 10 3 1
     assert user_bid_setup_10_3_f                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 10 3 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Bid on entry 0
     assert user_bid_setup_10_3_g                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 10 3 0 \`lamports_from_sol 1000\` \`lamports_from_sol 1000\`                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -161,16 +161,16 @@ fi
 # Incorrect data size
 if should_run_test user_bid_bad_data; then
     # Test with block 10 2
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    BID_MARKER_TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 8 pubkey $MINT_PUBKEY pubkey $RICH_USER1_PUBKEY ]`
-    BID_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 6 pubkey $BID_MARKER_TOKEN_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BID_MARKER_TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 8 pubkey $MINT_PUBKEY pubkey $RICH_USER1_PUBKEY ]`
+    BID_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 6 pubkey $BID_MARKER_TOKEN_PUBKEY ]`
     assert_fail user_bid_bad_data                                                                                    \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $RICH_USER1_PUBKEY ws                                                                             \
            account $ENTRY_PUBKEY w                                                                                   \
            account $BID_MARKER_MINT_PUBKEY w                                                                         \
@@ -178,7 +178,7 @@ if should_run_test user_bid_bad_data; then
            account $BID_PUBKEY w                                                                                     \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SYSTEM_PROGRAM_PUBKEY                                                                            \
-           account $SELF_PROGRAM_PUBKEY                                                                              \
+           account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            // Instruction code 11 = Bid //                                                                           \
            u8 11"                                                                                                    \
@@ -194,7 +194,7 @@ if should_run_test user_bid_too_small; then
     # Test with block 10 2
     assert_fail user_bid_too_small                                                                                   \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3fe'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 10 2 0 \`lamports_from_sol 0.1\` \`lamports_from_sol 0.1\`                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -205,16 +205,16 @@ fi
 # Bad entry
 if should_run_test user_bid_bad_entry; then
     # Test with block 10 2
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    BID_MARKER_TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 8 pubkey $MINT_PUBKEY pubkey $RICH_USER1_PUBKEY ]`
-    BID_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 6 pubkey $BID_MARKER_TOKEN_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BID_MARKER_TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 8 pubkey $MINT_PUBKEY pubkey $RICH_USER1_PUBKEY ]`
+    BID_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 6 pubkey $BID_MARKER_TOKEN_PUBKEY ]`
     assert_fail user_bid_bad_entry                                                                                   \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44d'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $RICH_USER1_PUBKEY ws                                                                             \
            account $STATE_PUBKEY w                                                                                  \
            account $BID_MARKER_MINT_PUBKEY w                                                                         \
@@ -222,7 +222,7 @@ if should_run_test user_bid_bad_entry; then
            account $BID_PUBKEY w                                                                                     \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SYSTEM_PROGRAM_PUBKEY                                                                            \
-           account $SELF_PROGRAM_PUBKEY                                                                              \
+           account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            // Instruction code 11 = Bid //                                                                           \
            u8 11                                                                                                     \
@@ -240,7 +240,7 @@ if should_run_test user_bid_not_complete; then
     # Test with block 10 0
     assert_fail user_bid_not_complete                                                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44d'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 10 0 0 \`lamports_from_sol 0.1\` \`lamports_from_sol 0.1\`                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -253,7 +253,7 @@ if should_run_test user_bid_not_auction; then
     # Test with block 10 1
     assert_fail user_bid_not_auction                                                                                 \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3fd'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 10 1 0 \`lamports_from_sol 0.1\` \`lamports_from_sol 0.1\`                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -266,7 +266,7 @@ if should_run_test user_bid_auction_over; then
     # Test with block 10 3
     assert_fail user_bid_auction_over_not_bidded                                                                     \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3fd'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 10 3 1 \`lamports_from_sol 0.1\` \`lamports_from_sol 0.1\`                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -274,7 +274,7 @@ if should_run_test user_bid_auction_over; then
 
     assert_fail user_bid_auction_over_was_bidded                                                                     \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3fd'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 10 3 0 \`lamports_from_sol 0.1\` \`lamports_from_sol 0.1\`                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -285,14 +285,14 @@ fi
 # Bid from account with not enough lamports
 if should_run_test user_bid_insufficient_funds; then
     # Test with block 10 2
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    BID_MARKER_TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 8 pubkey $MINT_PUBKEY pubkey $POOR_USER_PUBKEY ]`
-    BID_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 6 pubkey $BID_MARKER_TOKEN_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BID_MARKER_TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 8 pubkey $MINT_PUBKEY pubkey $POOR_USER_PUBKEY ]`
+    BID_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 6 pubkey $BID_MARKER_TOKEN_PUBKEY ]`
     assert_fail user_bid_insufficient_funds                                                                          \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x1'                       \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $POOR_USER_PUBKEY 10 2 0 \`lamports_from_sol 10\` \`lamports_from_sol 10\`                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/poor_user.json                                                                        \
@@ -303,24 +303,24 @@ fi
 # Success
 if should_run_test user_bid_success; then
     # Test with block 10 2
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    BID_MARKER_TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 8 pubkey $MINT_PUBKEY pubkey $RICH_USER1_PUBKEY ]`
-    BID_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 6 pubkey $BID_MARKER_TOKEN_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BID_MARKER_TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 8 pubkey $MINT_PUBKEY pubkey $RICH_USER1_PUBKEY ]`
+    BID_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 6 pubkey $BID_MARKER_TOKEN_PUBKEY ]`
     # Pre-create the bid marker token account and bid account, to ensure that these being pre-created doesn't
     # break anything
     transfer $LEDGER/admin.json $BID_MARKER_TOKEN_PUBKEY 1
     transfer $LEDGER/admin.json $BID_PUBKEY 1
     assert user_bid_success                                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 10 2 0 \`lamports_from_sol 10\` \`lamports_from_sol 10\`                                 \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
 
     # Check to make sure that the bid account exists with expected contents
-    BID_ACCOUNT_JSON=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l bid 10 2 0 $RICH_USER1_PUBKEY \
+    BID_ACCOUNT_JSON=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l bid 10 2 0 $RICH_USER1_PUBKEY \
                       | jq .`
     EXPECTED_JSON=`cat <<EOF
 {
@@ -341,14 +341,14 @@ fi
 if should_run_test user_bid_overbid; then
     # Test with block 10 2
     assert user_bid_overbid                                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 10 2 0 \`lamports_from_sol 20\` \`lamports_from_sol 20\`                                 \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
 
     # Check to make sure that the bid account exists with expected contents
-    BID_ACCOUNT_JSON=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l bid 10 2 0 $RICH_USER1_PUBKEY \
+    BID_ACCOUNT_JSON=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l bid 10 2 0 $RICH_USER1_PUBKEY \
                       | jq .`
     EXPECTED_JSON=`cat <<EOF
 {
@@ -370,7 +370,7 @@ if should_run_test user_bid_overbid_too_small; then
     # Test with block 10 2
     assert_fail user_bid_overbid_too_small                                                                           \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3fe'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 10 2 0 \`lamports_from_sol 20.01\` \`lamports_from_sol 20.01\`                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -381,10 +381,10 @@ fi
 # Outbid another bid by the minimum
 if should_run_test user_bid_outbid_minimum; then
     # Test with block 10 2
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     assert user_bid_outbid_minimum                                                                                   \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER2_PUBKEY 10 2 0 \`lamports_from_sol 0\` \`lamports_from_sol 30\`                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -392,7 +392,7 @@ if should_run_test user_bid_outbid_minimum; then
 
     # The bid placed is the minimum allowed: the previous highest bid of 20 SOL plus 5% (MINIMUM_BID_INCREMENT_BPS),
     # which is exactly 21 SOL
-    BID_AMOUNT=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l bid 10 2 0 $RICH_USER2_PUBKEY       \
+    BID_AMOUNT=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l bid 10 2 0 $RICH_USER2_PUBKEY            \
                 | jq .bid_amount`
 
     if [ "$BID_AMOUNT" != "21" ]; then

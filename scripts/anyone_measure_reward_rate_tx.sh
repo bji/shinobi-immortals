@@ -43,8 +43,8 @@ esac
 
 # Compute program and related pubkeys
 
-if [ -z "$SELF_PROGRAM_PUBKEY" ]; then
-        SELF_PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
+if [ -z "$PROGRAM_PUBKEY" ]; then
+        PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
 if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
@@ -54,14 +54,14 @@ fi
 STAKE_HISTORY_SYSVAR_PUBKEY="SysvarStakeHistory1111111111111111111111111"
 EPOCH_REWARDS_SYSVAR_PUBKEY="SysvarEpochRewards1111111111111111111111111"
         STAKE_CONFIG_PUBKEY="StakeConfig11111111111111111111111111111111"
-               STATE_PUBKEY="pda $SELF_PROGRAM_PUBKEY [ u8 1 ]"
-           AUTHORITY_PUBKEY="pda $SELF_PROGRAM_PUBKEY [ u8 2 ]"
-     REFERENCE_STAKE_PUBKEY="pda $SELF_PROGRAM_PUBKEY [ u8 12 ]"
+               STATE_PUBKEY="pda $PROGRAM_PUBKEY [ u8 1 ]"
+           AUTHORITY_PUBKEY="pda $PROGRAM_PUBKEY [ u8 2 ]"
+     REFERENCE_STAKE_PUBKEY="pda $PROGRAM_PUBKEY [ u8 12 ]"
 
 solxact encode                                                                                                        \
         encoding c                                                                                                    \
         fee_payer $FEE_PAYER_PUBKEY                                                                                   \
-        program $SELF_PROGRAM_PUBKEY                                                                                  \
+        program $PROGRAM_PUBKEY                                                                                       \
         account $STATE_PUBKEY w                                                                                       \
         account $REFERENCE_STAKE_PUBKEY w                                                                             \
         account $AUTHORITY_PUBKEY                                                                                     \

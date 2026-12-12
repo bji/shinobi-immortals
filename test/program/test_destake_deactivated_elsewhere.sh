@@ -88,9 +88,9 @@ ENTRY_KI_BASELINE_OFFSET=296
 # Prints the entry account address of entry $1 of block 1 0, the block that these tests use
 function test_entry ()
 {
-    local BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 1 u32 0 ]`
-    local MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 $1 ]`
-    pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]
+    local BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 1 u32 0 ]`
+    local MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 $1 ]`
+    pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]
 }
 
 
@@ -204,7 +204,7 @@ function destake_and_check ()
 
     local BEFORE=`balances_snapshot $STAKE_PUBKEY`
     assert $TEST_NAME                                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_destake_tx.sh                                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_destake_tx.sh                                               \
          $RICH_USER1_PUBKEY 1 0 $ENTRY_INDEX $STAKE_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -246,7 +246,7 @@ SHA2562=`compute_metadata_sha256 $METADATA $SALT2`
 
 # Initialize the program
 assert destake_deactivated_setup_initialize                                                                          \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$SHINOBI_SYSTEMS_VOTE_PUBKEY                   \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$SHINOBI_SYSTEMS_VOTE_PUBKEY                             \
      $SOURCE/scripts/super_initialize_tx.sh $SUPERUSER_PUBKEY $ADMIN_PUBKEY 490                                      \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/super.json                                                                                \
@@ -268,7 +268,7 @@ ELSEWHERE_STAKE_C_PUBKEY=`solxact pubkey $LEDGER/elsewhere_stake_c.json`
 
 # Create block 1 0: complete and revealed, with three entries
 assert destake_deactivated_setup_create_block                                                                        \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                   \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                             \
      $ADMIN_PUBKEY 1 0 3 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                                \
      \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                            \
     | solxact hash l                                                                                                 \
@@ -276,13 +276,13 @@ assert destake_deactivated_setup_create_block                                   
     | solxact submit l 2>&1`
 # Add the entries two then one, since adding three in one transaction exceeds the compute limit
 assert destake_deactivated_setup_add_entries_a                                                                       \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                           \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                     \
      $ADMIN_PUBKEY 1 0 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                                 \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
 assert destake_deactivated_setup_add_entries_b                                                                       \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                           \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                     \
      $ADMIN_PUBKEY 1 0 "http://foo.bar.com" none 2 $SHA2562                                                          \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
@@ -290,7 +290,7 @@ assert destake_deactivated_setup_add_entries_b                                  
 # Set the metadata of each entry
 for i in 0 1 2; do
     assert destake_deactivated_setup_set_metadata_$i                                                                 \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 1 0 $i 0 $METADATA_HEAD                                                                       \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -298,7 +298,7 @@ for i in 0 1 2; do
 done
 # Reveal the entries
 assert destake_deactivated_setup_reveal                                                                              \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                 \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                           \
      $ADMIN_PUBKEY 1 0 0 $SALT0 $SALT1 $SALT2                                                                        \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
@@ -306,7 +306,7 @@ assert destake_deactivated_setup_reveal                                         
 # rich_user1 buys each entry
 for i in 0 1 2; do
     assert destake_deactivated_setup_buy_$i                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 1 0 $i \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -322,7 +322,7 @@ sleep_until_next_epoch
 for i in 0 1; do
     if [ $i = 0 ]; then STAKE_PUBKEY=$ELSEWHERE_STAKE_A_PUBKEY; else STAKE_PUBKEY=$ELSEWHERE_STAKE_B_PUBKEY; fi
     assert destake_deactivated_setup_stake_$i                                                                        \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
          $RICH_USER1_PUBKEY 1 0 $i $STAKE_PUBKEY                                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -339,7 +339,7 @@ done
 # have been paid since staking, so this mostly checks that destaking a deactivating account works at all.
 TEST_NAME=destake_deactivated_same_epoch
 assert ${TEST_NAME}_stake                                                                                            \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                           \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                     \
      $RICH_USER1_PUBKEY 1 0 2 $ELSEWHERE_STAKE_C_PUBKEY                                                              \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/rich_user1.json                                                                           \
@@ -364,7 +364,7 @@ check_rewards_owed $TEST_NAME $ELSEWHERE_STAKE_A_PUBKEY $ENTRY_PUBKEY
 BEFORE=`balances_snapshot $ELSEWHERE_STAKE_A_PUBKEY`
 OWNED_BEFORE=`entry_owned $ENTRY_PUBKEY`
 assert $TEST_NAME                                                                                                    \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                         \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                                   \
      $RICH_USER1_PUBKEY 1 0 0 $ELSEWHERE_STAKE_A_PUBKEY                                                              \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/rich_user1.json                                                                           \
@@ -393,7 +393,7 @@ ENTRY_PUBKEY=`test_entry 1`
 check_rewards_owed $TEST_NAME $ELSEWHERE_STAKE_B_PUBKEY $ENTRY_PUBKEY
 # rich_user2 runs the crank, to show that anyone can
 assert $TEST_NAME                                                                                                    \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/anyone_delegate_tx.sh                                      \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/anyone_delegate_tx.sh                                                \
      $RICH_USER2_PUBKEY 1 0 1 $ELSEWHERE_STAKE_B_PUBKEY                                                              \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/rich_user2.json                                                                           \
@@ -410,7 +410,7 @@ TEST_NAME=harvest_redelegated_activating
 BEFORE=`balances_snapshot $ELSEWHERE_STAKE_B_PUBKEY`
 OWNED_BEFORE=`entry_owned $ENTRY_PUBKEY`
 assert $TEST_NAME                                                                                                    \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                         \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                                   \
      $RICH_USER1_PUBKEY 1 0 1 $ELSEWHERE_STAKE_B_PUBKEY                                                              \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/rich_user1.json                                                                           \

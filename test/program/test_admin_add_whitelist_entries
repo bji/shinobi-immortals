@@ -1,13 +1,13 @@
 
 # Make sure that the admin has signed the tx
 if should_run_test admin_add_whitelist_entries_no_auth; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     assert_fail admin_add_whitelist_entries_no_auth                                                                  \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ec'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $RICH_USER1_PUBKEY s                                                                              \
            account $RICH_USER1_PUBKEY ws                                                                             \
@@ -27,13 +27,13 @@ fi
 
 # Bad block
 if should_run_test admin_add_whitelist_entries_bad_block; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     assert_fail admin_add_whitelist_entries_bad_block                                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x408'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY s                                                                                   \
            account $ADMIN_PUBKEY ws                                                                                  \
@@ -53,14 +53,14 @@ fi
 
 # Bad whitelist
 if should_run_test admin_add_whitelist_entries_bad_whitelist; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
-    NONEXISTENT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 255 ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    NONEXISTENT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 255 ]`
     assert_fail admin_add_whitelist_entries_bad_whitelist                                                            \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x408'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY s                                                                                   \
            account $ADMIN_PUBKEY ws                                                                                  \
@@ -80,13 +80,13 @@ fi
 
 # Count too small
 if should_run_test admin_add_whitelist_entries_count_too_small; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     assert_fail admin_add_whitelist_entries_count_too_small                                                          \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x514'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY s                                                                                   \
            account $ADMIN_PUBKEY ws                                                                                  \
@@ -105,13 +105,13 @@ fi
 
 # Count too large
 if should_run_test admin_add_whitelist_entries_count_too_large; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     assert_fail admin_add_whitelist_entries_count_too_large                                                          \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x514'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY s                                                                                   \
            account $ADMIN_PUBKEY ws                                                                                  \
@@ -130,13 +130,13 @@ fi
 
 # Short data
 if should_run_test admin_add_whitelist_entries_short_data; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     assert_fail admin_add_whitelist_entries_short_data                                                               \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY s                                                                                   \
            account $ADMIN_PUBKEY ws                                                                                  \
@@ -156,13 +156,13 @@ fi
 
 # Long data
 if should_run_test admin_add_whitelist_entries_long_data; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 6 u32 0 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     assert_fail admin_add_whitelist_entries_long_data                                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY s                                                                                   \
            account $ADMIN_PUBKEY ws                                                                                  \
@@ -186,13 +186,13 @@ fi
 if should_run_test admin_add_whitelist_entries_success_1; then
     # Block 6 0
     assert admin_add_whitelist_entries_success_1                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
          $ADMIN_PUBKEY 6 0 $RICH_USER1_PUBKEY                                                                        \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Check that the whitelist is as expected
-    WHITELIST_CONTENTS=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l whitelist 6 0 |             \
+    WHITELIST_CONTENTS=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l whitelist 6 0 |                  \
                         jq .whitelisted_pubkeys | tr -d '[:space:]'`
     EXPECTED_WHITELIST_CONTENTS="[\"$RICH_USER1_PUBKEY\"]"
     if [ "$WHITELIST_CONTENTS" != "$EXPECTED_WHITELIST_CONTENTS" ]; then
@@ -208,7 +208,7 @@ fi
 if should_run_test admin_add_whitelist_entries_success_28; then
     # Block 6 1
     assert admin_add_whitelist_entries_success_28                                                                    \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
          $ADMIN_PUBKEY 6 1 $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY               \
          $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY                                 \
          $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY                                 \
@@ -220,7 +220,7 @@ if should_run_test admin_add_whitelist_entries_success_28; then
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Check that the whitelist is as expected
-    WHITELIST_CONTENTS=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l whitelist 6 1 |             \
+    WHITELIST_CONTENTS=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l whitelist 6 1 |                  \
                         jq .whitelisted_pubkeys | tr -d '[:space:]'`
     EXPECTED_WHITELIST_CONTENTS="[\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\"]"
     if [ "$WHITELIST_CONTENTS" != "$EXPECTED_WHITELIST_CONTENTS" ]; then
@@ -236,13 +236,13 @@ fi
 if should_run_test admin_add_whitelist_entries_success_more; then
     # Block 6 1
     assert admin_add_whitelist_entries_success_more                                                                  \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
          $ADMIN_PUBKEY 6 1 $ADMIN_PUBKEY $SUPERUSER_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Check that the whitelist is as expected
-    WHITELIST_CONTENTS=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l whitelist 6 1 |             \
+    WHITELIST_CONTENTS=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l whitelist 6 1 |                  \
                         jq .whitelisted_pubkeys | tr -d '[:space:]'`
     EXPECTED_WHITELIST_CONTENTS="[\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$RICH_USER1_PUBKEY\",\"$RICH_USER2_PUBKEY\",\"$ADMIN_PUBKEY\",\"$SUPERUSER_PUBKEY\"]"
     if [ "$WHITELIST_CONTENTS" != "$EXPECTED_WHITELIST_CONTENTS" ]; then
@@ -257,8 +257,8 @@ fi
 # Add too many
 if should_run_test admin_add_whitelist_entries_too_many; then
     # There are already 30 entries in the 6 1 block, add 269 more
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 6 u32 1 ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 6 u32 1 ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     PUBKEYS_28="$RICH_USER1_PUBKEY $RICH_USER2_PUBKEY $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY                          \
                 $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY                          \
                 $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY                          \
@@ -268,7 +268,7 @@ if should_run_test admin_add_whitelist_entries_too_many; then
                 $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY"
     for i in `seq 1 9`; do
         assert admin_add_whitelist_entries_setup_too_many                                                            \
-        `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                  \
+        `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                            \
              $ADMIN_PUBKEY 6 1 $PUBKEYS_28                                                                           \
             | solxact hash l                                                                                         \
             | solxact sign $LEDGER/admin.json                                                                        \
@@ -281,7 +281,7 @@ if should_run_test admin_add_whitelist_entries_too_many; then
                 $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY                          \
                 $RICH_USER1_PUBKEY"
     assert admin_add_whitelist_entries_setup_too_many                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
          $ADMIN_PUBKEY 6 1 $PUBKEYS_17                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -289,14 +289,14 @@ if should_run_test admin_add_whitelist_entries_too_many; then
     # Now try to add two more, which is too many
     assert_fail admin_add_whitelist_entries_too_many                                                                 \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x40a'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
          $ADMIN_PUBKEY 6 1 $ADMIN_PUBKEY $SUPERUSER_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # And show that adding just the last one is OK
     assert admin_add_whitelist_entries_exactly_300                                                                   \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
          $ADMIN_PUBKEY 6 1 $ADMIN_PUBKEY                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -307,7 +307,7 @@ fi
 # Block already exists
 if should_run_test admin_add_whitelist_entries_block_exists; then
     assert admin_add_whitelist_block_entries_exists_setup                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 6 0 2 1 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                                \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -315,7 +315,7 @@ if should_run_test admin_add_whitelist_entries_block_exists; then
         | solxact submit l 2>&1`
     assert_fail admin_add_whitelist_entries_block_exists                                                             \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x409'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
          $ADMIN_PUBKEY 6 0 $RICH_USER1_PUBKEY                                                                        \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \

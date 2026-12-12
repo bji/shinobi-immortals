@@ -6,7 +6,7 @@ if should_run_test super_initialize_wrong_super; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44c'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            // Incorrect super user account //                                                                        \
            account $RICH_USER1_PUBKEY s                                                                              \
            account $STATE_PUBKEY w                                                                                  \
@@ -43,7 +43,7 @@ if should_run_test super_initialize_unsigned_super; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b0'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            // Correct super user account but not a signer //                                                         \
            account $SUPERUSER_PUBKEY                                                                                 \
            account $STATE_PUBKEY w                                                                                  \
@@ -80,7 +80,7 @@ if should_run_test super_initialize_wrong_state; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44d'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            // Incorrect state account //                                                                             \
            account $RICH_USER2_PUBKEY w                                                                              \
@@ -117,7 +117,7 @@ if should_run_test super_initialize_wrong_state_permissions; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b1'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            // Correct state account, wrong permissions (should be w) //                                              \
            account $STATE_PUBKEY                                                                                     \
@@ -154,7 +154,7 @@ if should_run_test super_initialize_wrong_authority; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            // Incorrect authority account //                                                                         \
@@ -191,7 +191,7 @@ if should_run_test super_initialize_wrong_authority_permissions; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b2'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            // Correct authority account, wrong permissions (should be w) //                                          \
@@ -231,7 +231,7 @@ if should_run_test super_initialize_wrong_ki_mint; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44f'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -268,7 +268,7 @@ if should_run_test super_initialize_wrong_ki_mint_permissions; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b3'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -305,7 +305,7 @@ if should_run_test super_initialize_wrong_ki_metadata; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x450'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -342,7 +342,7 @@ if should_run_test super_initialize_wrong_ki_metadata_permissions; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b4'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -379,7 +379,7 @@ if should_run_test super_initialize_wrong_bid_marker_mint; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x451'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -416,7 +416,7 @@ if should_run_test super_initialize_wrong_bid_marker_mint_permissions; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b5'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -453,7 +453,7 @@ if should_run_test super_initialize_wrong_bid_marker_metadata; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x452'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -490,7 +490,7 @@ if should_run_test super_initialize_wrong_bid_marker_metadata_permissions; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b6'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -528,7 +528,7 @@ if should_run_test super_initialize_wrong_rent_sysvar; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x453'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -567,7 +567,7 @@ if should_run_test super_initialize_wrong_system_program; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x454'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -605,7 +605,7 @@ if should_run_test super_initialize_wrong_spl_token_program; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x455'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -642,7 +642,7 @@ if should_run_test super_initialize_wrong_metaplex_program; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x456'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -679,7 +679,7 @@ if should_run_test super_initialize_wrong_reference_stake; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x457'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -716,7 +716,7 @@ if should_run_test super_initialize_wrong_reference_stake_permissions; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4bb'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -753,7 +753,7 @@ if should_run_test super_initialize_wrong_vote_account; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x458'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -790,7 +790,7 @@ if should_run_test super_initialize_wrong_clock_sysvar; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x459'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -827,7 +827,7 @@ if should_run_test super_initialize_wrong_stake_history_sysvar; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x45a'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -864,7 +864,7 @@ if should_run_test super_initialize_wrong_stake_config; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x45b'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -901,7 +901,7 @@ if should_run_test super_initialize_wrong_stake_program; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x45c'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -938,7 +938,7 @@ for BPS in 99 2001; do
     if should_run_test super_initialize_bad_reward_rate_$BPS; then
         assert_fail super_initialize_bad_reward_rate_$BPS                                                            \
         'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x516'                 \
-        `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY                           \
+        `PROGRAM_PUBKEY=$PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY                                     \
              $SOURCE/scripts/super_initialize_tx.sh $SUPERUSER_PUBKEY $ADMIN_PUBKEY $BPS                             \
             | solxact hash l                                                                                         \
             | solxact sign $LEDGER/super.json                                                                        \
@@ -952,7 +952,7 @@ if should_run_test super_initialize_missing_account; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ea'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -988,7 +988,7 @@ if should_run_test super_initialize_short_data; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -1020,7 +1020,7 @@ if should_run_test super_initialize_long_data; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -1060,7 +1060,7 @@ if should_run_test super_initialize_insufficent_lamports; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x1'                       \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -1099,7 +1099,7 @@ fi
 transfer $LEDGER/admin.json $STATE_PUBKEY 0.1
 INITIALIZE_WINDOW_BEFORE=$((`clock_unix_timestamp` / LEVEL_CREDIT_WINDOW_SECONDS))
 assert super_initialize_success                                                                                      \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY                                   \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY                                             \
      $SOURCE/scripts/super_initialize_tx.sh $SUPERUSER_PUBKEY $ADMIN_PUBKEY 490                                      \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/super.json                                                                                \
@@ -1161,7 +1161,7 @@ if should_run_test super_initialize_again; then
     STATE_ACCOUNT_BEFORE=$(get_account_data $STATE_PUBKEY)
     assert_fail super_initialize_again                                                                               \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44d'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY                                         \
          $SOURCE/scripts/super_initialize_tx.sh $SUPERUSER_PUBKEY $RICH_USER1_PUBKEY 490                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/super.json                                                                            \

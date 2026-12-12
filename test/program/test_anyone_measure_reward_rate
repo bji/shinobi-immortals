@@ -37,7 +37,7 @@ function reference_delegated_stake ()
 # "require_measured".
 function measure_reward_rate ()
 {
-    SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/anyone_measure_reward_rate_tx.sh $RICH_USER1_PUBKEY $1  \
+    PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/anyone_measure_reward_rate_tx.sh $RICH_USER1_PUBKEY $1            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1
@@ -74,7 +74,7 @@ if should_run_test measure_reward_rate_wrong_state; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44c'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            // Incorrect program state account //                                                                     \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $REFERENCE_STAKE_PUBKEY w                                                                         \
@@ -98,7 +98,7 @@ if should_run_test measure_reward_rate_readonly_state; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b0'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            // Correct program state account, wrong permissions (should be w) //                                      \
            account $STATE_PUBKEY                                                                                     \
            account $REFERENCE_STAKE_PUBKEY w                                                                         \
@@ -123,7 +123,7 @@ if should_run_test measure_reward_rate_wrong_reference_stake; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44d'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY w                                                                                   \
            // Incorrect reference stake account //                                                                   \
            account $RICH_USER2_PUBKEY w                                                                              \
@@ -147,7 +147,7 @@ if should_run_test measure_reward_rate_wrong_epoch_rewards; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x451'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY w                                                                                   \
            account $REFERENCE_STAKE_PUBKEY w                                                                         \
            account $AUTHORITY_PUBKEY                                                                                 \
@@ -171,7 +171,7 @@ if should_run_test measure_reward_rate_wrong_vote_account; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x452'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY w                                                                                   \
            account $REFERENCE_STAKE_PUBKEY w                                                                         \
            account $AUTHORITY_PUBKEY                                                                                 \
@@ -195,7 +195,7 @@ if should_run_test measure_reward_rate_missing_account; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ea'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY w                                                                                   \
            account $REFERENCE_STAKE_PUBKEY w                                                                         \
            account $AUTHORITY_PUBKEY                                                                                 \
@@ -218,7 +218,7 @@ if should_run_test measure_reward_rate_short_data; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY w                                                                                   \
            account $REFERENCE_STAKE_PUBKEY w                                                                         \
            account $AUTHORITY_PUBKEY                                                                                 \
@@ -241,7 +241,7 @@ if should_run_test measure_reward_rate_bad_flag; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x514'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY w                                                                                   \
            account $REFERENCE_STAKE_PUBKEY w                                                                         \
            account $AUTHORITY_PUBKEY                                                                                 \
@@ -359,7 +359,7 @@ if [ "$RATE_WINDOW" != "$((`clock_unix_timestamp` / LEVEL_CREDIT_WINDOW_SECONDS)
     echo "FAIL: measure_reward_rate_measures: recorded window $RATE_WINDOW is not the current window"
     exit 1
 fi
-echo "+ measure_reward_rate_measures (rate $RATE, `PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l   \
+echo "+ measure_reward_rate_measures (rate $RATE, `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l        \
                                                         state | jq -r .reward_rate_bps` basis points)"
 
 

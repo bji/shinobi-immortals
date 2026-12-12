@@ -61,7 +61,7 @@ function snapshot_stake ()
 # "require_measured".
 function measure_reward_rate ()
 {
-    SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/anyone_measure_reward_rate_tx.sh $RICH_USER1_PUBKEY $1  \
+    PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/anyone_measure_reward_rate_tx.sh $RICH_USER1_PUBKEY $1            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1
@@ -88,7 +88,7 @@ function wait_for_epoch ()
 
 # Initialize the program, which delegates the reference stake account to the (non-voting) Shinobi Systems vote account
 assert reference_stake_setup_initialize                                                                              \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$SHINOBI_SYSTEMS_VOTE_PUBKEY                   \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$SHINOBI_SYSTEMS_VOTE_PUBKEY                             \
      $SOURCE/scripts/super_initialize_tx.sh $SUPERUSER_PUBKEY $ADMIN_PUBKEY 490                                      \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/super.json                                                                                \

@@ -20,7 +20,7 @@ SHA2563=`compute_metadata_sha256 $METADATA3 $SALT3`
 if [ -z "$TESTS" ]; then
     # 12 0 -- no auction
     assert user_bid_setup_12_0_a                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 12 0 2 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -28,34 +28,34 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_bid_setup_12_0_b                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 12 0 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata of entries
     assert user_bid_setup_12_0_c                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 0 0 0 $BYTE_0                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_0_d                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 0 1 0 $BYTE_1                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal entries
     assert user_bid_setup_12_0_e                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 12 0 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # buy entry 0
     assert user_bid_setup_12_0_f                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 12 0 0 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -63,7 +63,7 @@ if [ -z "$TESTS" ]; then
     
     # 12 1 -- long auction
     assert user_bid_setup_12_1_a                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 12 1 4 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` $((24*60*60)) 0 \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -71,79 +71,79 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_bid_setup_12_1_b                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 12 1 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_1_c                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 12 1 "http://foo.bar.com" none 2 $SHA2562 $SHA2563                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata of entries
     assert user_bid_setup_12_1_d                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 1 0 0 $BYTE_0                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_1_e                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 1 1 0 $BYTE_1                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_1_f                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 1 2 0 $BYTE_2                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_1_g                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 1 3 0 $BYTE_3                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal entries
     assert user_bid_setup_12_1_h                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 12 1 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_1_i                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 12 1 2 $SALT2 $SALT3                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Bid on entry 0 by rich_user1
     assert user_bid_setup_12_1_j                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 12 1 0 \`lamports_from_sol 1000\` \`lamports_from_sol 1000\`                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     # Bid on entry 1 by rich_user2
     assert user_bid_setup_12_1_k                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER2_PUBKEY 12 1 1 \`lamports_from_sol 1000\` \`lamports_from_sol 1000\`                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
     # Bid on entry 2 by rich_user1
     assert user_bid_setup_12_1_l                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 12 1 2 \`lamports_from_sol 1000\` \`lamports_from_sol 1000\`                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     # Bid on entry 2 by rich_user2 (outbidding rich_user1)
     assert user_bid_setup_12_1_m                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER2_PUBKEY 12 1 2 \`lamports_from_sol 2000\` \`lamports_from_sol 2000\`                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -151,7 +151,7 @@ if [ -z "$TESTS" ]; then
 
     # 12 2 -- short auction
     assert user_bid_setup_12_2_a                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 12 2 4 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` 20 0 \`lamports_from_sol 1000\` 0                                                   \
         | solxact hash l                                                                                             \
@@ -159,79 +159,79 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_bid_setup_12_2_b                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 12 2 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_2_c                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 12 2 "http://foo.bar.com" none 2 $SHA2562 $SHA2563                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata of entries
     assert user_bid_setup_12_2_d                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 2 0 0 $BYTE_0                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_2_e                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 2 1 0 $BYTE_1                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_2_f                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 2 2 0 $BYTE_2                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_2_g                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 2 3 0 $BYTE_3                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal entries
     assert user_bid_setup_12_2_h                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 12 2 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_12_2_i                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 12 2 2 $SALT2 $SALT3                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Bid on entry 0 by rich_user1
     assert user_bid_setup_12_2_j                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 12 2 0 \`lamports_from_sol 1000\` \`lamports_from_sol 1000\`                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     # Bid on entry 1 by rich_user2
     assert user_bid_setup_12_2_k                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER2_PUBKEY 12 2 1 \`lamports_from_sol 1000\` \`lamports_from_sol 1000\`                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
     # Bid on entry 2 by rich_user1
     assert user_bid_setup_12_2_l                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 12 2 2 \`lamports_from_sol 1000\` \`lamports_from_sol 1000\`                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     # Bid on entry 2 by rich_user2 (outbidding rich_user1)
     assert user_bid_setup_12_2_m                                                                                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER2_PUBKEY 12 2 2 \`lamports_from_sol 2000\` \`lamports_from_sol 2000\`                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -264,16 +264,16 @@ fi
 # wrong before calling settle_submit.
 function settle_accounts ()
 {
-    local BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 12 u32 $1 ]`
+    local BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 12 u32 $1 ]`
 
-    S_MINT=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 $2 ]`
-    S_ENTRY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $S_MINT ]`
-    S_ENTRY_TOKEN=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $S_MINT ]`
+    S_MINT=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 $2 ]`
+    S_ENTRY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $S_MINT ]`
+    S_ENTRY_TOKEN=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $S_MINT ]`
     # The entry's Metaplex metadata account; not an account of SettleWinningBid, but used to check that settling does
     # not change it
     S_METADATA=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata pubkey $METAPLEX_PROGRAM_PUBKEY pubkey $S_MINT ]`
-    S_BID_MARKER_TOKEN=`pda $SELF_PROGRAM_PUBKEY [ u8 8 pubkey $S_MINT pubkey $3 ]`
-    S_BID=`pda $SELF_PROGRAM_PUBKEY [ u8 6 pubkey $S_BID_MARKER_TOKEN ]`
+    S_BID_MARKER_TOKEN=`pda $PROGRAM_PUBKEY [ u8 8 pubkey $S_MINT pubkey $3 ]`
+    S_BID=`pda $PROGRAM_PUBKEY [ u8 6 pubkey $S_BID_MARKER_TOKEN ]`
     S_DESTINATION=`get_splata_account $S_MINT $3`
     # The bidder account, with the permissions that it has in the transaction
     S_BIDDER="$3 w"
@@ -292,7 +292,7 @@ function settle_submit ()
 {
     echo "encoding c                                                                                                 \
           fee_payer $S_FUNDING                                                                                       \
-          program $SELF_PROGRAM_PUBKEY                                                                               \
+          program $PROGRAM_PUBKEY                                                                                    \
           account $S_FUNDING ws                                                                                      \
           account $S_ENTRY w                                                                                         \
           account $S_BID w                                                                                           \
@@ -321,7 +321,7 @@ function settle_submit ()
 # submission.
 function settle_script ()
 {
-    SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/anyone_settle_winning_bid_tx.sh                         \
+    PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/anyone_settle_winning_bid_tx.sh                                   \
         `solxact pubkey $1` $ADMIN_PUBKEY $2 $3 $4 $5 $6                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $1                                                                                            \
@@ -750,33 +750,33 @@ if should_run_test anyone_settle_winning_bid_emptied_bidder; then
     EMPTIED_BIDDER_PUBKEY=`solxact pubkey $LEDGER/emptied_bidder.json`
     # Create the block, add its entry, set the entry's metadata, and reveal it, which starts its auction
     assert ${TEST_NAME}_setup_a                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 12 3 1 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` 20 0 \`lamports_from_sol 1000\` 0                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert ${TEST_NAME}_setup_b                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 12 3 "http://foo.bar.com" none 0 $SHA2560                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert ${TEST_NAME}_setup_c                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 12 3 0 0 $BYTE_0                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert ${TEST_NAME}_setup_d                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 12 3 0 $SALT0                                                                                 \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # The new bidder bids, and is the only bidder
     assert ${TEST_NAME}_setup_e                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $EMPTIED_BIDDER_PUBKEY 12 3 0 \`lamports_from_sol 1\` \`lamports_from_sol 10\`                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/emptied_bidder.json                                                                   \

@@ -23,7 +23,7 @@ function update_epochs_staked_entry_field ()
     local ENTRY_INDEX=$1
     local FIELD=$2
 
-    PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 20 0 $ENTRY_INDEX | jq -r ".$FIELD"
+    PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 20 0 $ENTRY_INDEX | jq -r ".$FIELD"
 }
 
 
@@ -38,34 +38,34 @@ if [ -z "$TESTS" ]; then
 
     # 20 0: two entries, no mysteries, so it is revealable as soon as it is complete
     assert anyone_update_epochs_staked_setup_a                                                                       \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 20 0 2 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                            \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert anyone_update_epochs_staked_setup_b                                                                       \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 20 0 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Set the metadata of each entry: only the first byte is non-zero
     assert anyone_update_epochs_staked_setup_c                                                                       \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 20 0 0 0 $BYTE_0                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert anyone_update_epochs_staked_setup_d                                                                       \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 20 0 1 0 $BYTE_1                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Reveal the entries
     assert anyone_update_epochs_staked_setup_e                                                                       \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 20 0 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -73,7 +73,7 @@ if [ -z "$TESTS" ]; then
     # rich_user1 buys both entries
     for i in 0 1; do
         assert anyone_update_epochs_staked_setup_f_$i                                                                \
-        `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                     \
+        `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                               \
              $ADMIN_PUBKEY $RICH_USER1_PUBKEY 20 0 $i \`lamports_from_sol 1001\`                                     \
             | solxact hash l                                                                                         \
             | solxact sign $LEDGER/rich_user1.json                                                                   \
@@ -85,7 +85,7 @@ if [ -z "$TESTS" ]; then
 
     # rich_user1 stakes entry 0
     assert anyone_update_epochs_staked_setup_g                                                                       \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
          $RICH_USER1_PUBKEY 20 0 0 $LEDGER/update_epochs_staked_stake.json                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -101,12 +101,12 @@ export UPDATE_EPOCHS_STAKED_STAKE_PUBKEY=`solxact pubkey $LEDGER/update_epochs_s
 
 # The entry account is not an entry
 if should_run_test anyone_update_epochs_staked_bad_entry; then
-    STATE_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 1 ]`
+    STATE_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 1 ]`
     assert_fail anyone_update_epochs_staked_bad_entry                                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44c'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER2_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $STATE_PUBKEY w                                                                                   \
            account $UPDATE_EPOCHS_STAKED_STAKE_PUBKEY                                                                \
            // Instruction code 20 = UpdateEpochsStaked //                                                            \
@@ -122,7 +122,7 @@ fi
 if should_run_test anyone_update_epochs_staked_wrong_stake; then
     assert_fail anyone_update_epochs_staked_wrong_stake                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44d'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/anyone_update_epochs_staked_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/anyone_update_epochs_staked_tx.sh                                \
          $RICH_USER2_PUBKEY 20 0 0 none                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -133,7 +133,7 @@ fi
 # The entry is not staked: nothing to do, and the stake account is not used
 if should_run_test anyone_update_epochs_staked_not_staked; then
     assert anyone_update_epochs_staked_not_staked                                                                    \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/anyone_update_epochs_staked_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/anyone_update_epochs_staked_tx.sh                                \
          $RICH_USER2_PUBKEY 20 0 1 none                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -160,7 +160,7 @@ if should_run_test anyone_update_epochs_staked_success; then
     # The epoch before and after the transaction; the transaction executes in one of them (normally the same one)
     EPOCH_BEFORE=`current_epoch`
     assert anyone_update_epochs_staked_success                                                                       \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/anyone_update_epochs_staked_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/anyone_update_epochs_staked_tx.sh                                \
          $RICH_USER2_PUBKEY 20 0 0 $UPDATE_EPOCHS_STAKED_STAKE_PUBKEY                                                \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -187,7 +187,7 @@ if should_run_test anyone_update_epochs_staked_success; then
     # Doing it again in the same epoch counts nothing more.  If the epoch has changed in between, then exactly the
     # epochs since are counted.
     assert anyone_update_epochs_staked_again                                                                         \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/anyone_update_epochs_staked_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/anyone_update_epochs_staked_tx.sh                                \
          $RICH_USER2_PUBKEY 20 0 0 $UPDATE_EPOCHS_STAKED_STAKE_PUBKEY                                                \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \

@@ -35,19 +35,19 @@ require $ENTRY_INDEX
 
 # Compute program, block, and entry pubkeys
 
-if [ -z "$SELF_PROGRAM_PUBKEY" ]; then
-        SELF_PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
+if [ -z "$PROGRAM_PUBKEY" ]; then
+        PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
       SYSTEM_PROGRAM_PUBKEY="11111111111111111111111111111111"
-               BLOCK_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+               BLOCK_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 10                                                                              \
                                    u32 $GROUP_NUMBER                                                                  \
                                    u32 $BLOCK_NUMBER ]"
-          ENTRY_MINT_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+          ENTRY_MINT_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 4                                                                               \
                                    $BLOCK_PUBKEY                                                                      \
                                    u16 $ENTRY_INDEX ]"
-               ENTRY_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+               ENTRY_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 11                                                                              \
                                    $ENTRY_MINT_PUBKEY ]"
 
@@ -59,7 +59,7 @@ fi
 solxact encode                                                                                                        \
         encoding c                                                                                                    \
         fee_payer $FEE_PAYER_PUBKEY                                                                                   \
-        program $SELF_PROGRAM_PUBKEY                                                                                  \
+        program $PROGRAM_PUBKEY                                                                                       \
         account $ENTRY_PUBKEY w                                                                                       \
         account $ENTRY_STAKE_ACCOUNT_PUBKEY                                                                           \
         // Instruction code 20 = UpdateEpochsStaked //                                                                \

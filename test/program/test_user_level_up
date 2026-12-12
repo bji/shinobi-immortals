@@ -83,153 +83,153 @@ if [ -z "$TESTS" ]; then
 
     # 16 0
     assert user_level_up_setup_16_0_a                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 16 0 4 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                            \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_b                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 16 0 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_c                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 16 0 "http://foo.bar.com" none 2 $SHA2562 $SHA2563                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata
     assert user_level_up_setup_16_0_d                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 0 0 $METADATA_PIECE1                                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_e                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 0 900 $METADATA_PIECE2                                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_f                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 0 1800 $METADATA_PIECE3                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_f2                                                                               \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 0 2700 $METADATA_PIECE4                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_g                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 1 0 $METADATA_PIECE1                                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_h                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 1 900 $METADATA_PIECE2                                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_i                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 1 1800 $METADATA_PIECE3                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_i2                                                                               \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 1 2700 $METADATA_PIECE4                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_j                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 2 0 $METADATA_NO_CREDITS_PIECE1                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_k                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 2 900 $METADATA_PIECE2                                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_l                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 2 1800 $METADATA_PIECE3                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_l2                                                                               \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 2 2700 $METADATA_PIECE4                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Entry 3 gets the flat curve metadata (see METADATA_FLAT above)
     assert user_level_up_setup_16_0_m                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 3 0 $METADATA_FLAT_PIECE1                                                                \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_n                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 3 900 $METADATA_FLAT_PIECE2                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_o                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 3 1800 $METADATA_FLAT_PIECE3                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_level_up_setup_16_0_o2                                                                               \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 16 0 3 2700 $METADATA_FLAT_PIECE4                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal entries
     assert user_level_up_setup_16_0_p                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 16 0 0 $SALT0 $SALT1 $SALT2 $SALT3                                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # rich_user1 buy entry 0
     assert user_level_up_setup_16_0_q                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 16 0 0 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     # rich_user1 stake entry 0
     assert user_level_up_setup_16_0_r                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
          $RICH_USER1_PUBKEY 16 0 0 $LEDGER/delegated4_stake.json                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     # rich_user2 buy entry 1
     assert user_level_up_setup_16_0_s                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER2_PUBKEY 16 0 1 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
     # rich_user1 buy entry 3 (not staked)
     assert user_level_up_setup_16_0_t                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 16 0 3 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -246,9 +246,9 @@ export      DELEGATED_STAKE_PUBKEY=`solxact pubkey $LEDGER/delegated4_stake.json
 
 # Invalid entry
 if should_run_test user_level_up_bad_entry; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     ENTRY_METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                            \
                                                           pubkey $METAPLEX_PROGRAM_PUBKEY                            \
                                                           pubkey $MINT_PUBKEY ]`
@@ -258,7 +258,7 @@ if should_run_test user_level_up_bad_entry; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44d'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $STATE_PUBKEY w                                                                                  \
            account $RICH_USER1_PUBKEY s                                                                              \
@@ -285,9 +285,9 @@ fi
 
 # Entry not owned
 if should_run_test user_level_up_unowned_entry; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 2 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 2 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     ENTRY_METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                            \
                                                           pubkey $METAPLEX_PROGRAM_PUBKEY                            \
                                                           pubkey $MINT_PUBKEY ]`
@@ -297,7 +297,7 @@ if should_run_test user_level_up_unowned_entry; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x404'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $RICH_USER1_PUBKEY s                                                                              \
@@ -324,9 +324,9 @@ fi
 
 # Token not owned by token_owner_account
 if should_run_test user_level_up_unowned_token; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     ENTRY_METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                            \
                                                           pubkey $METAPLEX_PROGRAM_PUBKEY                            \
                                                           pubkey $MINT_PUBKEY ]`
@@ -336,7 +336,7 @@ if should_run_test user_level_up_unowned_token; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44f'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $RICH_USER1_PUBKEY s                                                                              \
@@ -363,16 +363,16 @@ fi
 
 # Incorrect entry metadata account
 if should_run_test user_level_up_incorrect_metadata; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     ENTRY_METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                            \
                                                           pubkey $METAPLEX_PROGRAM_PUBKEY                            \
                                                           pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     KI_SOURCE_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
-    BAD_MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
-    BAD_ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $BAD_MINT_PUBKEY ]`
+    BAD_MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
+    BAD_ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $BAD_MINT_PUBKEY ]`
     BAD_ENTRY_METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                        \
                                                               pubkey $METAPLEX_PROGRAM_PUBKEY                        \
                                                               pubkey $BAD_MINT_PUBKEY ]`
@@ -380,7 +380,7 @@ if should_run_test user_level_up_incorrect_metadata; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x450'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $RICH_USER1_PUBKEY s                                                                              \
@@ -408,9 +408,9 @@ fi
 # Invalid Ki account: neither a Ki token account of the Ki source owner, nor the Ki source owner's associated Ki
 # token account (which LevelUp would create).  0x451 = 1105 = Error_InvalidAccount_First + 5
 if should_run_test user_level_up_incorrect_ki; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     ENTRY_METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                            \
                                                           pubkey $METAPLEX_PROGRAM_PUBKEY                            \
                                                           pubkey $MINT_PUBKEY ]`
@@ -420,7 +420,7 @@ if should_run_test user_level_up_incorrect_ki; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x451'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $RICH_USER1_PUBKEY s                                                                              \
@@ -448,7 +448,7 @@ if should_run_test user_level_up_incorrect_ki; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x451'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $RICH_USER1_PUBKEY s                                                                              \
@@ -476,9 +476,9 @@ fi
 # Wrong program state account, which LevelUp reads the measured reward rate from.  0x45a = 1114 =
 # Error_InvalidAccount_First + 14
 if should_run_test user_level_up_wrong_state; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     ENTRY_METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                            \
                                                           pubkey $METAPLEX_PROGRAM_PUBKEY                            \
                                                           pubkey $MINT_PUBKEY ]`
@@ -488,7 +488,7 @@ if should_run_test user_level_up_wrong_state; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x45a'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $RICH_USER1_PUBKEY s                                                                              \
@@ -516,8 +516,8 @@ fi
 
 # Ki account doesn't have required amount of Ki.  0x3fb = 1019 = Error_InsufficientFunds
 if should_run_test user_level_up_insufficient_ki; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
     KI_SOURCE_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER2_PUBKEY`
     # Set up insufficient Ki account
     assert user_level_up_insufficient_ki_setup                                                                       \
@@ -538,7 +538,7 @@ if should_run_test user_level_up_insufficient_ki; then
         | solxact submit l 2>&1`
     assert_fail user_level_up_insufficient_ki                                                                        \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3fb'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                    \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                              \
          $RICH_USER2_PUBKEY 16 0 1 1000                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -599,9 +599,9 @@ function level_credit_least_ki_reference ()
 # harvested, which is at byte offset 296 of the Entry
 function entry_ki_baseline ()
 {
-    local block=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
-    local mint=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $block u16 0 ]`
-    local entry=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $mint ]`
+    local block=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
+    local mint=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $block u16 0 ]`
+    local entry=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $mint ]`
     get_account_data $entry 296 8 | base64 -d | od -An -tu8 -v | tr -d '[:space:]'
 }
 
@@ -616,16 +616,16 @@ function apply_level_ki_and_check ()
     local test_name=$1 amount=$2 before after balance new_balance first factor bps old_window new_window old_ki
     local old_credits expected added previous_total next_total expected_level=0 cost threshold=0 deciki_amount
     local ki_baseline_before ki_baseline_after harvest_factor harvested=0 requested_total least burned
-    before=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
+    before=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
     balance=$(get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY)
     ki_baseline_before=`entry_ki_baseline`
     assert "$test_name"                                                                                              \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                    \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                              \
          $RICH_USER1_PUBKEY 16 0 0 $amount $DELEGATED_STAKE_PUBKEY                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    after=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
+    after=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
     first=$LEVEL_1_CREDITS
     factor=$(echo "$before" | jq -r '.metadata.level_metadata[0].ki_factor')
     bps=`level_up_bps_reference`
@@ -723,7 +723,7 @@ if should_run_test user_level_up_success; then
     # Harvesting requires stake rewards, which are only paid at epoch boundaries
     sleep_until_next_epoch
     assert user_level_up_success_setup                                                                               \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                               \
          $RICH_USER1_PUBKEY 16 0 0 $DELEGATED_STAKE_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -760,16 +760,16 @@ for invalid_case in zero overflow; do
         if [ "$invalid_case" = overflow ]; then
             AMOUNT=18446744073709551615
         fi
-        BEFORE=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
+        BEFORE=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
         BALANCE=$(get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY)
         assert_fail "$TEST_NAME"                                                                                     \
         'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x514'                 \
-        `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                \
+        `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                          \
              $RICH_USER1_PUBKEY 16 0 0 $AMOUNT $DELEGATED_STAKE_PUBKEY                                               \
             | solxact hash l                                                                                         \
             | solxact sign $LEDGER/rich_user1.json                                                                   \
             | solxact submit l 2>&1`
-        AFTER=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
+        AFTER=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
         PROGRESSION_FIELDS='[.level,.most_recent_ki_applied_window,.ki_applied_this_window,.total_level_credits]'
         BEFORE_PROGRESSION=$(echo "$BEFORE" | jq -c "$PROGRESSION_FIELDS")
         AFTER_PROGRESSION=$(echo "$AFTER" | jq -c "$PROGRESSION_FIELDS")
@@ -788,12 +788,12 @@ done
 if should_run_test user_level_up_no_credits; then
     # rich_user2 buys entry 2, which until now was left unowned for user_level_up_unowned_entry
     assert user_level_up_no_credits_setup                                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER2_PUBKEY 16 0 2 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
-    BEFORE=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 2)
+    BEFORE=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 2)
     # The least Ki that earns a tenth of a credit; one less is the largest amount that earns nothing
     NO_CREDITS_FACTOR=$(echo "$BEFORE" | jq -r '.metadata.level_metadata[0].ki_factor')
     LEAST=$(level_credit_least_ki_reference $LEVEL_1_CREDITS $NO_CREDITS_FACTOR `level_up_bps_reference` 1)
@@ -805,13 +805,13 @@ if should_run_test user_level_up_no_credits; then
         # 0x411 = 1041 = Error_NoLevelCreditsEarned
         assert_fail user_level_up_no_credits_$no_credits_amount                                                      \
         'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x40f'                 \
-        `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                \
+        `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                          \
              $RICH_USER2_PUBKEY 16 0 2 $no_credits_amount                                                            \
             | solxact hash l                                                                                         \
             | solxact sign $LEDGER/rich_user2.json                                                                   \
             | solxact submit l 2>&1`
     done
-    AFTER=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 2)
+    AFTER=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 2)
     # The level, window and credit fields of the entry must be exactly as they were
     PROGRESSION_FIELDS='[.level,.most_recent_ki_applied_window,.ki_applied_this_window,.total_level_credits]'
     BEFORE_PROGRESSION=$(echo "$BEFORE" | jq -c "$PROGRESSION_FIELDS")
@@ -827,7 +827,7 @@ if should_run_test user_level_up_next_window; then
     # Harvesting requires stake rewards, which are only paid at epoch boundaries
     sleep_until_next_epoch
     assert user_level_up_next_window_setup                                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                               \
          $RICH_USER1_PUBKEY 16 0 0 $DELEGATED_STAKE_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -853,7 +853,7 @@ fi
 if should_run_test user_level_up_later_window; then
     sleep_until_next_epoch
     assert user_level_up_later_window_harvest                                                                       \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                               \
          $RICH_USER1_PUBKEY 16 0 0 $DELEGATED_STAKE_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -872,7 +872,7 @@ fi
 if should_run_test user_level_up_wrong_stake_account; then
     assert_fail user_level_up_wrong_stake_account                                                                    \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x457'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                    \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                              \
          $RICH_USER1_PUBKEY 16 0 0 1 none                                                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -904,7 +904,7 @@ if should_run_test user_level_up_harvests_first; then
     done
     # The pending rewards must be worth at least one whole Ki, or no harvest would happen and the test would prove
     # nothing.  All of this entry's levels have the same ki_factor, so level 0's is used.
-    FACTOR=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0 |                          \
+    FACTOR=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0 |                               \
             jq -r '.metadata.level_metadata[0].ki_factor'`
     PENDING=`expected_ki_mint $((DELEGATED - BASELINE)) $DELEGATED $FACTOR`
     if [ "$PENDING" -le 0 ]; then
@@ -955,7 +955,7 @@ if should_run_test user_level_up_creates_ki_account; then
         sleep 1
         WAITED=$((WAITED + 1))
     done
-    BEFORE=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
+    BEFORE=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
     FACTOR=$(echo "$BEFORE" | jq -r '.metadata.level_metadata[.level].ki_factor')
     if [ "`expected_ki_mint $((DELEGATED - BASELINE)) $DELEGATED $FACTOR`" -lt 10 ]; then
         echo "FAIL: $TEST_NAME: precondition: the pending rewards ($((DELEGATED - BASELINE)) lamports) earn no whole Ki"
@@ -964,11 +964,11 @@ if should_run_test user_level_up_creates_ki_account; then
     # Start a new level credit window, so that the 1 Ki applied below earns credits however much was applied
     # earlier in the current window
     sleep_until_next_level_credit_window
-    BEFORE=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
+    BEFORE=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
     RICH_USER1_KI_BEFORE=`get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     ENTRY_METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                            \
                                                           pubkey $METAPLEX_PROGRAM_PUBKEY                            \
                                                           pubkey $MINT_PUBKEY ]`
@@ -976,7 +976,7 @@ if should_run_test user_level_up_creates_ki_account; then
     assert $TEST_NAME                                                                                                \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $RICH_USER1_PUBKEY s                                                                              \
@@ -998,7 +998,7 @@ if should_run_test user_level_up_creates_ki_account; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json $LEDGER/level_up_ki_owner.json                                        \
         | solxact submit l 2>&1`
-    AFTER=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
+    AFTER=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
     # The Ki source account now exists, holding what was harvested (at the baseline move, as apply_level_ki_and_check
     # computes it) less the 1 Ki (10 base units) applied
     BASELINE_AFTER=`entry_ki_baseline`
@@ -1040,7 +1040,7 @@ if should_run_test user_level_up_excess_not_burned; then
     if [ "$WHOLE_KI_BALANCE" -lt 1 ]; then
         sleep_until_next_epoch
         assert ${TEST_NAME}_harvest                                                                                  \
-        `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                 \
+        `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                           \
              $RICH_USER1_PUBKEY 16 0 0 $DELEGATED_STAKE_PUBKEY                                                       \
             | solxact hash l                                                                                         \
             | solxact sign $LEDGER/rich_user1.json                                                                   \
@@ -1052,7 +1052,7 @@ if should_run_test user_level_up_excess_not_burned; then
         fi
     fi
     REQUESTED=$((WHOLE_KI_BALANCE + 1))
-    BEFORE=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 3)
+    BEFORE=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 3)
     FIRST=$LEVEL_1_CREDITS
     FACTOR=$(echo "$BEFORE" | jq -r '.metadata.level_metadata[0].ki_factor')
     BPS=`level_up_bps_reference`
@@ -1072,12 +1072,12 @@ if should_run_test user_level_up_excess_not_burned; then
     fi
     BALANCE=`get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
     assert $TEST_NAME                                                                                                \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                    \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                              \
          $RICH_USER1_PUBKEY 16 0 3 $REQUESTED none                                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    AFTER=$(PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 3)
+    AFTER=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 3)
     # Exactly 1 Ki (10 base units) was burned; entry 16 0 3 is not staked, so nothing was harvested
     if [ "`get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`" != "$((BALANCE - 10))" ]; then
         echo "FAIL: $TEST_NAME: did not burn exactly 1 Ki: balance went from $BALANCE to" \
@@ -1099,8 +1099,8 @@ fi
 # make_max_level_entry_fixture), which is already at level index 8.  The maximum level check happens before the
 # token, metadata, and Ki accounts are examined, so entry 16 0 0's real accounts are supplied for those.
 if should_run_test user_level_up_past_9; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     ENTRY_METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                            \
                                                           pubkey $METAPLEX_PROGRAM_PUBKEY                            \
                                                           pubkey $MINT_PUBKEY ]`
@@ -1114,7 +1114,7 @@ if should_run_test user_level_up_past_9; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x405'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $MAX_LEVEL_ENTRY_PUBKEY w                                                                         \
            account $RICH_USER1_PUBKEY s                                                                              \

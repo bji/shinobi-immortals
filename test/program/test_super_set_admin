@@ -4,7 +4,7 @@ if should_run_test super_set_admin_wrong_super; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44c'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            // Wrong superuser //                                                                                     \
            account $RICH_USER1_PUBKEY s                                                                              \
            account $STATE_PUBKEY w                                                                                  \
@@ -25,7 +25,7 @@ if should_run_test super_set_admin_wrong_state; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44d'                     \
     `echo "encoding c                                                                                                \
            fee_payer $SUPERUSER_PUBKEY                                                                               \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $SUPERUSER_PUBKEY s                                                                               \
            // Wrong state account //                                                                                \
            account $SUPERUSER_PUBKEY w                                                                               \
@@ -43,7 +43,7 @@ fi
 # Make sure that a successful set_admin works
 if should_run_test super_set_admin_success; then
     assert super_set_admin_success_1                                                                                 \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SELF_$SOURCE/scripts/super_set_admin_tx.sh                            \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SELF_$SOURCE/scripts/super_set_admin_tx.sh                                      \
          $SUPERUSER_PUBKEY $RICH_USER1_PUBKEY                                                                        \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/super.json                                                                            \
@@ -58,7 +58,7 @@ if should_run_test super_set_admin_success; then
     fi
     # Now change it back
     assert super_set_admin_success_1                                                                                 \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SELF_$SOURCE/scripts/super_set_admin_tx.sh                            \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SELF_$SOURCE/scripts/super_set_admin_tx.sh                                      \
          $SUPERUSER_PUBKEY $ADMIN_PUBKEY                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/super.json                                                                            \

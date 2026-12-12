@@ -3,17 +3,17 @@
 # Invalid admin account supplied
 if should_run_test user_buy_wrong_admin; then
     # Test with block 8 0
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     assert_fail user_buy_wrong_admin                                                                                 \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $RICH_USER1_PUBKEY ws                                                                             \
            account $STATE_PUBKEY                                                                                    \
            account $RICH_USER1_PUBKEY w                                                                              \
@@ -25,7 +25,7 @@ if should_run_test user_buy_wrong_admin; then
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
            account $RICH_USER1_PUBKEY                                                                                \
-           account $SELF_PROGRAM_PUBKEY                                                                              \
+           account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $SYSTEM_PROGRAM_PUBKEY                                                                            \
@@ -42,17 +42,17 @@ fi
 # Short input data
 if should_run_test user_buy_short_data; then
     # Test with block 8 0
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     assert_fail user_buy_short_data                                                                                  \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $RICH_USER1_PUBKEY ws                                                                             \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY w                                                                                   \
@@ -64,7 +64,7 @@ if should_run_test user_buy_short_data; then
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
            account $RICH_USER1_PUBKEY                                                                                \
-           account $SELF_PROGRAM_PUBKEY                                                                              \
+           account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $SYSTEM_PROGRAM_PUBKEY                                                                            \
@@ -80,17 +80,17 @@ fi
 # Invalid block account
 if should_run_test user_buy_bad_block; then
     # Test with block 8 0
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     assert_fail user_buy_bad_block                                                                                   \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x450'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $RICH_USER1_PUBKEY ws                                                                             \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY w                                                                                   \
@@ -102,7 +102,7 @@ if should_run_test user_buy_bad_block; then
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
            account $RICH_USER1_PUBKEY                                                                                \
-           account $SELF_PROGRAM_PUBKEY                                                                              \
+           account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $SYSTEM_PROGRAM_PUBKEY                                                                            \
@@ -135,7 +135,7 @@ if [ -z "$TESTS" ]; then
    # 8 0 -- Not complete
    # create block
     assert user_buy_setup_8_0                                                                                        \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 0 2 1 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                                \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -145,7 +145,7 @@ if [ -z "$TESTS" ]; then
     # 8 1 -- mystery, still in mystery phase
     # create block
     assert user_buy_setup_8_1_a                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 1 2 1 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                                \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -153,7 +153,7 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_buy_setup_8_1_b                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 8 1 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -162,7 +162,7 @@ if [ -z "$TESTS" ]; then
     # 8 2 -- mystery, past mystery phase, not revealed
     # create block
     assert user_buy_setup_8_2_a                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 2 2 1 1 \`lamports_from_sol 1000\` $((24*60*60))                                            \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -170,7 +170,7 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_buy_setup_8_2_b                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 8 2 "http://foo.bar.com" none 0 \`sha256_of 0\` \`sha256_of 1\`                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -179,7 +179,7 @@ if [ -z "$TESTS" ]; then
     # 8 3 -- mystery, past mystery phase, revealed
     # create block
     assert user_buy_setup_8_3_a                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 3 2 1 1 \`lamports_from_sol 1000\` $((24*60*60))                                            \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -187,7 +187,7 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_buy_setup_8_3_b                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 8 3 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -196,21 +196,21 @@ if [ -z "$TESTS" ]; then
     sleep 2
     # set metadata for entry 0
     assert user_buy_setup_8_3_c                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 3 0 0 $BYTE_0                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 1
     assert user_buy_setup_8_3_d                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 3 1 0 $BYTE_1                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal
     assert user_buy_setup_8_3_e                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 3 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -219,7 +219,7 @@ if [ -z "$TESTS" ]; then
     # 8 4 -- no mystery, in auction
     # create block
     assert user_buy_setup_8_4_a                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 4 2 0 0 \`lamports_from_sol 1000\` $((24*60*60))                                            \
          \`lamports_from_sol 1\` $((24*60*60)) 0 \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
@@ -227,28 +227,28 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_buy_setup_8_4_b                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 8 4 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 0
     assert user_buy_setup_8_4_c                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 4 0 0 $BYTE_0                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 1
     assert user_buy_setup_8_4_d                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 4 1 0 $BYTE_1                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal
     assert user_buy_setup_8_4_e                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 4 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -257,7 +257,7 @@ if [ -z "$TESTS" ]; then
     # 8 5 -- no mystery, past auction
     # create block
     assert user_buy_setup_8_5_a                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 5 2 0 0 \`lamports_from_sol 1000\` $((24*60*60))                                            \
          \`lamports_from_sol 1\` 20 0 \`lamports_from_sol 1000\` 0                                                   \
         | solxact hash l                                                                                             \
@@ -265,35 +265,35 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_buy_setup_8_5_b                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 8 5 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 0
     assert user_buy_setup_8_5_c                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 5 0 0 $BYTE_0                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 1
     assert user_buy_setup_8_5_d                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 5 1 0 $BYTE_1                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal
     assert user_buy_setup_8_5_e                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 5 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # Auction begins immediately, lasts for 20 seconds.  Put a bid on entry 1.
     assert user_buy_setup_8_5_f                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
          $RICH_USER1_PUBKEY 8 5 1 \`lamports_from_sol 10\` \`lamports_from_sol 10\`                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -301,7 +301,7 @@ if [ -z "$TESTS" ]; then
     
     # 8 6 -- no mystery, no auction, not revealed
     assert user_buy_setup_8_6_a                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 6 2 0 0 \`lamports_from_sol 1000\` $((24*60*60))                                            \
          \`lamports_from_sol 1\` 0 0 \`lamports_from_sol 1000\` 0                                                    \
         | solxact hash l                                                                                             \
@@ -309,21 +309,21 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_buy_setup_8_6_b                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 8 6 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 0
     assert user_buy_setup_8_6_c                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 6 0 0 $BYTE_0                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 1
     assert user_buy_setup_8_6_d                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 6 1 0 $BYTE_1                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -331,7 +331,7 @@ if [ -z "$TESTS" ]; then
     
     # 8 7 -- no mystery, no auction, revealed
     assert user_buy_setup_8_7_a                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 7 2 0 0 \`lamports_from_sol 1000\` $((24*60*60))                                            \
          \`lamports_from_sol 1\` 1 0 \`lamports_from_sol 1000\` 0                                                    \
         | solxact hash l                                                                                             \
@@ -339,28 +339,28 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     # add entries
     assert user_buy_setup_8_7_b                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 8 7 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 0
     assert user_buy_setup_8_7_c                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 7 0 0 $BYTE_0                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 1
     assert user_buy_setup_8_7_d                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 7 1 0 $BYTE_1                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal
     assert user_buy_setup_8_7_e                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 7 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -375,7 +375,7 @@ fi
 if should_run_test user_buy_incomplete_block; then
     assert_fail user_buy_incomplete_block                                                                            \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ef'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 0 0 0                                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -385,17 +385,17 @@ fi
 
 # Invalid entry
 if should_run_test user_buy_wrong_entry; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     assert_fail user_buy_wrong_entry                                                                                 \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x452'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $RICH_USER1_PUBKEY ws                                                                             \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY w                                                                                   \
@@ -407,7 +407,7 @@ if should_run_test user_buy_wrong_entry; then
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
            account $RICH_USER1_PUBKEY                                                                                \
-           account $SELF_PROGRAM_PUBKEY                                                                              \
+           account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $SYSTEM_PROGRAM_PUBKEY                                                                            \
@@ -423,20 +423,20 @@ fi
 
 # Valid entry but not the correct block
 if should_run_test user_buy_wrong_entry_2; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
-    BLOCK_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 6 ]`
-    MINT_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY1 u16 0 ]`
-    ENTRY_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY1 ]`
+    BLOCK_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 6 ]`
+    MINT_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY1 u16 0 ]`
+    ENTRY_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY1 ]`
     assert_fail user_buy_wrong_entry_2                                                                               \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x452'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $RICH_USER1_PUBKEY ws                                                                             \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY w                                                                                   \
@@ -448,7 +448,7 @@ if should_run_test user_buy_wrong_entry_2; then
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
            account $RICH_USER1_PUBKEY                                                                                \
-           account $SELF_PROGRAM_PUBKEY                                                                              \
+           account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $SYSTEM_PROGRAM_PUBKEY                                                                            \
@@ -464,21 +464,21 @@ fi
 
 # Invalid token account
 if should_run_test user_buy_wrong_token; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
-    BLOCK_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 6 ]`
-    MINT_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY1 u16 0 ]`
-    ENTRY_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY1 ]`
-    TOKEN_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY1 ]`
+    BLOCK_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 6 ]`
+    MINT_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY1 u16 0 ]`
+    ENTRY_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY1 ]`
+    TOKEN_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY1 ]`
     assert_fail user_buy_wrong_token                                                                                 \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x453'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $RICH_USER1_PUBKEY ws                                                                             \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY w                                                                                   \
@@ -490,7 +490,7 @@ if should_run_test user_buy_wrong_token; then
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
            account $RICH_USER1_PUBKEY                                                                                \
-           account $SELF_PROGRAM_PUBKEY                                                                              \
+           account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $SYSTEM_PROGRAM_PUBKEY                                                                            \
@@ -506,21 +506,21 @@ fi
 
 # Invalid mint account
 if should_run_test user_buy_wrong_mint; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    WHITELIST_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
-    BLOCK_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 6 ]`
-    MINT_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY1 u16 0 ]`
-    ENTRY_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY1 ]`
-    TOKEN_PUBKEY1=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY1 ]`
+    BLOCK_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 6 ]`
+    MINT_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY1 u16 0 ]`
+    ENTRY_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY1 ]`
+    TOKEN_PUBKEY1=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY1 ]`
     assert_fail user_buy_wrong_mint                                                                                  \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x454'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
-           program $SELF_PROGRAM_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
            account $RICH_USER1_PUBKEY ws                                                                             \
            account $STATE_PUBKEY                                                                                    \
            account $ADMIN_PUBKEY w                                                                                   \
@@ -532,7 +532,7 @@ if should_run_test user_buy_wrong_mint; then
            account $MINT_PUBKEY1                                                                                     \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
            account $RICH_USER1_PUBKEY                                                                                \
-           account $SELF_PROGRAM_PUBKEY                                                                              \
+           account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $SYSTEM_PROGRAM_PUBKEY                                                                            \
@@ -550,7 +550,7 @@ fi
 if should_run_test user_buy_waiting_for_reveal_1; then
     assert_fail user_buy_waiting_for_reveal_1                                                                        \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f8'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 2 0 0                                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -562,7 +562,7 @@ fi
 if should_run_test user_buy_waiting_for_reveal_2; then
     assert_fail user_buy_waiting_for_reveal_2                                                                        \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f8'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 6 0 0                                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -574,7 +574,7 @@ fi
 if should_run_test user_buy_in_auction; then
     assert_fail user_buy_in_auction                                                                                  \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f9'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 4 0 0                                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -586,7 +586,7 @@ fi
 if should_run_test user_buy_past_auction; then
     assert_fail user_buy_past_auction                                                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3fa'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 5 1 0                                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -599,7 +599,7 @@ if should_run_test user_buy_mystery; then
     # Get balance of authority account
     AUTHORITY_BALANCE=`lamports_from_sol \`account_balance $AUTHORITY_PUBKEY\``
     assert user_buy_mystery                                                                                          \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 1 0 \`lamports_from_sol 10000\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -613,7 +613,7 @@ if should_run_test user_buy_mystery; then
     # Now reveal the purchased mystery and ensure that the SOL moves from the authority to the admin
     # set metadata for entry 0
     assert user_buy_mystery_reveal_setup                                                                             \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 1 0 0 $BYTE_0                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -621,7 +621,7 @@ if should_run_test user_buy_mystery; then
     # Get the balance of admin account
     ADMIN_BALANCE=`lamports_from_sol \`account_balance $ADMIN_PUBKEY\``
     assert user_buy_mystery_reveal                                                                                   \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 1 0 $SALT0                                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -646,7 +646,7 @@ if should_run_test user_buy_normal; then
     # Get balance of admin account
     ADMIN_BALANCE=`lamports_from_sol \`account_balance $ADMIN_PUBKEY\``
     assert user_buy_normal                                                                                           \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 7 0 \`lamports_from_sol 10000\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -657,12 +657,12 @@ if should_run_test user_buy_normal; then
         echo "FAIL: user_buy_normal: admin account did not increase in balance"
     fi
     # Ensure that purchase price was set and tha the token is now owned by the purchaser
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 0 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-    ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
-    TOKEN_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
-    ENTRY_PURCHASE_PRICE=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 8 7 0 |             \
+    ENTRY_PURCHASE_PRICE=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 8 7 0 |                  \
                               jq .purchase_price`
     if [ "0$ENTRY_PURCHASE_PRICE" -eq 0 ]; then
         echo "FAIL: user_buy_normal did not set entry purchase price"
@@ -670,7 +670,7 @@ if should_run_test user_buy_normal; then
     fi
     # Buy deliberately does not invoke the Metaplex Metadata program (see user_buy.c), so the metaplex metadata's
     # primary sale happened flag must be left unset
-    PRIMARY_SALE_HAPPENED=`PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l metaplex 8 7 0 |         \
+    PRIMARY_SALE_HAPPENED=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l metaplex 8 7 0 |              \
                               jq .primary_sale_happened`
     if [ "$PRIMARY_SALE_HAPPENED" != "false" ]; then
         echo "FAIL: user_buy_normal changed the 'primary sale happened' metaplex metadata flag"
@@ -689,7 +689,7 @@ fi
 if should_run_test user_buy_already_bought; then
     assert_fail user_buy_already_bought                                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f7'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 7 0 \`lamports_from_sol 10000\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -701,7 +701,7 @@ fi
 if should_run_test user_buy_price_too_high; then
     assert_fail user_buy_price_too_high                                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x407'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 7 1 100                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -713,7 +713,7 @@ fi
 if should_run_test user_buy_insufficient_lamports; then
     assert_fail user_buy_price_insufficient_lamports                                                                 \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3fb'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $POOR_USER_PUBKEY 8 7 1 \`lamports_from_sol 10000\`                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/poor_user.json                                                                        \
@@ -723,12 +723,12 @@ fi
 
 # Try buy when token destination account already exists (created by system program)
 if should_run_test user_buy_normal_2; then
-    BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
-    MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     transfer $LEDGER/admin.json $TOKEN_DESTINATION_PUBKEY 1
     assert user_buy_normal_2                                                                                         \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 7 1 \`lamports_from_sol 10000\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -741,7 +741,7 @@ if should_run_test user_buy_with_whitelist; then
 
     # Create a whitelist for block 8 8 with rich_user1 and rich_user2 in it
     assert user_buy_whitelist_setup_8_8_a                                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
          $ADMIN_PUBKEY 8 8 $RICH_USER1_PUBKEY $RICH_USER2_PUBKEY                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -749,7 +749,7 @@ if should_run_test user_buy_with_whitelist; then
 
     # 8 8 -- no mystery, no auction, revealed
     assert user_buy_whitelist_setup_8_8_b                                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 8 3 0 0 \`lamports_from_sol 1000\` $((24*60*60))                                            \
          \`lamports_from_sol 1\` 0 0 \`lamports_from_sol 1000\` $((24*60*60))                                        \
         | solxact hash l                                                                                             \
@@ -757,41 +757,41 @@ if should_run_test user_buy_with_whitelist; then
         | solxact submit l 2>&1`
     # add entries
     assert user_buy_whitelist_setup_8_8_c                                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 8 8 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_buy_whitelist_setup_8_8_d                                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 8 8 "http://foo.bar.com" none 2 $SHA2562                                                      \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 0
     assert user_buy_whitelist_setup_8_8_e                                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 8 0 0 $BYTE_0                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 1
     assert user_buy_whitelist_setup_8_8_f                                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 8 1 0 $BYTE_1                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata for entry 2
     assert user_buy_whitelist_setup_8_8_g                                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 8 2 0 $BYTE_2                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # reveal
     assert user_buy_whitelist_setup_8_8_h                                                                            \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 8 0 $SALT0 $SALT1 $SALT2                                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -800,7 +800,7 @@ if should_run_test user_buy_with_whitelist; then
     # Now admin cannot buy since the admin is not in the whitelist
     assert_fail user_buy_whitelist_fail                                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x40c'                     \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $ADMIN_PUBKEY 8 8 0 \`lamports_from_sol 10000\`                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -808,7 +808,7 @@ if should_run_test user_buy_with_whitelist; then
 
     # But rich_user1 can buy since it is in the whitelist
     assert user_buy_whitelist_1                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 8 0 \`lamports_from_sol 10000\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -816,7 +816,7 @@ if should_run_test user_buy_with_whitelist; then
     
     # Same for rich_user2
     assert user_buy_whitelist_2                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER2_PUBKEY 8 8 1 \`lamports_from_sol 10000\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -824,7 +824,7 @@ if should_run_test user_buy_with_whitelist; then
     
     # Now admin can buy since the whitelist has been exhausted
     assert user_buy_whitelist_3                                                                                      \
-    `SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                         \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $ADMIN_PUBKEY 8 8 2 \`lamports_from_sol 10000\`                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \

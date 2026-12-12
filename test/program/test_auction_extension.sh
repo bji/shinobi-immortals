@@ -48,9 +48,9 @@ AUCTION_DURATION=60
 
 
 # The entry that these tests use: entry 0 of block 1 0
-BLOCK_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 10 u32 1 u32 0 ]`
-MINT_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
-ENTRY_PUBKEY=`pda $SELF_PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 1 u32 0 ]`
+MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
 
 
 # Prints the entry's reveal_timestamp, the signed 64 bit value at byte offset 200 of the Entry
@@ -101,7 +101,7 @@ function wait_for_cluster_time ()
 # prints the result of submission
 function bid ()
 {
-    SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh $2 1 0 0 $3 $3                         \
+    PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh $2 1 0 0 $3 $3                                   \
         | solxact hash l                                                                                             \
         | solxact sign $1                                                                                            \
         | solxact submit l 2>&1
@@ -160,7 +160,7 @@ SHA2560=`compute_metadata_sha256 $METADATA0 $SALT0`
 
 # Initialize the program
 assert auction_extension_setup_initialize                                                                            \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$SHINOBI_SYSTEMS_VOTE_PUBKEY                   \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$SHINOBI_SYSTEMS_VOTE_PUBKEY                             \
      $SOURCE/scripts/super_initialize_tx.sh $SUPERUSER_PUBKEY $ADMIN_PUBKEY 490                                      \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/super.json                                                                                \
@@ -169,20 +169,20 @@ assert auction_extension_setup_initialize                                       
 # Create block 1 0: one entry, no mysteries, sold by an auction of AUCTION_DURATION seconds with a minimum price of
 # 1 SOL
 assert auction_extension_setup_create_block                                                                          \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                   \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                             \
      $ADMIN_PUBKEY 1 0 1 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                                \
      \`lamports_from_sol 1\` $AUCTION_DURATION 0 \`lamports_from_sol 1000\` 0                                        \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
 assert auction_extension_setup_add_entries                                                                           \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                           \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                     \
      $ADMIN_PUBKEY 1 0 "http://foo.bar.com" none 0 $SHA2560                                                          \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
 assert auction_extension_setup_set_metadata                                                                          \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                             \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                       \
      $ADMIN_PUBKEY 1 0 0 0 $BYTE_0                                                                                   \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
@@ -190,7 +190,7 @@ assert auction_extension_setup_set_metadata                                     
 
 # Reveal the entry, which starts its auction
 assert auction_extension_setup_reveal                                                                                \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                 \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                           \
      $ADMIN_PUBKEY 1 0 0 $SALT0                                                                                      \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
@@ -263,7 +263,7 @@ assert_fail auction_extension_bid_after_end                                     
 
 # The winner settles the auction after its extended end, and receives the entry's token
 assert auction_extension_settle                                                                                      \
-`SELF_PROGRAM_PUBKEY=$SELF_PROGRAM_PUBKEY $SOURCE/scripts/anyone_settle_winning_bid_tx.sh                            \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/anyone_settle_winning_bid_tx.sh                                      \
      $RICH_USER1_PUBKEY $ADMIN_PUBKEY $RICH_USER1_PUBKEY 1 0 0                                                       \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/rich_user1.json                                                                           \

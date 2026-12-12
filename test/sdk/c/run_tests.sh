@@ -54,7 +54,7 @@ function result ()
 
 # The scripts use their default addresses, those of the published program, which build_program.sh compiles in, and so
 # which the tests define for the SDK
-unset SELF_PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY
+unset PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY
 
 
 # ---------------------------------------------------------------------------------------------------------------------

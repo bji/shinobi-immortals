@@ -6,7 +6,7 @@
 # SDK_ROOT -- path to the root of the Solana SDK to use for building the program
 # SOURCE_ROOT -- path to the Shinobi Immortals source
 
-SELF_PROGRAM_PUBKEY=$1
+PROGRAM_PUBKEY=$1
 SUPERUSER_PUBKEY=$2
 SHINOBI_SYSTEMS_VOTE_PUBKEY=$3
 
@@ -28,11 +28,11 @@ STAKE_CONFIG_SYSVAR_PUBKEY=StakeConfig11111111111111111111111111111111
 EPOCH_REWARDS_SYSVAR_PUBKEY=SysvarEpochRewards1111111111111111111111111
 
 # program derived addresses, emitted by the solxact program in form PUBKEY.BUMP_SEED
-STATE_PDA=`solxact pda bytes $SELF_PROGRAM_PUBKEY [ u8 1 ]`
-AUTHORITY_PDA=`solxact pda bytes $SELF_PROGRAM_PUBKEY [ u8 2 ]`
-KI_MINT_PDA=`solxact pda bytes $SELF_PROGRAM_PUBKEY [ u8 3 ]`
-BID_MARKER_MINT_PDA=`solxact pda bytes $SELF_PROGRAM_PUBKEY [ u8 7 ]`
-REFERENCE_STAKE_PDA=`solxact pda bytes $SELF_PROGRAM_PUBKEY [ u8 12 ]`
+STATE_PDA=`solxact pda bytes $PROGRAM_PUBKEY [ u8 1 ]`
+AUTHORITY_PDA=`solxact pda bytes $PROGRAM_PUBKEY [ u8 2 ]`
+KI_MINT_PDA=`solxact pda bytes $PROGRAM_PUBKEY [ u8 3 ]`
+BID_MARKER_MINT_PDA=`solxact pda bytes $PROGRAM_PUBKEY [ u8 7 ]`
+REFERENCE_STAKE_PDA=`solxact pda bytes $PROGRAM_PUBKEY [ u8 12 ]`
 
 # pubkeys that are at fixed addresses
 SYSTEM_PROGRAM_PUBKEY_ARRAY=`solxact pubkey bytes $SYSTEM_PROGRAM_PUBKEY`
@@ -59,7 +59,7 @@ BID_MARKER_METADATA_PDA=`solxact pda bytes $METAPLEX_PROGRAM_PUBKEY             
 
 # pubkeys that are stored in files
 SUPERUSER_PUBKEY_ARRAY=`solxact pubkey bytes $SUPERUSER_PUBKEY`
-SELF_PROGRAM_PUBKEY_ARRAY=`solxact pubkey bytes $SELF_PROGRAM_PUBKEY`
+SELF_PROGRAM_PUBKEY_ARRAY=`solxact pubkey bytes $PROGRAM_PUBKEY`
 
 # pubkeys that are PDAs
 STATE_PUBKEY_ARRAY=`echo $STATE_PDA | cut -d '.' -f 1`

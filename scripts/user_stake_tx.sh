@@ -36,8 +36,8 @@ require $STAKE_ACCOUNT_PUBKEY
 # Compute program, block, entry, and related pubkeys.  These may not all be valid, depending on input parameters
 # to the script, but any that are invalid won't be used by the solxact encode command that follows.
 
-if [ -z "$SELF_PROGRAM_PUBKEY" ]; then
-        SELF_PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
+if [ -z "$PROGRAM_PUBKEY" ]; then
+        PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
 if [ -z $SHINOBI_SYSTEMS_VOTE_PUBKEY ]; then
 SHINOBI_SYSTEMS_VOTE_PUBKEY="BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2"
@@ -51,10 +51,10 @@ fi
     METAPLEX_PROGRAM_PUBKEY="metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
 STAKE_HISTORY_SYSVAR_PUBKEY="SysvarStakeHistory1111111111111111111111111"
         STAKE_CONFIG_PUBKEY="StakeConfig11111111111111111111111111111111"
-              STATE_PUBKEY="pda $SELF_PROGRAM_PUBKEY [ u8 1 ]"
-           AUTHORITY_PUBKEY="pda $SELF_PROGRAM_PUBKEY [ u8 2 ]"
-             KI_MINT_PUBKEY="pda $SELF_PROGRAM_PUBKEY [ u8 3 ]"
-     BID_MARKER_MINT_PUBKEY="pda $SELF_PROGRAM_PUBKEY [ u8 7 ]"
+              STATE_PUBKEY="pda $PROGRAM_PUBKEY [ u8 1 ]"
+           AUTHORITY_PUBKEY="pda $PROGRAM_PUBKEY [ u8 2 ]"
+             KI_MINT_PUBKEY="pda $PROGRAM_PUBKEY [ u8 3 ]"
+     BID_MARKER_MINT_PUBKEY="pda $PROGRAM_PUBKEY [ u8 7 ]"
          KI_METADATA_PUBKEY="pda $METAPLEX_PROGRAM_PUBKEY                                                             \
                                  [ string metadata                                                                    \
                                    pubkey $METAPLEX_PROGRAM_PUBKEY                                                    \
@@ -63,21 +63,21 @@ STAKE_HISTORY_SYSVAR_PUBKEY="SysvarStakeHistory1111111111111111111111111"
                                  [ string metadata                                                                    \
                                    pubkey $METAPLEX_PROGRAM_PUBKEY                                                    \
                                    $BID_MARKER_MINT_PUBKEY ]"
-               BLOCK_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+               BLOCK_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 10                                                                              \
                                    u32 $GROUP_NUMBER                                                                  \
                                    u32 $BLOCK_NUMBER ]"
-           WHITELIST_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+           WHITELIST_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 9                                                                               \
                                    $BLOCK_PUBKEY ]"
-          ENTRY_MINT_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+          ENTRY_MINT_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 4                                                                               \
                                    $BLOCK_PUBKEY                                                                      \
                                    u16 $ENTRY_INDEX ]"
-               ENTRY_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+               ENTRY_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 11                                                                              \
                                    $ENTRY_MINT_PUBKEY ]"
-         ENTRY_TOKEN_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+         ENTRY_TOKEN_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 5                                                                               \
                                    $ENTRY_MINT_PUBKEY ]"
       ENTRY_METADATA_PUBKEY="pda $METAPLEX_PROGRAM_PUBKEY                                                             \
@@ -88,11 +88,11 @@ STAKE_HISTORY_SYSVAR_PUBKEY="SysvarStakeHistory1111111111111111111111111"
                                  [ pubkey $USER_PUBKEY                                                                \
                                    pubkey $SPL_TOKEN_PROGRAM_PUBKEY                                                   \
                                    $ENTRY_MINT_PUBKEY ]"
-    BID_MARKER_TOKEN_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+    BID_MARKER_TOKEN_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 8                                                                               \
                                    $ENTRY_MINT_PUBKEY                                                                 \
                                    pubkey $USER_PUBKEY ]"
-                 BID_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+                 BID_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 6                                                                               \
                                    $BID_MARKER_TOKEN_PUBKEY ]"
 if [ -z "$TOKEN_PUBKEY" ]; then 
@@ -105,7 +105,7 @@ fi
 solxact encode                                                                                                        \
         encoding c                                                                                                    \
         fee_payer $USER_PUBKEY                                                                                        \
-        program $SELF_PROGRAM_PUBKEY                                                                                  \
+        program $PROGRAM_PUBKEY                                                                                       \
         account $BLOCK_PUBKEY                                                                                         \
         account $ENTRY_PUBKEY w                                                                                       \
         account $USER_PUBKEY s                                                                                        \

@@ -34,21 +34,21 @@ require $ENTRY_INDEX
 
 # Compute program, block, entry, and related pubkeys
 
-if [ -z "$SELF_PROGRAM_PUBKEY" ]; then
-        SELF_PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
+if [ -z "$PROGRAM_PUBKEY" ]; then
+        PROGRAM_PUBKEY="Shin1cdrR1pmemXZU3yDV3PnQ48SX9UmrtHF4GbKzWG"
 fi
    SPL_TOKEN_PROGRAM_PUBKEY="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
       SPLATA_PROGRAM_PUBKEY="ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
-           AUTHORITY_PUBKEY="pda $SELF_PROGRAM_PUBKEY [ u8 2 ]"
-               BLOCK_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+           AUTHORITY_PUBKEY="pda $PROGRAM_PUBKEY [ u8 2 ]"
+               BLOCK_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 10                                                                              \
                                    u32 $GROUP_NUMBER                                                                  \
                                    u32 $BLOCK_NUMBER ]"
-          ENTRY_MINT_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+          ENTRY_MINT_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 4                                                                               \
                                    $BLOCK_PUBKEY                                                                      \
                                    u16 $ENTRY_INDEX ]"
-               ENTRY_PUBKEY="pda $SELF_PROGRAM_PUBKEY                                                                 \
+               ENTRY_PUBKEY="pda $PROGRAM_PUBKEY                                                                      \
                                  [ u8 11                                                                              \
                                    $ENTRY_MINT_PUBKEY ]"
 
@@ -63,7 +63,7 @@ fi
 solxact encode                                                                                                        \
         encoding c                                                                                                    \
         fee_payer $USER_PUBKEY                                                                                        \
-        program $SELF_PROGRAM_PUBKEY                                                                                  \
+        program $PROGRAM_PUBKEY                                                                                       \
         account $BLOCK_PUBKEY                                                                                         \
         account $ENTRY_PUBKEY                                                                                         \
         // The token owner must sign //                                                                               \
