@@ -1,24 +1,32 @@
 #!/bin/bash
 
+# Prints the requested account as JSON to stdout.  Errors are printed to stderr.  The exit code is:
+#   0 if the account was shown
+#   1 if it could not be shown: it does not exist, or its contents are not valid, or the arguments are not valid
+#   2 if an RPC request failed, in which case nothing is known about the account
+
 # This script uses bash features (function, local -a, [[ =~ ]], ${var:0:1}, +=), so it must be run by bash
 
 function usage_exit ()
 {
-    echo "Usage: show.sh [-u $RPC_SPECIFIER] state"
-    echo "       show.sh [-u $RPC_SPECIFIER] authority"
-    echo "       show.sh [-u $RPC_SPECIFIER] block <GROUP_NUMBER> <BLOCK_NUMBER>"
-    echo "       show.sh [-u $RPC_SPECIFIER] entry <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX>"
-    echo "       show.sh [-u $RPC_SPECIFIER] bid <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX> <BIDDER_PUBKEY>"
-    echo "       show.sh [-u $RPC_SPECIFIER] whitelist <GROUP_NUMBER> <BLOCK_NUMBER>"
-    echo "       show.sh [-u $RPC_SPECIFIER] metaplex <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX>"
-    echo
-    echo "RPC_SPECIFIER, if provided, is either a URL, or a mnemonic:"
-    echo "l, localhost : http://localhost:8899"
-    echo "d, devnet : https://api.devnet.solana.com"
-    echo "t, testnet : https://api.testnet.solana.com"
-    echo "m, mainnet : https://api.mainnet-beta.solana.com"
-    echo
-    echo "If RPC_SPECIFIER is not provided, the default is \"mainnet\"."
+    # Everything that is not the requested JSON goes to stderr
+    cat >&2 <<EOF
+Usage: show.sh [-u <RPC_SPECIFIER>] state
+       show.sh [-u <RPC_SPECIFIER>] authority
+       show.sh [-u <RPC_SPECIFIER>] block <GROUP_NUMBER> <BLOCK_NUMBER>
+       show.sh [-u <RPC_SPECIFIER>] entry <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX>
+       show.sh [-u <RPC_SPECIFIER>] bid <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX> <BIDDER_PUBKEY>
+       show.sh [-u <RPC_SPECIFIER>] whitelist <GROUP_NUMBER> <BLOCK_NUMBER>
+       show.sh [-u <RPC_SPECIFIER>] metaplex <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX>
+
+RPC_SPECIFIER, if provided, is either a URL, or a mnemonic:
+l, localhost : http://localhost:8899
+d, devnet : https://api.devnet.solana.com
+t, testnet : https://api.testnet.solana.com
+m, mainnet : https://api.mainnet-beta.solana.com
+
+If RPC_SPECIFIER is not provided, the default is "mainnet".
+EOF
     exit 1
 }
 
@@ -252,11 +260,19 @@ function get_data_sha256 ()
     echo "$2" | base64 -d | dd bs=1 count=32 skip=$offset status=none | to_hex
 }
 
+# Data is piped in, and printed as a JSON string, including its quotes
+function to_json_string ()
+{
+    jq -Rs .
+}
+
+# Given base64 data $3 (as loaded by get_account_data), prints the string at offset $1, of at most $2 bytes, as a JSON
+# string
 function get_data_string ()
 {
     local offset=$1
     local max_length=$2
-    echo "$3" | base64 -d | dd bs=1 count=$max_length skip=$offset status=none | tr -d '\0'
+    echo "$3" | base64 -d | dd bs=1 count=$max_length skip=$offset status=none | tr -d '\0' | to_json_string
 }
 
 # Prints the number of lamports held by the account $2, or nothing if the account does not exist
@@ -358,14 +374,14 @@ case $1 in
         ACCOUNT_DATA=`get_account_data $RPC_URL $STATE_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
-            echo "State account does not exist"
-            exit 0
+            echo "State account does not exist" >&2
+            exit 1
         fi
 
         ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
         if [ "0$ACCOUNT_TYPE" -ne 1 ]; then
-            echo "Invalid account type: $ACCOUNT_TYPE"
+            echo "Invalid account type: $ACCOUNT_TYPE" >&2
             exit 1
         fi
 
@@ -373,7 +389,7 @@ case $1 in
         # measured (u64), and the reference stake account snapshot: its delegated stake (u64), epoch (u64) and epoch
         # start timestamp (i64)
         if [ "$(echo "$ACCOUNT_DATA" | base64 -d | wc -c)" -ne 72 ]; then
-            echo "State account has invalid size; expected 72"
+            echo "State account has invalid size; expected 72" >&2
             exit 1
         fi
 
@@ -443,7 +459,7 @@ case $1 in
         ACCOUNT_DATA=`get_account_data $RPC_URL $AUTHORITY_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
-            echo "Authority account does not exist"
+            echo "Authority account does not exist" >&2
             exit 1
         fi
 
@@ -451,14 +467,14 @@ case $1 in
 
         # Authority is 16 bytes: the account type, 4 bytes of padding, and the total of mystery escrow lamports
         if [ $ACCOUNT_DATA_LEN -ne 16 ]; then
-            echo "Authority account has invalid size $ACCOUNT_DATA_LEN, expected 16"
+            echo "Authority account has invalid size $ACCOUNT_DATA_LEN, expected 16" >&2
             exit 1
         fi
 
         ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
         if [ "0$ACCOUNT_TYPE" -ne 6 ]; then
-            echo "Invalid account type: $ACCOUNT_TYPE"
+            echo "Invalid account type: $ACCOUNT_TYPE" >&2
             exit 1
         fi
 
@@ -499,7 +515,7 @@ case $1 in
         ACCOUNT_DATA=`get_account_data $RPC_URL $BLOCK_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
-            echo "Block account $1 $2 does not exist"
+            echo "Block account $1 $2 does not exist" >&2
             exit 1
         fi
 
@@ -507,14 +523,14 @@ case $1 in
 
         # The Block structure (sdk/c/inc/shinobi_immortals/block.h) is 96 bytes, followed by the entries added bitmap
         if [ $ACCOUNT_DATA_LEN -lt 96 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN, expected at least 96"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN, expected at least 96" >&2
             exit 1
         fi
 
         ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
         if [ "0$ACCOUNT_TYPE" -ne 2 ]; then
-            echo "Invalid account type: $ACCOUNT_TYPE"
+            echo "Invalid account type: $ACCOUNT_TYPE" >&2
             exit 1
         fi
 
@@ -658,21 +674,21 @@ case $1 in
         ACCOUNT_DATA=`get_account_data $RPC_URL $ENTRY_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
-            echo "Entry account $1 $2 $3 does not exist"
+            echo "Entry account $1 $2 $3 does not exist" >&2
             exit 1
         fi
 
         ACCOUNT_DATA_LEN=`echo "$ACCOUNT_DATA" | base64 -d | wc -c`
 
         if [ $ACCOUNT_DATA_LEN -ne 3192 ]; then
-            echo "Entry account has invalid size $ACCOUNT_DATA_LEN, expected 3192"
+            echo "Entry account has invalid size $ACCOUNT_DATA_LEN, expected 3192" >&2
             exit 1
         fi
 
         ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
         if [ "0$ACCOUNT_TYPE" -ne 3 ]; then
-            echo "Invalid account type: $ACCOUNT_TYPE"
+            echo "Invalid account type: $ACCOUNT_TYPE" >&2
             exit 1
         fi
 
@@ -783,11 +799,11 @@ case $1 in
 
             echo -n '"ki_factor":'`get_data_u32 $(($OFFSET+8)) "$ACCOUNT_DATA"`','
 
-            echo -n '"name":"'"$(get_data_string $(($OFFSET+12)) 32 "$ACCOUNT_DATA")"'",'
+            echo -n '"name":'"$(get_data_string $(($OFFSET+12)) 32 "$ACCOUNT_DATA")"','
 
-            echo -n '"title":"'"$(get_data_string $(($OFFSET+44)) 32 "$ACCOUNT_DATA")"'",'
+            echo -n '"title":'"$(get_data_string $(($OFFSET+44)) 32 "$ACCOUNT_DATA")"','
 
-            echo -n '"uri":"'"$(get_data_string $(($OFFSET+76)) 200 "$ACCOUNT_DATA")"'",'
+            echo -n '"uri":'"$(get_data_string $(($OFFSET+76)) 200 "$ACCOUNT_DATA")"','
 
             echo -n '"uri_contents_sha256":"'`get_data_sha256 $(($OFFSET+276)) "$ACCOUNT_DATA"`'"'
 
@@ -826,21 +842,21 @@ case $1 in
         ACCOUNT_DATA=`get_account_data $RPC_URL $BID_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
-            echo "Bid account $1 $2 $3 for pubkey $4 does not exist"
+            echo "Bid account $1 $2 $3 for pubkey $4 does not exist" >&2
             exit 1
         fi
 
         ACCOUNT_DATA_LEN=`echo "$ACCOUNT_DATA" | base64 -d | wc -c`
 
         if [ "0$ACCOUNT_DATA_LEN" -ne 68 ]; then
-            echo "Bid account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Bid account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
         ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
         if [ "0$ACCOUNT_TYPE" -ne 4 ]; then
-            echo "Invalid account type: $ACCOUNT_TYPE"
+            echo "Invalid account type: $ACCOUNT_TYPE" >&2
             exit 1
         fi
 
@@ -873,21 +889,21 @@ case $1 in
         ACCOUNT_DATA=`get_account_data $RPC_URL $WHITELIST_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
-            echo "Whitelist account for $1 $2 does not exist"
+            echo "Whitelist account for $1 $2 does not exist" >&2
             exit 1
         fi
 
         ACCOUNT_DATA_LEN=`echo "$ACCOUNT_DATA" | base64 -d | wc -c`
 
         if [ $ACCOUNT_DATA_LEN -ne 9608 ]; then
-            echo "Whitelist account has invalid size $ACCOUNT_DATA_LEN, expected 9608"
+            echo "Whitelist account has invalid size $ACCOUNT_DATA_LEN, expected 9608" >&2
             exit 1
         fi
 
         ACCOUNT_TYPE=`get_data_u32 0 "$ACCOUNT_DATA"`
 
         if [ "0$ACCOUNT_TYPE" -ne 5 ]; then
-            echo "Invalid account type: $ACCOUNT_TYPE"
+            echo "Invalid account type: $ACCOUNT_TYPE" >&2
             exit 1
         fi
 
@@ -895,7 +911,7 @@ case $1 in
 
         # A count of 0 is valid: a whitelist empties out as its entries are used by purchases
         if [ "0$LIST_COUNT" -gt 300 ]; then
-            echo "Invalid list count: $LIST_COUNT"
+            echo "Invalid list count: $LIST_COUNT" >&2
             exit 1
         fi
 
@@ -939,7 +955,7 @@ case $1 in
         ACCOUNT_DATA=`get_account_data $RPC_URL $METADATA_PUBKEY` || exit
 
         if [ -z "$ACCOUNT_DATA" ]; then
-            echo "Metaplex metadata account $1 $2 $3 does not exist"
+            echo "Metaplex metadata account $1 $2 $3 does not exist" >&2
             exit 1
         fi
 
@@ -948,7 +964,7 @@ case $1 in
 
         # 1 byte -- Key
         if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -957,12 +973,12 @@ case $1 in
         OFFSET=1
         
         if [ "0$KEY" -ne 4 ]; then # 4 is MetadataV1
-           echo "Metaplex metadata account has invalid key $KEY"
+           echo "Metaplex metadata account has invalid key $KEY" >&2
            exit 1
         fi
 
         if [ $REMAINING_DATA_LEN -lt 64 ]; then
-            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -976,7 +992,7 @@ case $1 in
         REMAINING_DATA_LEN=$(($REMAINING_DATA_LEN-64))
 
         if [ $(($REMAINING_DATA_LEN)) -lt 4 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -985,12 +1001,12 @@ case $1 in
         OFFSET=$(($OFFSET+4))
 
         if [ $REMAINING_DATA_LEN -lt $NAME_LEN ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
         if [ "0$NAME_LEN" -eq 0 ]; then
-            NAME=""
+            NAME='""'
         else
             NAME=`get_data_string $OFFSET $NAME_LEN "$ACCOUNT_DATA"`
         fi
@@ -999,7 +1015,7 @@ case $1 in
         OFFSET=$(($OFFSET+$NAME_LEN))
 
         if [ $(($REMAINING_DATA_LEN)) -lt 4 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
         
@@ -1008,12 +1024,12 @@ case $1 in
         OFFSET=$(($OFFSET+4))
 
         if [ $REMAINING_DATA_LEN -lt $SYMBOL_LEN ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
         if [ "0$SYMBOL_LEN" -eq 0 ]; then
-            SYMBOL=""
+            SYMBOL='""'
         else
             SYMBOL=`get_data_string $OFFSET $SYMBOL_LEN "$ACCOUNT_DATA"`
         fi
@@ -1022,7 +1038,7 @@ case $1 in
         OFFSET=$(($OFFSET+$SYMBOL_LEN))
 
         if [ $(($REMAINING_DATA_LEN)) -lt 4 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
         
@@ -1031,12 +1047,12 @@ case $1 in
         OFFSET=$(($OFFSET+4))
 
         if [ $REMAINING_DATA_LEN -lt $URI_LEN ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
         if [ "0$URI_LEN" -eq 0 ]; then
-            URI=""
+            URI='""'
         else
             URI=`get_data_string $OFFSET $URI_LEN "$ACCOUNT_DATA"`
         fi
@@ -1045,7 +1061,7 @@ case $1 in
         OFFSET=$(($OFFSET+$URI_LEN))
 
         if [ $REMAINING_DATA_LEN -lt 2 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1055,7 +1071,7 @@ case $1 in
 
         # Creators vec
         if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1067,7 +1083,7 @@ case $1 in
         
         if [ "0$HAS_CREATORS" -ne 0 ]; then
             if [ $REMAINING_DATA_LEN -lt 4 ]; then
-                echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+                echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
                 exit 1
             fi
             
@@ -1078,7 +1094,7 @@ case $1 in
             if [ "0$CREATORS_COUNT" -ne 0 ]; then
                 # Each Creator is 34 bytes long
                 if [ $(($CREATORS_COUNT*34)) -gt $REMAINING_DATA_LEN ]; then
-                    echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+                    echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
                     exit 1
                 fi
                 CREATORS_JSON='"creators":['
@@ -1098,7 +1114,7 @@ case $1 in
         fi
 
         if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1107,7 +1123,7 @@ case $1 in
         OFFSET=$(($OFFSET+1))
 
         if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1116,7 +1132,7 @@ case $1 in
         OFFSET=$(($OFFSET+1))
         
         if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1128,7 +1144,7 @@ case $1 in
 
         if [ "0$HAS_EDITION_NONCE" -ne 0 ]; then
             if [ $REMAINING_DATA_LEN -lt 1 ]; then
-                echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+                echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
                 exit 1
             fi
 
@@ -1145,7 +1161,7 @@ case $1 in
 
         if [ "0$HAS_TOKEN_STANDARD" -ne 0 ]; then
             if [ $REMAINING_DATA_LEN -lt 1 ]; then
-                echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+                echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
                 exit 1
             fi
 
@@ -1160,7 +1176,7 @@ case $1 in
                 1) TOKEN_STANDARD_JSON+="FungibleAsset" ;;
                 2) TOKEN_STANDARD_JSON+="Fungible" ;;
                 3) TOKEN_STANDARD_JSON+="NonFungibleEdition" ;;
-                *) echo "Invalid token_standard $TOKEN_STANDARD"; exit 1 ;;
+                *) echo "Invalid token_standard $TOKEN_STANDARD" >&2; exit 1 ;;
             esac
 
             TOKEN_STANDARD_JSON+='"'
@@ -1169,17 +1185,17 @@ case $1 in
         # Shinobi Immortals metadata never has collection or uses
         
         if [ $REMAINING_DATA_LEN -lt 2 ]; then
-            echo "Metadata account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
         if [ 0`get_data_u8 $OFFSET "$ACCOUNT_DATA"` -ne 0 ]; then
-            echo "Metadata account has collection"
+            echo "Metadata account has collection" >&2
             exit 1
         fi
 
         if [ 0`get_data_u8 $(($OFFSET+1)) "$ACCOUNT_DATA"` -ne 0 ]; then
-            echo "Metadata account has uses"
+            echo "Metadata account has uses" >&2
             exit 1
         fi
 
@@ -1189,11 +1205,11 @@ case $1 in
 
         echo -n '"mint_pubkey":"'$MINT_PUBKEY'",'
 
-        echo -n '"name":"'"$NAME"'",'
+        echo -n '"name":'"$NAME"','
 
-        echo -n '"symbol":"'"$SYMBOL"'",'
+        echo -n '"symbol":'"$SYMBOL"','
 
-        echo -n '"uri":"'"$URI"'",'
+        echo -n '"uri":'"$URI"','
 
         echo -n '"seller_fee_basis_points":'$SELLER_FEE_BASIS_POINTS
 
@@ -1208,7 +1224,7 @@ case $1 in
         fi
 
         if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN"
+            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
