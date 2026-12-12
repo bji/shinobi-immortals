@@ -991,8 +991,14 @@ case $1 in
 
         REMAINING_DATA_LEN=$(($REMAINING_DATA_LEN-64))
 
+        # The metadata must be for the entry's mint
+        if [ "$MINT" != "$MINT_PUBKEY" ]; then
+            echo "Metaplex metadata account is for mint $MINT, expected $MINT_PUBKEY" >&2
+            exit 1
+        fi
+
         if [ $(($REMAINING_DATA_LEN)) -lt 4 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1001,7 +1007,7 @@ case $1 in
         OFFSET=$(($OFFSET+4))
 
         if [ $REMAINING_DATA_LEN -lt $NAME_LEN ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1015,7 +1021,7 @@ case $1 in
         OFFSET=$(($OFFSET+$NAME_LEN))
 
         if [ $(($REMAINING_DATA_LEN)) -lt 4 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
         
@@ -1024,7 +1030,7 @@ case $1 in
         OFFSET=$(($OFFSET+4))
 
         if [ $REMAINING_DATA_LEN -lt $SYMBOL_LEN ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1038,7 +1044,7 @@ case $1 in
         OFFSET=$(($OFFSET+$SYMBOL_LEN))
 
         if [ $(($REMAINING_DATA_LEN)) -lt 4 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
         
@@ -1047,7 +1053,7 @@ case $1 in
         OFFSET=$(($OFFSET+4))
 
         if [ $REMAINING_DATA_LEN -lt $URI_LEN ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1061,7 +1067,7 @@ case $1 in
         OFFSET=$(($OFFSET+$URI_LEN))
 
         if [ $REMAINING_DATA_LEN -lt 2 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1071,7 +1077,7 @@ case $1 in
 
         # Creators vec
         if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1083,7 +1089,7 @@ case $1 in
         
         if [ "0$HAS_CREATORS" -ne 0 ]; then
             if [ $REMAINING_DATA_LEN -lt 4 ]; then
-                echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+                echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
                 exit 1
             fi
             
@@ -1094,7 +1100,7 @@ case $1 in
             if [ "0$CREATORS_COUNT" -ne 0 ]; then
                 # Each Creator is 34 bytes long
                 if [ $(($CREATORS_COUNT*34)) -gt $REMAINING_DATA_LEN ]; then
-                    echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+                    echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
                     exit 1
                 fi
                 CREATORS_JSON='"creators":['
@@ -1114,7 +1120,7 @@ case $1 in
         fi
 
         if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1123,7 +1129,7 @@ case $1 in
         OFFSET=$(($OFFSET+1))
 
         if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1132,7 +1138,7 @@ case $1 in
         OFFSET=$(($OFFSET+1))
         
         if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
@@ -1144,13 +1150,18 @@ case $1 in
 
         if [ "0$HAS_EDITION_NONCE" -ne 0 ]; then
             if [ $REMAINING_DATA_LEN -lt 1 ]; then
-                echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+                echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
                 exit 1
             fi
 
             EDITION_NONCE_JSON='"edition_nonce":'`get_data_u8 $OFFSET "$ACCOUNT_DATA"`
             REMAINING_DATA_LEN=$(($REMAINING_DATA_LEN-1))
             OFFSET=$(($OFFSET+1))
+        fi
+
+        if [ $REMAINING_DATA_LEN -lt 1 ]; then
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
+            exit 1
         fi
 
         HAS_TOKEN_STANDARD=`get_data_u8 $OFFSET "$ACCOUNT_DATA"`
@@ -1161,7 +1172,7 @@ case $1 in
 
         if [ "0$HAS_TOKEN_STANDARD" -ne 0 ]; then
             if [ $REMAINING_DATA_LEN -lt 1 ]; then
-                echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
+                echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
                 exit 1
             fi
 
@@ -1185,17 +1196,17 @@ case $1 in
         # Shinobi Immortals metadata never has collection or uses
         
         if [ $REMAINING_DATA_LEN -lt 2 ]; then
-            echo "Metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
+            echo "Metaplex metadata account has invalid size $ACCOUNT_DATA_LEN" >&2
             exit 1
         fi
 
         if [ 0`get_data_u8 $OFFSET "$ACCOUNT_DATA"` -ne 0 ]; then
-            echo "Metadata account has collection" >&2
+            echo "Metaplex metadata account has collection" >&2
             exit 1
         fi
 
         if [ 0`get_data_u8 $(($OFFSET+1)) "$ACCOUNT_DATA"` -ne 0 ]; then
-            echo "Metadata account has uses" >&2
+            echo "Metaplex metadata account has uses" >&2
             exit 1
         fi
 
@@ -1221,11 +1232,6 @@ case $1 in
 
         if [ -n "$EDITION_NONCE_JSON" ]; then
             echo -n ','$EDITION_NONCE_JSON
-        fi
-
-        if [ $REMAINING_DATA_LEN -lt 1 ]; then
-            echo "Block account has invalid size $ACCOUNT_DATA_LEN" >&2
-            exit 1
         fi
 
         if [ -n "$TOKEN_STANDARD_JSON" ]; then
