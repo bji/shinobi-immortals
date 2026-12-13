@@ -56,8 +56,8 @@
 // This is the Ki token symbol
 #define KI_TOKEN_SYMBOL "KI"
 
-// This is the Ki token metadata uri (to be updated with a permanent uri when one is available)
-#define KI_TOKEN_METADATA_URI "https://www.shinobi-systems.com/nifty_stakes/ki.json"
+// This is the Ki token metadata uri
+#define KI_TOKEN_METADATA_URI "https://shinobi-immortals.com/tokens/ki.json"
 
 // This is the Shinobi Immortals auction token name.  These tokens are used to create "markers" within users token
 // lists that point to bids.  These must use the Metaplex Fungible Token standard, which means having at least one
@@ -68,7 +68,7 @@
 #define BID_MARKER_TOKEN_SYMBOL "SHIN-BID"
 
 // Shinobi Immortals auction token metadata uri
-#define BID_MARKER_TOKEN_METADATA_URI "https://www.shinobi-systems.com/nifty_stakes/bid_marker.json"
+#define BID_MARKER_TOKEN_METADATA_URI "https://shinobi-immortals.com/tokens/bid_marker.json"
 
 
 // These are constant values that the program can use.  An instance of Constants is initialized by entrypoint and
@@ -171,10 +171,10 @@ static const _Constants Constants =
     // security_txt
     "=======BEGIN SECURITY.TXT V1=======\0"
     "name\0Shinobi Immortals\0"
-    "project_url\0https://www.shinobi-systems.com/immortals\0"
+    "project_url\0https://shinobi-immortals.com\0"
     "contacts\0email:shinobisystems@yahoo.com\0"
-    "policy\0https://github.com/bji/shinobi_immortals/security_policy.txt\0"
-    "source_code\0https://github.com/bji/shinobi_immortals\0"
+    "policy\0https://github.com/bji/shinobi-immortals/blob/master/security_policy.txt\0"
+    "source_code\0https://github.com/bji/shinobi-immortals\0"
     "=======END SECURITY.TXT V1=======\0",
 
     // superuser_pubkey
