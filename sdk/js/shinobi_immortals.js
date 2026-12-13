@@ -44,6 +44,7 @@ import {
     g_shinobi_systems_vote_address,
     g_ki_mint_address,
     g_bid_marker_mint_address,
+    g_self_program_address,
     g_spl_token_program_address,
     g_stake_program_address,
     WithdrawExcessAccountType,
@@ -1823,6 +1824,14 @@ class Wallet
             {
                 return rpc_connection.get_account(bid_address, { offset : 4, length : 32 });
             }, "fetch bid account");
+
+        // There may be no bid for the bid marker any more.  If someone other than the bidder settled the bidder's winning
+        // bid, then the bid account was deleted, but the bid marker was left in the bidder's wallet, since only the bidder
+        // can burn it.  Anyone can then transfer lamports to the bid account's address, which makes an account there that
+        // does not belong to the program, and is not a bid.
+        if ((result == null) || (result.owner != g_self_program_address)) {
+            return;
+        }
 
         let entry_mint_address = buffer_address(result.data, 0);
 

@@ -386,6 +386,39 @@ async function main()
                       (own.delegation.validator_name == "Example Validator"), to_json(own));
         results.check("Wallet's staked entry's stake account is marked as such",
                       (stakes.get(STAKE_ACCOUNT) != null) && (stakes.get(STAKE_ACCOUNT).is_immortal_staked == true));
+
+        // A bid marker outlives its bid if someone other than the bidder settles the winning bid: the bid account is
+        // deleted, but the bid marker stays in the bidder's wallet.  Anyone can then also transfer lamports to the bid
+        // account's address, making an account there that is not a bid.  Neither may stop the wallet from being read.
+        let bid_account = ACCOUNTS.get(BID_ADDRESS);
+        for (let [ description, replacement ] of [
+            [ "has been deleted", null ],
+            [ "has been replaced by an empty account", [ 1000000, Base.g_system_program_address, Buffer.alloc(0) ] ]
+        ]) {
+            ACCOUNTS.delete(BID_ADDRESS);
+            if (replacement != null) {
+                ACCOUNTS.set(BID_ADDRESS, replacement);
+            }
+            // A new Wallet, since the one above has saved what it read
+            let settled = SDK.Wallet.create(cluster, WALLET);
+            let passed = false;
+            let detail;
+            try {
+                let settled_bids = [ ...(await settled.get_bids()) ];
+                let settled_entries = [ ...(await settled.get_entry_addresses()) ];
+                passed = (settled_bids.length == 0) && (to_json(settled_entries) == to_json([ ENTRY_ADDRESS ])) &&
+                    ((await settled.get_ki_balance()) === 12345678901234567n);
+                detail = to_json([ settled_bids, settled_entries ]);
+            }
+            catch (error) {
+                detail = error.message;
+            }
+            finally {
+                ACCOUNTS.set(BID_ADDRESS, bid_account);
+            }
+            results.check("Wallet ignores a bid marker whose bid account " + description + ", and reads the rest", passed,
+                          detail);
+        }
     }
     finally {
         cluster.shutdown();
