@@ -45,7 +45,7 @@ const STAKE_ACCOUNT = random_address();
 const entry_data = random_bytes(3264);
 entry_data.set(Base.address_to_bytes(ENTRY_MINT), 46);                 // mint
 entry_data.set(Base.address_to_bytes(Base.get_metaplex_metadata_address(ENTRY_MINT)), 110);
-entry_data.fill(0, 168, 200);                                          // revealed
+entry_data.fill(0, 168, 200);                                          // unveiled
 entry_data.writeBigUInt64LE(5000000000n, 208);                         // purchase price
 entry_data[217] = 0;                                                   // not reauthorized
 entry_data.set(Base.address_to_bytes(STAKE_ACCOUNT), 264);             // staked
@@ -330,7 +330,7 @@ async function main()
         // The authority account
         let authority = await cluster.get_authority();
         results.check("Cluster reads the authority account", (authority != null) &&
-                      (authority.mystery_escrow_lamports === 7000000000n) &&
+                      (authority.veiled_escrow_lamports === 7000000000n) &&
                       (authority.rent_exempt_minimum_lamports === BigInt(RENT_EXEMPT_MINIMUM)) &&
                       (authority.excess_lamports === 1000000000n),
                       to_json(authority));

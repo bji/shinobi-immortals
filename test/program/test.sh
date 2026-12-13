@@ -30,7 +30,7 @@ source $SOURCE/test/program/test_admin_add_entries_to_block
 
 source $SOURCE/test/program/test_admin_set_metadata_bytes
 
-source $SOURCE/test/program/test_admin_reveal_entries
+source $SOURCE/test/program/test_admin_unveil_entries
 
 source $SOURCE/test/program/test_admin_add_whitelist_entries
 

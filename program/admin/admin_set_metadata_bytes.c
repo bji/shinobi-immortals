@@ -56,13 +56,13 @@ static uint64_t admin_set_metadata_bytes(const SolParameters *params)
         return SI_Error_BlockNotComplete;
     }
 
-    // Make sure that the block has achieved its reveal criteria
+    // Make sure that the block has achieved its unveil criteria
     Clock clock;
     if (sol_get_clock_sysvar(&clock)) {
         return SI_Error_FailedToGetClock;
     }
-    if (!SI_block_is_revealable(block, clock.unix_timestamp)) {
-        return SI_Error_BlockNotRevealable;
+    if (!SI_block_is_unveilable(block, clock.unix_timestamp)) {
+        return SI_Error_BlockNotUnveilable;
     }
 
     if (params->data_len != compute_set_metadata_bytes_data_size(data->bytes_count)) {
@@ -74,10 +74,10 @@ static uint64_t admin_set_metadata_bytes(const SolParameters *params)
         return SI_Error_InvalidData_First + 1;
     }
 
-    // The entry can only have its metadata set if it's waiting for reveal, i.e. in a PreReveal state
-    // Not passing in block because don't care which exact PreReveal state it is
-    if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_PreReveal) {
-        return SI_Error_AlreadyRevealed;
+    // The entry can only have its metadata set if it's waiting to be unveiled, i.e. in a PreUnveil state
+    // Not passing in block because don't care which exact PreUnveil state it is
+    if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_PreUnveil) {
+        return SI_Error_AlreadyUnveiled;
     }
 
     // All checks passed, set the data

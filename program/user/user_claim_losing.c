@@ -41,11 +41,11 @@ static uint64_t user_claim_losing(const SolParameters *params)
     // Ensure that the entry is in the correct state for a losing bid claim to even be possible
     switch (SI_entry_state(entry, 0, clock.unix_timestamp)) {
         // For the following, states, it's not possible for a bid to ever have been made
-    case SI_EntryState_PreReveal:
-    case SI_EntryState_PreRevealUnowned:
-    case SI_EntryState_PreRevealOwned:
-    case SI_EntryState_WaitingForRevealUnowned:
-    case SI_EntryState_WaitingForRevealOwned:
+    case SI_EntryState_PreUnveil:
+    case SI_EntryState_PreUnveilUnowned:
+    case SI_EntryState_PreUnveilOwned:
+    case SI_EntryState_WaitingForUnveilUnowned:
+    case SI_EntryState_WaitingForUnveilOwned:
     case SI_EntryState_Unowned:
         return SI_Error_CannotClaimBid;
 

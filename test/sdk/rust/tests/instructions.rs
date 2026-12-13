@@ -140,19 +140,19 @@ fn builders_match_the_scripts() {
         config.group_number = g;
         config.block_number = b;
         config.total_entry_count = rng.u16();
-        config.total_mystery_count = rng.u16();
-        config.mystery_phase_duration = rng.u32();
-        config.mystery_start_price_lamports = rng.u64();
-        config.reveal_period_duration = rng.u32();
+        config.total_veiled_count = rng.u16();
+        config.veiled_phase_duration = rng.u32();
+        config.veiled_start_price_lamports = rng.u64();
+        config.unveil_period_duration = rng.u32();
         config.minimum_price_lamports = rng.u64();
         config.auction_duration = auction_duration;
         config.final_sale_duration = rng.u32();
         config.final_start_price_lamports = rng.u64();
         config.whitelist_duration = whitelist_duration;
         c.compare(&format!("CreateBlock (auction_duration {})", auction_duration), "admin_create_block_tx.sh",
-                  &args![admin, g, b, config.total_entry_count, config.total_mystery_count,
-                         config.mystery_phase_duration, config.mystery_start_price_lamports,
-                         config.reveal_period_duration, config.minimum_price_lamports, auction_duration,
+                  &args![admin, g, b, config.total_entry_count, config.total_veiled_count,
+                         config.veiled_phase_duration, config.veiled_start_price_lamports,
+                         config.unveil_period_duration, config.minimum_price_lamports, auction_duration,
                          config.final_sale_duration, config.final_start_price_lamports, whitelist_duration],
                   instruction::create_block(&admin, &config, None));
     }
@@ -181,8 +181,8 @@ fn builders_match_the_scripts() {
               instruction::set_metadata_bytes(&admin, g, b, i, start_index, &metadata_bytes).unwrap());
 
     let salts = [ rng.u64(), u64::MAX, 0 ];
-    c.compare("RevealEntries", "admin_reveal_entries_tx.sh", &args![admin, g, b, i, salts[0], salts[1], salts[2]],
-              instruction::reveal_entries(&admin, g, b, i, &salts).unwrap());
+    c.compare("UnveilEntries", "admin_unveil_entries_tx.sh", &args![admin, g, b, i, salts[0], salts[1], salts[2]],
+              instruction::unveil_entries(&admin, g, b, i, &salts).unwrap());
 
     for count in [ 1, 3, instruction::MAX_WHITELIST_ADD_ENTRIES ] {
         let addresses: Vec<Address> = (0..count).map(|_| rng.address()).collect();
@@ -311,5 +311,5 @@ fn builders_reject_invalid_inputs() {
                Some(BuildError::InvalidWhitelistCount));
     assert_eq!(instruction::set_metadata_bytes(&admin, 1, 2, 0, 0, &vec![ 0; 65536 ]).err(),
                Some(BuildError::TooManyBytes));
-    assert_eq!(instruction::reveal_entries(&admin, 1, 2, 0, &[ 0; 256 ]).err(), Some(BuildError::TooManyEntries));
+    assert_eq!(instruction::unveil_entries(&admin, 1, 2, 0, &[ 0; 256 ]).err(), Some(BuildError::TooManyEntries));
 }

@@ -46,9 +46,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal entries
+    # unveil entries
     assert user_bid_setup_11_0_e                                                                                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 11 0 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -107,15 +107,15 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal entries
+    # unveil entries
     assert user_bid_setup_11_1_h                                                                                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 11 1 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_11_1_i                                                                                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 11 1 2 $SALT2 $SALT3                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -195,15 +195,15 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal entries
+    # unveil entries
     assert user_bid_setup_11_2_h                                                                                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 11 2 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     assert user_bid_setup_11_2_i                                                                                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 11 2 2 $SALT2 $SALT3                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -242,16 +242,16 @@ if [ -z "$TESTS" ]; then
     sleep 21
 
     # The following entries now exist:
-    # 11 0 0 -- complete and revealed, but no auction, owned by rich_user1
-    # 11 0 1 -- complete and revealed, but no auction, unowned
-    # 11 1 0 -- complete, revealed, in long term auction, bid by rich_user1
-    # 11 1 1 -- complete, revealed, in long term auction, bid by rich_user2
-    # 11 1 2 -- complete, revealed, in long term auction, bid by rich_user2 overbidding rich_user1
-    # 11 1 3 -- complete, revealed, in long term auction, not bid on
-    # 11 2 0 -- complete, revealed, auction complete, bid by rich_user1
-    # 11 2 1 -- complete, revealed, auction complete, bid by rich_user2
-    # 11 2 2 -- complete, revealed, auction complete, bid by rich_user2 overbidding rich_user1
-    # 11 2 3 -- complete, revealed, auction complete, not bid on
+    # 11 0 0 -- complete and unveiled, but no auction, owned by rich_user1
+    # 11 0 1 -- complete and unveiled, but no auction, unowned
+    # 11 1 0 -- complete, unveiled, in long term auction, bid by rich_user1
+    # 11 1 1 -- complete, unveiled, in long term auction, bid by rich_user2
+    # 11 1 2 -- complete, unveiled, in long term auction, bid by rich_user2 overbidding rich_user1
+    # 11 1 3 -- complete, unveiled, in long term auction, not bid on
+    # 11 2 0 -- complete, unveiled, auction complete, bid by rich_user1
+    # 11 2 1 -- complete, unveiled, auction complete, bid by rich_user2
+    # 11 2 2 -- complete, unveiled, auction complete, bid by rich_user2 overbidding rich_user1
+    # 11 2 3 -- complete, unveiled, auction complete, not bid on
 fi
 
 

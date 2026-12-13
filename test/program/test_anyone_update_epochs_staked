@@ -36,7 +36,7 @@ if [ -z "$TESTS" ]; then
     solana_stake -u l delegate-stake -k $LEDGER/rich_user1.json $LEDGER/update_epochs_staked_stake.json $VOTE_PUBKEY  \
            >/dev/null 2>/dev/null
 
-    # 20 0: two entries, no mysteries, so it is revealable as soon as it is complete
+    # 20 0: two entries, no veiled entries, so it is unveilable as soon as it is complete
     assert anyone_update_epochs_staked_setup_a                                                                       \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 20 0 2 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                            \
@@ -63,9 +63,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # Reveal the entries
+    # Unveil the entries
     assert anyone_update_epochs_staked_setup_e                                                                       \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 20 0 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \

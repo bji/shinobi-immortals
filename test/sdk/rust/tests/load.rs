@@ -124,7 +124,7 @@ fn load_block_all_ways(entry: &Entry, block: &Account) -> Result<Block, Error> {
 }
 
 
-/// Returns a revealed, owned entry with distinctive metadata
+/// Returns an unveiled, owned entry with distinctive metadata
 fn owned_entry(rng: &mut Rng) -> Entry {
     let mut entry = make_entry(rng.u32(), rng.u32(), rng.u16(), None);
     entry.purchase_price_lamports = 1 + (rng.u64() >> 8);
@@ -271,18 +271,18 @@ fn entry_methods() {
     let mut rng = Rng::new("entry_methods");
     let mut entry = owned_entry(&mut rng);
 
-    // A revealed entry's metadata is available, at its current level
-    assert!(entry.is_revealed());
-    assert_eq!(entry.revealed_metadata().unwrap().random[0], entry.metadata.random[0]);
+    // An unveiled entry's metadata is available, at its current level
+    assert!(entry.is_unveiled());
+    assert_eq!(entry.unveiled_metadata().unwrap().random[0], entry.metadata.random[0]);
     let level = entry.current_level_metadata().unwrap();
     assert_eq!((level.attack(), level.defense()), (0xa, 0x7));
 
-    // An unrevealed entry's metadata is not final, and so not available
-    entry.reveal_sha256 = rng.bytes32();
-    assert!(!entry.is_revealed());
-    assert!(entry.revealed_metadata().is_none());
+    // A veiled entry's metadata is not final, and so not available
+    entry.unveil_sha256 = rng.bytes32();
+    assert!(!entry.is_unveiled());
+    assert!(entry.unveiled_metadata().is_none());
     assert!(entry.current_level_metadata().is_none());
-    entry.reveal_sha256 = [ 0; 32 ];
+    entry.unveil_sha256 = [ 0; 32 ];
 
     // An invalid level has no metadata, rather than panicking
     entry.level = 9;
@@ -315,30 +315,30 @@ fn entry_states() {
     let now = 1_800_000_000;
     let base = make_entry(rng.u32(), rng.u32(), rng.u16(), None);
     let mut block: Block = bytemuck::Zeroable::zeroed();
-    block.config.total_mystery_count = 10;
+    block.config.total_veiled_count = 10;
     block.block_start_timestamp = now - 1000;
-    block.config.mystery_phase_duration = 5000;
+    block.config.veiled_phase_duration = 5000;
 
-    // Unrevealed: the specific states need the block
+    // Veiled: the specific states need the block
     let mut entry = base;
-    entry.reveal_sha256 = [ 1; 32 ];
-    assert_eq!(entry.state(None, now), EntryState::PreReveal);
-    assert_eq!(entry.state(Some(&block), now), EntryState::PreRevealUnowned);
+    entry.unveil_sha256 = [ 1; 32 ];
+    assert_eq!(entry.state(None, now), EntryState::PreUnveil);
+    assert_eq!(entry.state(Some(&block), now), EntryState::PreUnveilUnowned);
     entry.purchase_price_lamports = 5;
-    assert_eq!(entry.state(Some(&block), now), EntryState::PreRevealOwned);
-    // Once every mystery is sold, the block is revealable
-    block.mysteries_sold_count = 10;
-    assert_eq!(entry.state(Some(&block), now), EntryState::WaitingForRevealOwned);
+    assert_eq!(entry.state(Some(&block), now), EntryState::PreUnveilOwned);
+    // Once every veiled entry is sold, the block is unveilable
+    block.veiled_sold_count = 10;
+    assert_eq!(entry.state(Some(&block), now), EntryState::WaitingForUnveilOwned);
     entry.purchase_price_lamports = 0;
-    assert_eq!(entry.state(Some(&block), now), EntryState::WaitingForRevealUnowned);
-    // Or once the mystery phase is over
-    block.mysteries_sold_count = 3;
-    assert_eq!(entry.state(Some(&block), now + 4001), EntryState::WaitingForRevealUnowned);
-    assert_eq!(entry.state(Some(&block), now + 4000), EntryState::PreRevealUnowned);
+    assert_eq!(entry.state(Some(&block), now), EntryState::WaitingForUnveilUnowned);
+    // Or once the veiled phase is over
+    block.veiled_sold_count = 3;
+    assert_eq!(entry.state(Some(&block), now + 4001), EntryState::WaitingForUnveilUnowned);
+    assert_eq!(entry.state(Some(&block), now + 4000), EntryState::PreUnveilUnowned);
 
-    // Revealed
+    // Unveiled
     let mut entry = base;
-    entry.reveal_timestamp = now - 100;
+    entry.unveil_timestamp = now - 100;
     entry.duration = 200;
     assert_eq!(entry.state(None, now), EntryState::Unowned);
     entry.has_auction = 1;

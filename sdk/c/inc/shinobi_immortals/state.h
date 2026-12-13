@@ -26,26 +26,27 @@ bool SI_pubkey_same(const SolPubkey *a, const SolPubkey *b);
 uint64_t SI_compute_block_size(uint16_t entry_count);
 
 
-// Returns true if every entry of [block] has been added, which completes the block and starts its mystery phase
+// Returns true if every entry of [block] has been added, which completes the block and starts its veiled phase
 bool SI_block_is_complete(const SI_Block *block);
 
 
-// Returns true if [block], which must be complete, has met its reveal criteria at time [unix_timestamp]: all of its
-// mysteries have been sold (which is the case at once for a block with no mysteries), or its mystery phase is over.
-bool SI_block_is_revealable(const SI_Block *block, SI_timestamp_t unix_timestamp);
+// Returns true if [block], which must be complete, has met its unveil criteria at time [unix_timestamp]: all of its
+// veiled entries have been sold (which is the case at once for a block with no veiled entries), or its veiled phase is
+// over.
+bool SI_block_is_unveilable(const SI_Block *block, SI_timestamp_t unix_timestamp);
 
 
-// Returns the timestamp at which the mystery phase of [block], which must be complete, ended (or will end), from which
-// the reveal grace period is measured.
+// Returns the timestamp at which the veiled phase of [block], which must be complete, ended (or will end), from which
+// the unveil grace period is measured.
 //
-// The mystery phase ends in one of two ways:
-// - All mysteries are sold (including the case where there are no mysteries at all).  The time at which that happened
-//   was recorded in mystery_phase_end_timestamp, by Buy when the last mystery was sold, or by AddEntriesToBlock when
-//   the block was completed with no mysteries.
-// - The mystery phase duration elapses with mysteries still unsold.  Nothing records that event, so
-//   mystery_phase_end_timestamp is still 0; the end of the phase is computed instead, as SI_block_is_revealable()
+// The veiled phase ends in one of two ways:
+// - All veiled entries are sold (including the case where there are no veiled entries at all).  The time at which that
+//   happened was recorded in veiled_phase_end_timestamp, by Buy when the last veiled entry was sold, or by
+//   AddEntriesToBlock when the block was completed with no veiled entries.
+// - The veiled phase duration elapses with veiled entries still unsold.  Nothing records that event, so
+//   veiled_phase_end_timestamp is still 0; the end of the phase is computed instead, as SI_block_is_unveilable()
 //   does.
-SI_timestamp_t SI_block_mystery_phase_end_timestamp(const SI_Block *block);
+SI_timestamp_t SI_block_veiled_phase_end_timestamp(const SI_Block *block);
 
 
 // Returns true if entry [entry_index] of the block whose account data is the [data_len] bytes at [data] has been
@@ -72,8 +73,8 @@ uint8_t SI_level_defense(const SI_LevelMetadata *level);
 
 // Entries -------------------------------------------------------------------------------------------------------------
 
-// Returns true if [entry] has been revealed, which makes its metadata final
-bool SI_entry_is_revealed(const SI_Entry *entry);
+// Returns true if [entry] has been unveiled, which makes its metadata final
+bool SI_entry_is_unveiled(const SI_Entry *entry);
 
 
 // Returns true if [entry] has been bought
@@ -84,11 +85,11 @@ bool SI_entry_is_purchased(const SI_Entry *entry);
 bool SI_entry_is_staked(const SI_Entry *entry);
 
 
-// Returns the metadata of [entry] if it has been revealed, or 0 (null) before then, when the metadata is not final
-const SI_EntryMetadata *SI_entry_revealed_metadata(const SI_Entry *entry);
+// Returns the metadata of [entry] if it has been unveiled, or 0 (null) before then, when the metadata is not final
+const SI_EntryMetadata *SI_entry_unveiled_metadata(const SI_Entry *entry);
 
 
-// Returns the metadata of the current level of [entry] if it has been revealed (and its level is valid), or 0 (null)
+// Returns the metadata of the current level of [entry] if it has been unveiled (and its level is valid), or 0 (null)
 const SI_LevelMetadata *SI_entry_current_level_metadata(const SI_Entry *entry);
 
 
@@ -98,9 +99,9 @@ const SI_LevelMetadata *SI_entry_current_level_metadata(const SI_Entry *entry);
 bool SI_entry_epochs_staked_is_current(const SI_Entry *entry, uint64_t current_epoch);
 
 
-// Returns the state of [entry] at time [unix_timestamp], exactly as the program decides it.  The specific pre-reveal
+// Returns the state of [entry] at time [unix_timestamp], exactly as the program decides it.  The specific pre-unveil
 // states can only be told apart with the entry's [block], which must then be complete; if [block] is 0 (null), an
-// unrevealed entry is SI_EntryState_PreReveal.
+// entry not yet unveiled is SI_EntryState_PreUnveil.
 SI_EntryState SI_entry_state(const SI_Entry *entry, const SI_Block *block, SI_timestamp_t unix_timestamp);
 
 

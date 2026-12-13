@@ -6,25 +6,25 @@
 // These are all of the states that an Entry can be in
 typedef enum SI_EntryState
 {
-    // Entry has not been revealed yet -- the specific pre-reveal state is not known
-    SI_EntryState_PreReveal                  = 0,
-    // Entry has not been revealed yet, and is not yet owned
-    SI_EntryState_PreRevealUnowned           = 1,
-    // Entry is owned, but the containing block has not met its reveal criteria yet
-    SI_EntryState_PreRevealOwned             = 2,
-    // The block containing the entry has met the reveal criteria, but the entry has not been revealed yet; it's unowned
-    SI_EntryState_WaitingForRevealUnowned    = 3,
-    // The block containing the entry has met the reveal criteria, but the entry has not been revealed yet; it's owned
-    SI_EntryState_WaitingForRevealOwned      = 4,
+    // Entry has not been unveiled yet -- the specific pre-unveil state is not known
+    SI_EntryState_PreUnveil                  = 0,
+    // Entry has not been unveiled yet, and is not yet owned
+    SI_EntryState_PreUnveilUnowned           = 1,
+    // Entry is owned, but the containing block has not met its unveil criteria yet
+    SI_EntryState_PreUnveilOwned             = 2,
+    // The block containing the entry has met the unveil criteria, but the entry has not been unveiled yet; it's unowned
+    SI_EntryState_WaitingForUnveilUnowned    = 3,
+    // The block containing the entry has met the unveil criteria, but the entry has not been unveiled yet; it's owned
+    SI_EntryState_WaitingForUnveilOwned      = 4,
     // Entry is in auction
     SI_EntryState_InAuction                  = 5,
     // Entry is past its auction and waiting to be claimed
     SI_EntryState_WaitingToBeClaimed         = 6,
     // Entry is past its auction end period but is not owned
     SI_EntryState_Unowned                    = 7,
-    // Entry is owned and revealed, but not staked
+    // Entry is owned and unveiled, but not staked
     SI_EntryState_Owned                      = 8,
-    // Entry is owned, revealed, and staked
+    // Entry is owned, unveiled, and staked
     SI_EntryState_OwnedAndStaked             = 9,
     // Entry's metadata has been reauthorized to another program.  This is a terminal state: the entry is retired, and
     // this program will not perform any further operation on it, other than letting losing bidders reclaim their bids.
@@ -114,44 +114,44 @@ typedef struct
     SolPubkey metaplex_metadata_pubkey;
 
     // This value is used in three ways:
-    // - It is the final price of the mystery at the end of this entry's mystery phase
+    // - It is the final price of the veiled entry at the end of this entry's veiled phase
     // - It is the starting price of an auction for this entry
-    // - It is the final price of the entry if it is unsold and not a mystery and past its auction phase
+    // - It is the final price of the entry if it is unsold and not a veiled entry and past its auction phase
     uint64_t minimum_price_lamports;
 
-    // If this is true, then when an entry is first revealed, if it is has not been sold already as a mystery, then it
-    // enters an auction period, with parameters defined by the values in [auction].  If this is false, then when an
-    // entry is first revealed, if it is has not been sold already as a mystery, it is immediately purchasable for a
-    // price that is determined by parameters in [non_auction];
+    // If this is true, then when an entry is first unveiled, if it is has not been sold already as a veiled entry,
+    // then it enters an auction period, with parameters defined by the values in [auction].  If this is false, then
+    // when an entry is first unveiled, if it is has not been sold already as a veiled entry, it is immediately
+    // purchasable for a price that is determined by parameters in [non_auction];
     bool has_auction;
 
-    // If [has_auction] is true, this is a number of seconds to add to entry reveal time to get the end of auction
+    // If [has_auction] is true, this is a number of seconds to add to entry unveil time to get the end of auction
     // time, which must be > 0.  It starts as the block's auction duration, and Bid increases it whenever a bid is
     // placed near the end of the auction (see AUCTION_EXTENSION_SECONDS in constants.h), so it is the length of the
     // auction so far.  If [has_auction] is false, this is the number of seconds it takes for the entry price to decay
     // from non_auction_start_price_lamports to minimum_price_lamports
     uint32_t duration;
 
-    // If [has_auction] is false, this is the initial price to sell revealed entry for, which must be
+    // If [has_auction] is false, this is the initial price to sell unveiled entry for, which must be
     // >= minimum_price_lamports.
     uint64_t non_auction_start_price_lamports;
 
-    // Before the entry is revealed, this holds the SHA-256 of the following values concatenated together:
-    // - The SHA-256 of the Entry metadata that will be supplied by the reveal transaction
+    // Before the entry is unveiled, this holds the SHA-256 of the following values concatenated together:
+    // - The SHA-256 of the Entry metadata that will be supplied by the unveil transaction
     // - 8 bytes of salt
-    // After the entry is revealed, this holds all zeroes
-    SI_sha256_t reveal_sha256;
+    // After the entry is unveiled, this holds all zeroes
+    SI_sha256_t unveil_sha256;
 
-    // Timestamp that the entry was revealed
-    SI_timestamp_t reveal_timestamp;
+    // Timestamp that the entry was unveiled
+    SI_timestamp_t unveil_timestamp;
 
-    // When an entry is purchased, this is the number of lamports it was purchased for.  If purchased before reveal,
+    // When an entry is purchased, this is the number of lamports it was purchased for.  If purchased before unveiling,
     // then this number of lamports is temporarily held in the program authority account and returned to the user on a
-    // Refund action, or transferred to the admin account on a Reveal action.  If purchased after reveal, then this
+    // Refund action, or transferred to the admin account on an Unveil action.  If purchased after unveiling, then this
     // number of lamports is transferred directly to the admin account.
     uint64_t purchase_price_lamports;
 
-    // If the entry was purchased as a mystery, but was not revealed before the end of the reveal grace period, the
+    // If the entry was purchased as a veiled entry, but was not unveiled before the end of the unveil grace period, the
     // user may request a refund, and the lamports that they used to purchase the entry will be returned to them.
     // If that happens, this value will be set to true.  This will prevent a subsequent attempt to refund the same
     // entry again.
@@ -228,5 +228,6 @@ typedef struct
 
 
 // Returns, in [result], the SHA-256 that an entry is added with (see SI_build_add_entries_to_block), and that its
-// reveal is checked against: the SHA-256 of the SHA-256 of its metadata followed by its salt (8 bytes, little-endian)
+// unveiling is checked against: the SHA-256 of the SHA-256 of its metadata followed by its salt (8 bytes,
+// little-endian)
 void SI_compute_entry_sha256(const SI_EntryMetadata *metadata, SI_salt_t salt, SI_sha256_t *result);

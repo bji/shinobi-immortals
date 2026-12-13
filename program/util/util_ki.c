@@ -130,7 +130,7 @@ static void harvest_ki(const Stake *stake, const SI_Block *block, SI_Entry *entr
         SI_compute_effective_stake_earnings(actual_earnings_lamports, stake->stake.delegation.stake);
 
     // The entry's life span, in whole days: from the time at which its block was completed to the current time.  The
-    // block was completed before the entry was revealed, and so before it could be staked, so the current time is
+    // block was completed before the entry was unveiled, and so before it could be staked, so the current time is
     // normally later; but Clock.unix_timestamp is an estimate that could in principle step backwards slightly, so a
     // current time earlier than the block's completion is treated as a life span of zero.
     uint64_t lifespan_days = (clock->unix_timestamp > block->block_start_timestamp) ?

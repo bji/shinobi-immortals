@@ -364,7 +364,7 @@ compare "AddEntriesToBlock (200 byte uri)" admin_add_entries_to_block_tx.sh $ADM
         `printf 'x%.0s' \`seq 1 200\`` none 7 `random_hex 32` `random_hex 32`
 compare "SetMetadataBytes" admin_set_metadata_bytes_tx.sh $ADMIN $G $B $I $((`random_number 2` % 2000))               \
         `dd if=/dev/urandom bs=700 count=1 2> /dev/null | base64 | tr -d '\n'`
-compare "RevealEntries" admin_reveal_entries_tx.sh $ADMIN $G $B $I `random_number 8` 18446744073709551615 0
+compare "UnveilEntries" admin_unveil_entries_tx.sh $ADMIN $G $B $I `random_number 8` 18446744073709551615 0
 for COUNT in 1 3 28; do
     ADDRESSES=
     for J in `seq 1 $COUNT`; do

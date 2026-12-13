@@ -104,9 +104,9 @@ if should_run_test admin_set_metadata_bytes_incomplete_block; then
 fi
 
 
-if should_run_test admin_set_metadata_bytes_unrevealable_block; then
+if should_run_test admin_set_metadata_bytes_not_unveilable_block; then
     # Test with block 3 0
-    assert_fail admin_set_metadata_bytes_unrevealable_block                                                          \
+    assert_fail admin_set_metadata_bytes_not_unveilable_block                                                        \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f0'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 3 0 0 0 \`echo -n "01" | base64\`                                                             \
@@ -117,7 +117,7 @@ fi
 
 
 if [ -z "$TESTS" ]; then
-    # Buy one entry to make the block revealable
+    # Buy one entry to make the block unveilable
     assert admin_set_metadata_bytes_setup                                                                            \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh $ADMIN_PUBKEY $RICH_USER1_PUBKEY                  \
          3 0 0 \`lamports_from_sol 10000\`                                                                           \

@@ -1,6 +1,6 @@
 
 # Make sure that the admin has signed the tx
-if should_run_test admin_reveal_entries_no_auth; then
+if should_run_test admin_unveil_entries_no_auth; then
     # Test with block 4 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 4 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
@@ -8,7 +8,7 @@ if should_run_test admin_reveal_entries_no_auth; then
     METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                  \
                                                     pubkey $METAPLEX_PROGRAM_PUBKEY                                  \
                                                     pubkey $MINT_PUBKEY ]`
-    assert_fail admin_reveal_entries_no_auth                                                                         \
+    assert_fail admin_unveil_entries_no_auth                                                                         \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ec'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -21,7 +21,7 @@ if should_run_test admin_reveal_entries_no_auth; then
            account $METAPLEX_PROGRAM_PUBKEY                                                                          \
            account $ENTRY_PUBKEY w                                                                                   \
            account $METADATA_PUBKEY w                                                                                \
-           // Instruction code 5 = RevealEntriesData //                                                              \
+           // Instruction code 5 = UnveilEntriesData //                                                              \
            u8 5                                                                                                      \
            u16 0                                                                                                     \
            u64 0"                                                                                                    \
@@ -33,7 +33,7 @@ fi
 
 
 # Incorrect number of accounts
-if should_run_test admin_reveal_entries_incorrect_number_of_accounts; then
+if should_run_test admin_unveil_entries_incorrect_number_of_accounts; then
     # Test with block 4 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 4 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
@@ -41,7 +41,7 @@ if should_run_test admin_reveal_entries_incorrect_number_of_accounts; then
     METADATA_PUBKEY=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                  \
                                                     pubkey $METAPLEX_PROGRAM_PUBKEY                                  \
                                                     pubkey $MINT_PUBKEY ]`
-    assert_fail admin_reveal_entries_incorrect_number_of_accounts                                                    \
+    assert_fail admin_unveil_entries_incorrect_number_of_accounts                                                    \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ea'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -54,7 +54,7 @@ if should_run_test admin_reveal_entries_incorrect_number_of_accounts; then
            account $METAPLEX_PROGRAM_PUBKEY                                                                          \
            account $ENTRY_PUBKEY w                                                                                   \
            // Missing metaplex metadata        //                                                                    \
-           // Instruction code 5 = RevealEntriesData //                                                              \
+           // Instruction code 5 = UnveilEntriesData //                                                              \
            u8 5                                                                                                      \
            u16 0                                                                                                     \
            u64 0"                                                                                                    \
@@ -66,7 +66,7 @@ fi
 
 
 # Short data
-if should_run_test admin_reveal_entries_short_data; then
+if should_run_test admin_unveil_entries_short_data; then
     # Test with block 4 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 4 u32 0 ]`
     MINT_PUBKEY0=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
@@ -79,7 +79,7 @@ if should_run_test admin_reveal_entries_short_data; then
     METADATA_PUBKEY1=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                 \
                                                      pubkey $METAPLEX_PROGRAM_PUBKEY                                 \
                                                      pubkey $MINT_PUBKEY1 ]`
-    assert_fail admin_reveal_entries_short_data                                                                      \
+    assert_fail admin_unveil_entries_short_data                                                                      \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -94,7 +94,7 @@ if should_run_test admin_reveal_entries_short_data; then
            account $METADATA_PUBKEY0 w                                                                               \
            account $ENTRY_PUBKEY1 w                                                                                  \
            account $METADATA_PUBKEY1 w                                                                               \
-           // Instruction code 5 = RevealEntriesData //                                                              \
+           // Instruction code 5 = UnveilEntriesData //                                                              \
            u8 5                                                                                                      \
            u16 0                                                                                                     \
            // Should be two SHA-256 values here to match the two pairs of entry accounts //                          \
@@ -107,7 +107,7 @@ fi
 
 
 # Long data
-if should_run_test admin_reveal_entries_long_data; then
+if should_run_test admin_unveil_entries_long_data; then
     # Test with block 4 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 4 u32 0 ]`
     MINT_PUBKEY0=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
@@ -120,7 +120,7 @@ if should_run_test admin_reveal_entries_long_data; then
     METADATA_PUBKEY1=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                 \
                                                     pubkey $METAPLEX_PROGRAM_PUBKEY                                  \
                                                     pubkey $MINT_PUBKEY1 ]`
-    assert_fail admin_reveal_entries_long_data                                                                       \
+    assert_fail admin_unveil_entries_long_data                                                                       \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -135,7 +135,7 @@ if should_run_test admin_reveal_entries_long_data; then
            account $METADATA_PUBKEY0 w                                                                               \
            account $ENTRY_PUBKEY1 w                                                                                  \
            account $METADATA_PUBKEY1 w                                                                               \
-           // Instruction code 5 = RevealEntriesData //                                                              \
+           // Instruction code 5 = UnveilEntriesData //                                                              \
            u8 5                                                                                                      \
            u16 0                                                                                                     \
            // Should be two SHA-256 values here to match the two pairs of entry accounts //                          \
@@ -148,7 +148,7 @@ fi
 
 
 # Bad block
-if should_run_test admin_reveal_entries_bad_block; then
+if should_run_test admin_unveil_entries_bad_block; then
     # Test with block 4 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 4 u32 0 ]`
     MINT_PUBKEY0=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
@@ -161,7 +161,7 @@ if should_run_test admin_reveal_entries_bad_block; then
     METADATA_PUBKEY1=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                 \
                                                      pubkey $METAPLEX_PROGRAM_PUBKEY                                 \
                                                      pubkey $MINT_PUBKEY1 ]`
-    assert_fail admin_reveal_entries_bad_block                                                                       \
+    assert_fail admin_unveil_entries_bad_block                                                                       \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -176,7 +176,7 @@ if should_run_test admin_reveal_entries_bad_block; then
            account $METADATA_PUBKEY0 w                                                                               \
            account $ENTRY_PUBKEY1 w                                                                                  \
            account $METADATA_PUBKEY1 w                                                                               \
-           // Instruction code 5 = RevealEntriesData //                                                              \
+           // Instruction code 5 = UnveilEntriesData //                                                              \
            u8 5                                                                                                      \
            u16 0                                                                                                     \
            u64 0 1"                                                                                                  \
@@ -190,7 +190,7 @@ fi
 # Create the block needed for this test
 if [ -z "$TESTS" ]; then
     # Test with block 4 0
-    assert admin_reveal_entries_setup                                                                                \
+    assert admin_unveil_entries_setup                                                                                \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 4 0 2 1 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                                \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
@@ -208,18 +208,18 @@ SHA2560=`compute_metadata_sha256 $METADATA0 $SALT0`
 SHA2561=`compute_metadata_sha256 $METADATA1 $SALT1`
 
 # Incomplete block
-if should_run_test admin_reveal_entries_incomplete_block; then
+if should_run_test admin_unveil_entries_incomplete_block; then
     # Test with block 4 0
-    assert_fail admin_reveal_entries_incomplete_block                                                                \
+    assert_fail admin_unveil_entries_incomplete_block                                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ef'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 4 0 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
 fi
 
-# Add entries to block to make it complete but not revealable
+# Add entries to block to make it complete but not unveilable
 if [ -z "$TESTS" ]; then
     assert admin_set_metadata_bytes_bytes_incomplete_block_setup2                                                    \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
@@ -230,12 +230,12 @@ if [ -z "$TESTS" ]; then
 fi
 
 
-# Unrevealable block
-if should_run_test admin_reveal_entries_unrevealable_block; then
+# Not unveilable block
+if should_run_test admin_unveil_entries_not_unveilable_block; then
     # Test with block 4 0
-    assert_fail admin_reveal_entries_unrevealable_block                                                              \
+    assert_fail admin_unveil_entries_not_unveilable_block                                                            \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f0'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 4 0 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -243,9 +243,9 @@ if should_run_test admin_reveal_entries_unrevealable_block; then
 fi
 
 
-# Buy entry in block to make it revealable and set metadata bytes for both entries
+# Buy entry in block to make it unveilable and set metadata bytes for both entries
 if [ -z "$TESTS" ]; then
-    assert admin_reveal_entries_setup                                                                                \
+    assert admin_unveil_entries_setup                                                                                \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh $ADMIN_PUBKEY $RICH_USER1_PUBKEY                  \
         4 0 0 \`lamports_from_sol 10000\`                                                                            \
         | solxact hash l                                                                                             \
@@ -253,13 +253,13 @@ if [ -z "$TESTS" ]; then
         | solxact submit l 2>&1`
     BYTE_0=`echo -n 0 | base64 | tr -d '\n'`
     BYTE_1=`echo -n 1 | base64 | tr -d '\n'`
-    assert admin_reveal_entries_setup2                                                                               \
+    assert admin_unveil_entries_setup2                                                                               \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 4 0 0 0 $BYTE_0                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    assert admin_reveal_entries_setup3                                                                               \
+    assert admin_unveil_entries_setup3                                                                               \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 4 0 1 0 $BYTE_1                                                                               \
         | solxact hash l                                                                                             \
@@ -268,12 +268,12 @@ if [ -z "$TESTS" ]; then
 fi
 
     
-# Last entry to reveal exceeds number of entries in block
-if should_run_test admin_reveal_entries_exceed_entries; then
+# Last entry to unveil exceeds number of entries in block
+if should_run_test admin_unveil_entries_exceed_entries; then
     # Test with block 4 0
-    assert_fail admin_reveal_entries_exceed_entries                                                                  \
+    assert_fail admin_unveil_entries_exceed_entries                                                                  \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x515'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 4 0 1 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -282,7 +282,7 @@ fi
 
 
 # Bad entry account
-if should_run_test admin_reveal_entries_bad_entry; then
+if should_run_test admin_unveil_entries_bad_entry; then
     # Test with block 4 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 4 u32 0 ]`
     MINT_PUBKEY0=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
@@ -295,7 +295,7 @@ if should_run_test admin_reveal_entries_bad_entry; then
     METADATA_PUBKEY1=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                 \
                                                      pubkey $METAPLEX_PROGRAM_PUBKEY                                 \
                                                      pubkey $MINT_PUBKEY1 ]`
-    assert_fail admin_reveal_entries_bad_entry                                                                       \
+    assert_fail admin_unveil_entries_bad_entry                                                                       \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x452'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -310,7 +310,7 @@ if should_run_test admin_reveal_entries_bad_entry; then
            account $METADATA_PUBKEY0 w                                                                               \
            account $ENTRY_PUBKEY0 w                                                                                  \
            account $METADATA_PUBKEY1 w                                                                               \
-           // Instruction code 5 = RevealEntriesData //                                                              \
+           // Instruction code 5 = UnveilEntriesData //                                                              \
            u8 5                                                                                                      \
            u16 0                                                                                                     \
            u64 0 1"                                                                                                  \
@@ -322,7 +322,7 @@ fi
 
 
 # Bad metadata account
-if should_run_test admin_reveal_entries_bad_metadata; then
+if should_run_test admin_unveil_entries_bad_metadata; then
     # Test with block 4 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 4 u32 0 ]`
     MINT_PUBKEY0=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
@@ -335,7 +335,7 @@ if should_run_test admin_reveal_entries_bad_metadata; then
     METADATA_PUBKEY1=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                 \
                                                      pubkey $METAPLEX_PROGRAM_PUBKEY                                 \
                                                      pubkey $MINT_PUBKEY1 ]`
-    assert_fail admin_reveal_entries_bad_metadata                                                                    \
+    assert_fail admin_unveil_entries_bad_metadata                                                                    \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x453'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -350,7 +350,7 @@ if should_run_test admin_reveal_entries_bad_metadata; then
            account $STATE_PUBKEY w                                                                                  \
            account $ENTRY_PUBKEY1 w                                                                                  \
            account $METADATA_PUBKEY1 w                                                                               \
-           // Instruction code 5 = RevealEntriesData //                                                              \
+           // Instruction code 5 = UnveilEntriesData //                                                              \
            u8 5                                                                                                      \
            u16 0                                                                                                     \
            u64 0 1"                                                                                                  \
@@ -362,7 +362,7 @@ fi
 
 
 # Entry account is not the entry at the index given by the destination_index
-if should_run_test admin_reveal_entries_wrong_entry; then
+if should_run_test admin_unveil_entries_wrong_entry; then
     # Test with block 4 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 4 u32 0 ]`
     MINT_PUBKEY0=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
@@ -375,7 +375,7 @@ if should_run_test admin_reveal_entries_wrong_entry; then
     METADATA_PUBKEY1=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                 \
                                                      pubkey $METAPLEX_PROGRAM_PUBKEY                                 \
                                                      pubkey $MINT_PUBKEY1 ]`
-    assert_fail admin_reveal_entries_wrong_entry                                                                     \
+    assert_fail admin_unveil_entries_wrong_entry                                                                     \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x452'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -390,7 +390,7 @@ if should_run_test admin_reveal_entries_wrong_entry; then
            account $METADATA_PUBKEY0 w                                                                               \
            account $ENTRY_PUBKEY0 w                                                                                  \
            account $STATE_PUBKEY w                                                                                  \
-           // Instruction code 5 = RevealEntriesData //                                                              \
+           // Instruction code 5 = UnveilEntriesData //                                                              \
            u8 5                                                                                                      \
            u16 0                                                                                                     \
            u64 0 1"                                                                                                  \
@@ -402,11 +402,11 @@ fi
 
 
 # Mismatched SHA-256
-if should_run_test admin_reveal_entries_mismatched_sha256; then
+if should_run_test admin_unveil_entries_mismatched_sha256; then
     # Test with block 4 0
-    assert_fail admin_reveal_entries_mismatched_sha256                                                               \
+    assert_fail admin_unveil_entries_mismatched_sha256                                                               \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f6'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 4 0 0 $SALT1 $SALT0                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -415,49 +415,49 @@ fi
 
 
 # Success
-if should_run_test admin_reveal_entries_success; then
+if should_run_test admin_unveil_entries_success; then
     # Test with block 4 0
-    assert admin_reveal_entries_success                                                                              \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    assert admin_unveil_entries_success                                                                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 4 0 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
 
-    # Check that the entries' reveal_timestamp got set; and that its SHA-256 got cleared
+    # Check that the entries' unveil_timestamp got set; and that its SHA-256 got cleared
     ENTRY_JSON=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 4 0 0`
-    ENTRY_SHA256=`echo "$ENTRY_JSON" | jq -r .reveal_sha256`
+    ENTRY_SHA256=`echo "$ENTRY_JSON" | jq -r .unveil_sha256`
     if [ "$ENTRY_SHA256" != "0000000000000000000000000000000000000000000000000000000000000000" ]; then
-        echo "FAIL: admin_reveal_entries_success: sha256 of entry 0 not cleared:"
+        echo "FAIL: admin_unveil_entries_success: sha256 of entry 0 not cleared:"
         echo $ENTRY_SHA256
         exit 1
     fi
-    ENTRY_REVEAL_TIMESTAMP=`echo "$ENTRY_JSON" | jq -r .reveal_timestamp`
-    if [ -z "$ENTRY_REVEAL_TIMESTAMP" -o $ENTRY_REVEAL_TIMESTAMP = 0 ]; then
-        echo "FAIL: admin_reveal_entries_success: reveal_timestamp of entry 0 was not set"
+    ENTRY_UNVEIL_TIMESTAMP=`echo "$ENTRY_JSON" | jq -r .unveil_timestamp`
+    if [ -z "$ENTRY_UNVEIL_TIMESTAMP" -o $ENTRY_UNVEIL_TIMESTAMP = 0 ]; then
+        echo "FAIL: admin_unveil_entries_success: unveil_timestamp of entry 0 was not set"
         exit 1
     fi
     ENTRY_JSON=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 4 0 1`
-    ENTRY_SHA256=`echo "$ENTRY_JSON" | jq -r .reveal_sha256`
+    ENTRY_SHA256=`echo "$ENTRY_JSON" | jq -r .unveil_sha256`
     if [ "$ENTRY_SHA256" != "0000000000000000000000000000000000000000000000000000000000000000" ]; then
-        echo "FAIL: admin_reveal_entries_success: sha256 of entry 1 not cleared:"
+        echo "FAIL: admin_unveil_entries_success: sha256 of entry 1 not cleared:"
         echo $ENTRY_SHA256
         exit 1
     fi
-    ENTRY_REVEAL_TIMESTAMP=`echo "$ENTRY_JSON" | jq -r .reveal_timestamp`
-    if [ -z "$ENTRY_REVEAL_TIMESTAMP" -o $ENTRY_REVEAL_TIMESTAMP = 0 ]; then
-        echo "FAIL: admin_reveal_entries_success: reveal_timestamp of entry 1 was not set"
+    ENTRY_UNVEIL_TIMESTAMP=`echo "$ENTRY_JSON" | jq -r .unveil_timestamp`
+    if [ -z "$ENTRY_UNVEIL_TIMESTAMP" -o $ENTRY_UNVEIL_TIMESTAMP = 0 ]; then
+        echo "FAIL: admin_unveil_entries_success: unveil_timestamp of entry 1 was not set"
         exit 1
     fi
 fi
 
 
-# Re-revealing already revealed entry
-if should_run_test admin_reveal_entries_rereveal; then
+# Unveiling an already unveiled entry
+if should_run_test admin_unveil_entries_reunveil; then
     # Test with block 4 0
-    assert_fail admin_reveal_entries_rereveal                                                                        \
+    assert_fail admin_unveil_entries_reunveil                                                                        \
         'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f1'                 \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 4 0 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -468,14 +468,14 @@ fi
 # ---------------------------------------------------------------------------------------------------------------------
 # Full-length name, title and uri (current_issues.txt issue 19).  LevelMetadata.name is 32 bytes, the Metaplex
 # maximum, and LevelMetadata.uri is 200 bytes, also the Metaplex maximum.  LevelMetadata.title is 40 bytes and is not
-# part of the Metaplex metadata.  A value that fills its field has no terminating zero.  Revealing an entry writes its
+# part of the Metaplex metadata.  A value that fills its field has no terminating zero.  Unveiling an entry writes its
 # level 0 name and uri into its Metaplex metadata, which must receive them in full (and without reading beyond their
-# fields).  So reveal an entry whose level 0 name, title and uri fill their fields, then check the entry (as decoded by
+# fields).  So unveil an entry whose level 0 name, title and uri fill their fields, then check the entry (as decoded by
 # scripts/show.sh) and the Metaplex metadata account.
 # ---------------------------------------------------------------------------------------------------------------------
 
-if should_run_test admin_reveal_entries_full_length_name_title_and_uri; then
-    TEST_NAME=admin_reveal_entries_full_length_name_title_and_uri
+if should_run_test admin_unveil_entries_full_length_name_title_and_uri; then
+    TEST_NAME=admin_unveil_entries_full_length_name_title_and_uri
     # 32 byte name, 40 byte title, and 200 byte uri; none has a terminating zero within its field
     FULL_NAME="ABCDEFGHIJKLMNOPQRSTUVWXYZ012345"
     FULL_TITLE="Master Swordsman of the Northern Seaside"
@@ -502,7 +502,7 @@ if should_run_test admin_reveal_entries_full_length_name_title_and_uri; then
     FULL_SALT=7
     FULL_SHA256=`compute_metadata_sha256 $FULL_METADATA $FULL_SALT`
 
-    # 4 1: one entry and no mysteries, so it is revealable as soon as it is complete
+    # 4 1: one entry, not sold veiled, so it is unveilable as soon as it is complete
     assert ${TEST_NAME}_create_block                                                                                 \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 4 1 1 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                            \
@@ -527,8 +527,8 @@ if should_run_test admin_reveal_entries_full_length_name_title_and_uri; then
             | solxact sign $LEDGER/admin.json                                                                        \
             | solxact submit l 2>&1`
     done
-    assert ${TEST_NAME}_reveal                                                                                       \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    assert ${TEST_NAME}_unveil                                                                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 4 1 0 $FULL_SALT                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \

@@ -142,7 +142,7 @@ if [ -z "$TESTS" ]; then
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     
-    # 8 1 -- mystery, still in mystery phase
+    # 8 1 -- veiled entry, still in veiled phase
     # create block
     assert user_buy_setup_8_1_a                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
@@ -159,7 +159,7 @@ if [ -z "$TESTS" ]; then
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     
-    # 8 2 -- mystery, past mystery phase, not revealed
+    # 8 2 -- veiled entry, past veiled phase, not unveiled
     # create block
     assert user_buy_setup_8_2_a                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
@@ -176,7 +176,7 @@ if [ -z "$TESTS" ]; then
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     
-    # 8 3 -- mystery, past mystery phase, revealed
+    # 8 3 -- veiled entry, past veiled phase, unveiled
     # create block
     assert user_buy_setup_8_3_a                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
@@ -192,7 +192,7 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # Ensure it's been 2 seconds so that the block is past its mystery phase
+    # Ensure it's been 2 seconds so that the block is past its veiled phase
     sleep 2
     # set metadata for entry 0
     assert user_buy_setup_8_3_c                                                                                      \
@@ -208,15 +208,15 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal
+    # unveil
     assert user_buy_setup_8_3_e                                                                                      \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 3 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     
-    # 8 4 -- no mystery, in auction
+    # 8 4 -- no veiled entries, in auction
     # create block
     assert user_buy_setup_8_4_a                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
@@ -246,15 +246,15 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal
+    # unveil
     assert user_buy_setup_8_4_e                                                                                      \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 4 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     
-    # 8 5 -- no mystery, past auction
+    # 8 5 -- no veiled entries, past auction
     # create block
     assert user_buy_setup_8_5_a                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
@@ -284,9 +284,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal
+    # unveil
     assert user_buy_setup_8_5_e                                                                                      \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 5 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -299,7 +299,7 @@ if [ -z "$TESTS" ]; then
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     
-    # 8 6 -- no mystery, no auction, not revealed
+    # 8 6 -- no veiled entries, no auction, not unveiled
     assert user_buy_setup_8_6_a                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 6 2 0 0 \`lamports_from_sol 1000\` $((24*60*60))                                            \
@@ -329,7 +329,7 @@ if [ -z "$TESTS" ]; then
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     
-    # 8 7 -- no mystery, no auction, revealed
+    # 8 7 -- no veiled entries, no auction, unveiled
     assert user_buy_setup_8_7_a                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 7 2 0 0 \`lamports_from_sol 1000\` $((24*60*60))                                            \
@@ -358,9 +358,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal
+    # unveil
     assert user_buy_setup_8_7_e                                                                                      \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 7 0 $SALT0 $SALT1                                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -546,9 +546,9 @@ if should_run_test user_buy_wrong_mint; then
 fi
 
 
-# Entry waiting for reveal when past mystery phase
-if should_run_test user_buy_waiting_for_reveal_1; then
-    assert_fail user_buy_waiting_for_reveal_1                                                                        \
+# Entry waiting for unveiling when past veiled phase
+if should_run_test user_buy_waiting_for_unveil_1; then
+    assert_fail user_buy_waiting_for_unveil_1                                                                        \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f8'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 2 0 0                                                                    \
@@ -558,9 +558,9 @@ if should_run_test user_buy_waiting_for_reveal_1; then
 fi
 
 
-# Entry waiting for reveal when no mystery, no auction
-if should_run_test user_buy_waiting_for_reveal_2; then
-    assert_fail user_buy_waiting_for_reveal_2                                                                        \
+# Entry waiting for unveiling when no veiled entries, no auction
+if should_run_test user_buy_waiting_for_unveil_2; then
+    assert_fail user_buy_waiting_for_unveil_2                                                                        \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f8'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 6 0 0                                                                    \
@@ -594,11 +594,11 @@ if should_run_test user_buy_past_auction; then
 fi
 
 
-# Buy in pre reveal unowned state, ensure that the purchase price is put into escrow in the authority account
-if should_run_test user_buy_mystery; then
+# Buy in pre unveil unowned state, ensure that the purchase price is put into escrow in the authority account
+if should_run_test user_buy_veiled; then
     # Get balance of authority account
     AUTHORITY_BALANCE=`lamports_from_sol \`account_balance $AUTHORITY_PUBKEY\``
-    assert user_buy_mystery                                                                                          \
+    assert user_buy_veiled                                                                                          \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 8 1 0 \`lamports_from_sol 10000\`                                          \
         | solxact hash l                                                                                             \
@@ -607,12 +607,12 @@ if should_run_test user_buy_mystery; then
     # Get new balance of authority account
     NEW_AUTHORITY_BALANCE=`lamports_from_sol \`account_balance $AUTHORITY_PUBKEY\``
     if [ "0$NEW_AUTHORITY_BALANCE" -le "0$AUTHORITY_BALANCE" ]; then
-        echo "FAIL: user_buy_mystery: authority account did not increase in balance"
+        echo "FAIL: user_buy_veiled: authority account did not increase in balance"
         exit 1
     fi
-    # Now reveal the purchased mystery and ensure that the SOL moves from the authority to the admin
+    # Now unveil the purchased veiled entry and ensure that the SOL moves from the authority to the admin
     # set metadata for entry 0
-    assert user_buy_mystery_reveal_setup                                                                             \
+    assert user_buy_veiled_unveil_setup                                                                              \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 8 1 0 0 $BYTE_0                                                                               \
         | solxact hash l                                                                                             \
@@ -620,8 +620,8 @@ if should_run_test user_buy_mystery; then
         | solxact submit l 2>&1`
     # Get the balance of admin account
     ADMIN_BALANCE=`lamports_from_sol \`account_balance $ADMIN_PUBKEY\``
-    assert user_buy_mystery_reveal                                                                                   \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    assert user_buy_veiled_unveil                                                                                    \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 1 0 $SALT0                                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -631,17 +631,17 @@ if should_run_test user_buy_mystery; then
     # Get the new balance of the authority account
     AUTHORITY_BALANCE=`lamports_from_sol \`account_balance $AUTHORITY_PUBKEY\``
     if [ "0$NEW_ADMIN_BALANCE" -le "0$ADMIN_BALANCE" ]; then
-        echo "FAIL: user_buy_mystery: admin account did not increase in balance"
+        echo "FAIL: user_buy_veiled: admin account did not increase in balance"
         exit 1
     fi
     if [ "0$NEW_AUTHORITY_BALANCE" -le "0$AUTHORITY_BALANCE" ]; then
-        echo "FAIL: user_buy_mystery: authority account did not decrease in balance"
+        echo "FAIL: user_buy_veiled: authority account did not decrease in balance"
         exit 1
     fi
 fi
 
 
-# Buy in post reveal unowned state, ensure that the purchase price is put into admin account
+# Buy in post unveil unowned state, ensure that the purchase price is put into admin account
 if should_run_test user_buy_normal; then
     # Get balance of admin account
     ADMIN_BALANCE=`lamports_from_sol \`account_balance $ADMIN_PUBKEY\``
@@ -747,7 +747,7 @@ if should_run_test user_buy_with_whitelist; then
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
 
-    # 8 8 -- no mystery, no auction, revealed
+    # 8 8 -- no veiled entries, no auction, unveiled
     assert user_buy_whitelist_setup_8_8_b                                                                            \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 8 8 3 0 0 \`lamports_from_sol 1000\` $((24*60*60))                                            \
@@ -789,9 +789,9 @@ if should_run_test user_buy_with_whitelist; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal
+    # unveil
     assert user_buy_whitelist_setup_8_8_h                                                                            \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 8 8 0 $SALT0 $SALT1 $SALT2                                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \

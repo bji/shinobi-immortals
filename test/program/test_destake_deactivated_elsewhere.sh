@@ -266,7 +266,7 @@ ELSEWHERE_STAKE_A_PUBKEY=`solxact pubkey $LEDGER/elsewhere_stake_a.json`
 ELSEWHERE_STAKE_B_PUBKEY=`solxact pubkey $LEDGER/elsewhere_stake_b.json`
 ELSEWHERE_STAKE_C_PUBKEY=`solxact pubkey $LEDGER/elsewhere_stake_c.json`
 
-# Create block 1 0: complete and revealed, with three entries
+# Create block 1 0: complete and unveiled, with three entries
 assert destake_deactivated_setup_create_block                                                                        \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                             \
      $ADMIN_PUBKEY 1 0 3 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                                \
@@ -296,9 +296,9 @@ for i in 0 1 2; do
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
 done
-# Reveal the entries
-assert destake_deactivated_setup_reveal                                                                              \
-`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                           \
+# Unveil the entries
+assert destake_deactivated_setup_unveil                                                                              \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                           \
      $ADMIN_PUBKEY 1 0 0 $SALT0 $SALT1 $SALT2                                                                        \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \

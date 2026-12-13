@@ -139,7 +139,7 @@ static uint64_t anyone_settle_winning_bid(const SolParameters *params)
     // the bidder's account.  Anyone else must wait until SETTLE_WINNING_BID_DELAY_SECONDS have passed since the end
     // of the auction, which is the same end of auction that SI_entry_state uses.
     if (!SolPubkey_same(funding_account->key, bidder_account->key) &&
-        ((entry->reveal_timestamp + entry->duration + ((SI_timestamp_t) SETTLE_WINNING_BID_DELAY_SECONDS)) >
+        ((entry->unveil_timestamp + entry->duration + ((SI_timestamp_t) SETTLE_WINNING_BID_DELAY_SECONDS)) >
          clock.unix_timestamp)) {
         return SI_Error_OnlyBidderCanSettleYet;
     }

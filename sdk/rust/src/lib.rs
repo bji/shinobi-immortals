@@ -36,7 +36,7 @@
 //!     return Err(ProgramError::MissingRequiredSignature);
 //! }
 //!
-//! // Only a revealed entry's metadata is final
+//! // Only an unveiled entry's metadata is final
 //! let level = entry.current_level_metadata().ok_or(ProgramError::InvalidAccountData)?;
 //! let attack = level.attack();
 //! let defense = level.defense();
@@ -45,9 +45,9 @@
 //!
 //! Things that a game should know about the fields of an entry:
 //!
-//! - **Reveal.**  An entry's metadata (its form, skill, and Ki factor at every level, and its random numbers) is final
-//!   only once the entry is revealed.  Before then, it may be incomplete, and the admin may still change it.  Use
-//!   [`Entry::revealed_metadata`] or [`Entry::current_level_metadata`], which give the metadata only for revealed
+//! - **Unveil.**  An entry's metadata (its form, skill, and Ki factor at every level, and its random numbers) is final
+//!   only once the entry is unveiled.  Before then, it may be incomplete, and the admin may still change it.  Use
+//!   [`Entry::unveiled_metadata`] or [`Entry::current_level_metadata`], which give the metadata only for unveiled
 //!   entries.
 //! - **Reauthorization.**  An entry whose `reauthorized` flag is set has been moved to another program, and its
 //!   entry account here is no longer maintained.  [`load::verify_immortal`] rejects such entries.

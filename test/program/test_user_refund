@@ -83,7 +83,7 @@ SHA2562=`compute_metadata_sha256 $METADATA2 $SALT2`
 
 
 if [ -z "$TESTS" ]; then
-   # 9 1 -- Complete with long mystery reveal period
+   # 9 1 -- Complete with long unveil period
    # create block
     assert user_refund_setup_9_1_a                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
@@ -99,16 +99,16 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # rich_user1.json buy mystery 9 1 0
+    # rich_user1.json buy veiled entry 9 1 0
     assert user_buy_setup_9_1_c                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 9 1 0 \`lamports_from_sol 10000\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    # Block 9 1 is now in mystery reveal phase since mystery phase ended when entry 0 was bought
+    # Block 9 1 is now in unveil phase since veiled phase ended when entry 0 was bought
     
-    # 9 2 -- Complete with short mystery reveal period.
+    # 9 2 -- Complete with short unveil period.
     # create block
     assert user_refund_setup_9_2_a                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
@@ -131,38 +131,38 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # rich_user1.json buy mystery 9 2 0
+    # rich_user1.json buy veiled entry 9 2 0
     assert user_refund_setup_9_2_d                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 9 2 0 \`lamports_from_sol 10000\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user1.json buy mystery 9 2 1
+    # rich_user1.json buy veiled entry 9 2 1
     assert user_refund_setup_9_2_e                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 9 2 1 \`lamports_from_sol 10000\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    # set metadata of mystery 9 2 1
+    # set metadata of veiled entry 9 2 1
     assert user_refund_setup_9_2_f                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 9 2 1 0 $BYTE_1                                                                               \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal mystery 9 2 1
+    # unveil veiled entry 9 2 1
     assert user_refund_setup_9_2_g                                                                                   \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 9 2 1 $SALT1                                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # Wait 1 second to be sure that the block is past its reveal deadline
+    # Wait 1 second to be sure that the block is past its unveil deadline
     sleep 1
-    # Block 9 2 is now complete, 9 2 0 is owned by rich_user1.json is not revealed and is past its reveal deadline,
-    # 9 2 1 is owned by rich_user1.json and is revealed, 9 2 2 is not owned and is past its reveal deadline
+    # Block 9 2 is now complete, 9 2 0 is owned by rich_user1.json is not unveiled and is past its unveil deadline,
+    # 9 2 1 is owned by rich_user1.json and is unveiled, 9 2 2 is not owned and is past its unveil deadline
 fi
 
 
@@ -250,14 +250,14 @@ if should_run_test user_refund_mismatched_block_entry; then
 fi
     
 
-# Entry is still revealable
-if should_run_test user_refund_still_revealable; then
+# Entry is still unveilable
+if should_run_test user_refund_still_unveilable; then
     # Test with entry 9 1 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 9 u32 1 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
-    assert_fail user_refund_still_revealable                                                                         \
+    assert_fail user_refund_still_unveilable                                                                         \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f8'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -277,14 +277,14 @@ if should_run_test user_refund_still_revealable; then
 fi
 
     
-# Entry is not waiting to be revealed
-if should_run_test user_refund_not_revealable; then
+# Entry is not waiting to be unveiled
+if should_run_test user_refund_not_unveilable; then
     # Test with entry 9 2 1
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 9 u32 2 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
-    assert_fail user_refund_not_revealable                                                                           \
+    assert_fail user_refund_not_unveilable                                                                           \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f5'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -304,13 +304,13 @@ if should_run_test user_refund_not_revealable; then
 fi
    
 
-if should_run_test user_refund_not_revealable; then
+if should_run_test user_refund_not_unveilable; then
     # Test with entry 9 2 1
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 9 u32 2 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
-    assert_fail user_refund_not_revealable                                                                           \
+    assert_fail user_refund_not_unveilable                                                                           \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3f5'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -511,16 +511,16 @@ fi
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Mystery phase that ends by timeout, with mysteries still unsold (current_issues.txt issue 8).  The reveal grace
-# period must be measured from the end of the mystery phase (block_start_timestamp + mystery_phase_duration), not from
-# mystery_phase_end_timestamp, which is only set when all mysteries sell and so is still 0 here.  Without the fix, a
-# refund was available as soon as the block became revealable.
+# Veiled phase that ends by timeout, with veiled entries still unsold (current_issues.txt issue 8).  The unveil grace
+# period must be measured from the end of the veiled phase (block_start_timestamp + veiled_phase_duration), not from
+# veiled_phase_end_timestamp, which is only set when all veiled entries sell and so is still 0 here.  Without the fix, a
+# refund was available as soon as the block became unveilable.
 # ---------------------------------------------------------------------------------------------------------------------
 
-# Seconds that the mystery phase of block 9 3 lasts, and the reveal grace period that follows it.  The grace period is
+# Seconds that the veiled phase of block 9 3 lasts, and the unveil grace period that follows it.  The grace period is
 # long enough that the first refund attempt below is certain to be made within it.
-REFUND_TIMEOUT_MYSTERY_PHASE_DURATION=10
-REFUND_TIMEOUT_REVEAL_PERIOD_DURATION=60
+REFUND_TIMEOUT_VEILED_PHASE_DURATION=10
+REFUND_TIMEOUT_UNVEIL_PERIOD_DURATION=60
 
 
 # Waits until the validator's Clock.unix_timestamp, which is what the program compares against, is greater than $1
@@ -535,23 +535,23 @@ function wait_for_clock_after ()
 }
 
 
-if should_run_test user_refund_mystery_timeout; then
-    TEST_NAME=user_refund_mystery_timeout
+if should_run_test user_refund_veiled_timeout; then
+    TEST_NAME=user_refund_veiled_timeout
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 9 u32 3 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER2_PUBKEY`
 
-    # 9 3: two entries, both mysteries, with a short mystery phase and a longer reveal grace period
+    # 9 3: two entries, both veiled, with a short veiled phase and a longer unveil grace period
     assert ${TEST_NAME}_setup_a                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
-         $ADMIN_PUBKEY 9 3 2 2 $REFUND_TIMEOUT_MYSTERY_PHASE_DURATION \`lamports_from_sol 1000\`                     \
-         $REFUND_TIMEOUT_REVEAL_PERIOD_DURATION \`lamports_from_sol 1\` 0 $((24*60*60))                              \
+         $ADMIN_PUBKEY 9 3 2 2 $REFUND_TIMEOUT_VEILED_PHASE_DURATION \`lamports_from_sol 1000\`                      \
+         $REFUND_TIMEOUT_UNVEIL_PERIOD_DURATION \`lamports_from_sol 1\` 0 $((24*60*60))                              \
          \`lamports_from_sol 1000\` 0                                                                                \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # Adding the entries completes the block, which starts the mystery phase.  The clock read after that is no earlier
+    # Adding the entries completes the block, which starts the veiled phase.  The clock read after that is no earlier
     # than block_start_timestamp, so waiting relative to it waits at least as long as the program requires.
     assert ${TEST_NAME}_setup_b                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
@@ -560,7 +560,7 @@ if should_run_test user_refund_mystery_timeout; then
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     BLOCK_START_UPPER_BOUND=`clock_unix_timestamp`
-    # rich_user2 buys mystery 9 3 0; mystery 9 3 1 is never sold, so the mystery phase can only end by timeout
+    # rich_user2 buys veiled entry 9 3 0; veiled entry 9 3 1 is never sold, so the veiled phase can only end by timeout
     assert ${TEST_NAME}_setup_c                                                                                      \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER2_PUBKEY 9 3 0 \`lamports_from_sol 10000\`                                          \
@@ -568,12 +568,12 @@ if should_run_test user_refund_mystery_timeout; then
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
 
-    # Wait for the mystery phase to time out, so that the block is revealable
-    wait_for_clock_after $((BLOCK_START_UPPER_BOUND + REFUND_TIMEOUT_MYSTERY_PHASE_DURATION))
+    # Wait for the veiled phase to time out, so that the block is unveilable
+    wait_for_clock_after $((BLOCK_START_UPPER_BOUND + REFUND_TIMEOUT_VEILED_PHASE_DURATION))
 
-    # The block is now revealable but the reveal grace period has not passed, so the refund must fail with
-    # Error_EntryWaitingForReveal (1016).  Getting that error, rather than Error_EntryNotRevealable (1013), also shows
-    # that the block really is revealable.
+    # The block is now unveilable but the unveil grace period has not passed, so the refund must fail with
+    # Error_EntryWaitingForUnveil (1016).  Getting that error, rather than Error_EntryNotUnveilable (1013), also shows
+    # that the block really is unveilable.
     AUTHORITY_BEFORE=`solana -u l balance --lamports $AUTHORITY_PUBKEY | cut -d ' ' -f 1`
     ENTRY_BEFORE=`get_account_data $ENTRY_PUBKEY`
     assert_fail ${TEST_NAME}_too_soon                                                                                \
@@ -600,9 +600,9 @@ if should_run_test user_refund_mystery_timeout; then
         exit 1
     fi
 
-    # Wait for the reveal grace period to pass
-    wait_for_clock_after $((BLOCK_START_UPPER_BOUND + REFUND_TIMEOUT_MYSTERY_PHASE_DURATION                          \
-                            + REFUND_TIMEOUT_REVEAL_PERIOD_DURATION))
+    # Wait for the unveil grace period to pass
+    wait_for_clock_after $((BLOCK_START_UPPER_BOUND + REFUND_TIMEOUT_VEILED_PHASE_DURATION                           \
+                            + REFUND_TIMEOUT_UNVEIL_PERIOD_DURATION))
 
     # Now the refund must succeed, and move exactly the purchase price (purchase_price_lamports, the u64 at byte
     # offset 208 of the entry) from the authority to rich_user2

@@ -90,23 +90,23 @@ fn rust_structure(name: &str, bytes: &[u8]) -> (usize, usize, Fields) {
         "Authority" => {
             let x: Authority = bytemuck::pod_read_unaligned(bytes);
             field!(f, Authority, x, account_type, value);
-            field!(f, Authority, x, mystery_escrow_lamports, value);
+            field!(f, Authority, x, veiled_escrow_lamports, value);
             (size_of::<Authority>(), align_of::<Authority>(), f)
         }
         "BlockConfiguration" => {
             let x: BlockConfiguration = bytemuck::pod_read_unaligned(bytes);
             field!(f, BlockConfiguration, x, group_number, value);
             field!(f, BlockConfiguration, x, block_number, value);
-            field!(f, BlockConfiguration, x, mystery_start_price_lamports, value);
+            field!(f, BlockConfiguration, x, veiled_start_price_lamports, value);
             field!(f, BlockConfiguration, x, minimum_price_lamports, value);
             field!(f, BlockConfiguration, x, final_start_price_lamports, value);
-            field!(f, BlockConfiguration, x, mystery_phase_duration, value);
-            field!(f, BlockConfiguration, x, reveal_period_duration, value);
+            field!(f, BlockConfiguration, x, veiled_phase_duration, value);
+            field!(f, BlockConfiguration, x, unveil_period_duration, value);
             field!(f, BlockConfiguration, x, auction_duration, value);
             field!(f, BlockConfiguration, x, final_sale_duration, value);
             field!(f, BlockConfiguration, x, whitelist_duration, value);
             field!(f, BlockConfiguration, x, total_entry_count, value);
-            field!(f, BlockConfiguration, x, total_mystery_count, value);
+            field!(f, BlockConfiguration, x, total_veiled_count, value);
             (size_of::<BlockConfiguration>(), align_of::<BlockConfiguration>(), f)
         }
         "Block" => {
@@ -115,8 +115,8 @@ fn rust_structure(name: &str, bytes: &[u8]) -> (usize, usize, Fields) {
             field!(f, Block, x, config, structure);
             field!(f, Block, x, added_entries_count, value);
             field!(f, Block, x, block_start_timestamp, value);
-            field!(f, Block, x, mysteries_sold_count, value);
-            field!(f, Block, x, mystery_phase_end_timestamp, value);
+            field!(f, Block, x, veiled_sold_count, value);
+            field!(f, Block, x, veiled_phase_end_timestamp, value);
             (size_of::<Block>(), align_of::<Block>(), f)
         }
         "LevelMetadata" => {
@@ -151,8 +151,8 @@ fn rust_structure(name: &str, bytes: &[u8]) -> (usize, usize, Fields) {
             field!(f, Entry, x, has_auction, value);
             field!(f, Entry, x, duration, value);
             field!(f, Entry, x, non_auction_start_price_lamports, value);
-            field!(f, Entry, x, reveal_sha256, value);
-            field!(f, Entry, x, reveal_timestamp, value);
+            field!(f, Entry, x, unveil_sha256, value);
+            field!(f, Entry, x, unveil_timestamp, value);
             field!(f, Entry, x, purchase_price_lamports, value);
             field!(f, Entry, x, refund_awarded, value);
             field!(f, Entry, x, reauthorized, value);

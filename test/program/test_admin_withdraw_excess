@@ -2,7 +2,7 @@
 # Tests of WithdrawExcess (8): the admin withdraws the excess lamports of an account that the program controls.
 #
 # These tests make their own block group (77) so that they do not depend on what earlier tests left behind, with one
-# deliberate exception: the test of the authority account first checks that after every mystery purchase, reveal and
+# deliberate exception: the test of the authority account first checks that after every veiled purchase, unveiling and
 # refund of the whole suite, the escrow total that the authority account records still accounts exactly for its
 # balance.
 
@@ -45,7 +45,7 @@ function lamports_of ()
 }
 
 
-# Prints the total that the authority account records as held in escrow: the u64 mystery_escrow_lamports at byte
+# Prints the total that the authority account records as held in escrow: the u64 veiled_escrow_lamports at byte
 # offset 8 of its data (sdk/c/inc/shinobi_immortals/authority.h)
 function authority_escrow ()
 {
@@ -180,7 +180,7 @@ function test_withdraw_excess_of_program_account ()
 
 # Create the accounts that the tests use
 if [ -z "$TESTS" ]; then
-    # 77 0 -- three entries, two of them mysteries, with a 1 second reveal period
+    # 77 0 -- three entries, two of them veiled, with a 1 second unveil period
     assert withdraw_excess_setup_77_0_a                                                                              \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 77 0 3 2 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
@@ -203,7 +203,7 @@ if [ -z "$TESTS" ]; then
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
 
-    # 77 1 -- one entry, no mysteries, with an auction that lasts a day
+    # 77 1 -- one entry, no veiled entries, with an auction that lasts a day
     assert withdraw_excess_setup_77_1_a                                                                              \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 77 1 1 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
@@ -225,9 +225,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal 77 1 0, which starts its auction
+    # unveil 77 1 0, which starts its auction
     assert withdraw_excess_setup_77_1_d                                                                              \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 77 1 0 0                                                                                      \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -305,7 +305,7 @@ if should_run_test admin_withdraw_excess_wrong_type; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
     `withdraw_excess_raw $STATE_PUBKEY u8 $WE_TYPE_AUTHORITY`
     # The authority account is not the program state account.  This matters: as the program state account it would
-    # be required to hold only its rent exempt minimum, which would expose the mystery escrow.
+    # be required to hold only its rent exempt minimum, which would expose the veiled escrow.
     assert_fail admin_withdraw_excess_wrong_type_authority_as_state                                                  \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
     `withdraw_excess_raw $AUTHORITY_PUBKEY u8 $WE_TYPE_STATE`
@@ -353,17 +353,17 @@ if should_run_test admin_withdraw_excess_whitelist; then
 fi
 
 
-# The authority account, which holds the purchase prices of unrevealed mysteries in escrow.  These steps depend on
+# The authority account, which holds the purchase prices of veiled entries in escrow.        These steps depend on
 # each other, so they are one test.
 if should_run_test admin_withdraw_excess_authority; then
     TEST_NAME=admin_withdraw_excess_authority
 
-    # Every mystery purchase, reveal and refund that the earlier tests of the suite did went through the escrow
+    # Every veiled purchase, unveiling and refund that the earlier tests of the suite did went through the escrow
     # accounting.  Nothing but purchase prices was ever sent to the authority account, so its balance must now be
     # exactly its rent exempt minimum plus the escrow total that it records.
     check_authority_holds_exactly_escrow ${TEST_NAME}_after_suite
 
-    # rich_user1 buys mysteries 77 0 0 and 77 0 1; each purchase price goes into escrow
+    # rich_user1 buys veiled entries 77 0 0 and 77 0 1; each purchase price goes into escrow
     ESCROW_BEFORE=`authority_escrow`
     assert ${TEST_NAME}_buy_0                                                                                        \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
@@ -378,9 +378,9 @@ if should_run_test admin_withdraw_excess_authority; then
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     ESCROW_BOUGHT=`authority_escrow`
-    # A mystery of this block costs at least its minimum price of 1 SOL, so the escrow grew by at least 2 SOL
+    # A veiled entry of this block costs at least its minimum price of 1 SOL, so the escrow grew by at least 2 SOL
     if [ $((ESCROW_BOUGHT - ESCROW_BEFORE)) -lt 2000000000 ]; then
-        echo "FAIL: $TEST_NAME: escrow grew by only $((ESCROW_BOUGHT - ESCROW_BEFORE)) on the purchase of mysteries"
+        echo "FAIL: $TEST_NAME: escrow grew by only $((ESCROW_BOUGHT - ESCROW_BEFORE)) on buying veiled entries"
         exit 1
     fi
     check_authority_holds_exactly_escrow ${TEST_NAME}_after_buy
@@ -393,9 +393,9 @@ if should_run_test admin_withdraw_excess_authority; then
     # Someone transfers 1 SOL to the authority account.  Exactly that is withdrawn, and the escrow stays.
     transfer $LEDGER/rich_user1.json $AUTHORITY_PUBKEY 1
     # scripts/show.sh reports the escrow that the account records, and that the stray SOL is all that is withdrawable
-    if [ "`show_authority_lamports mystery_escrow`" != "$ESCROW_BOUGHT" ] ||
+    if [ "`show_authority_lamports veiled_escrow`" != "$ESCROW_BOUGHT" ] ||
        [ "`show_authority_lamports withdrawable_excess`" != "1000000000" ]; then
-        echo "FAIL: $TEST_NAME: show.sh reports escrow `show_authority_lamports mystery_escrow` and excess"          \
+        echo "FAIL: $TEST_NAME: show.sh reports escrow `show_authority_lamports veiled_escrow` and excess"           \
              "`show_authority_lamports withdrawable_excess`, expected $ESCROW_BOUGHT and 1000000000"
         exit 1
     fi
@@ -417,7 +417,7 @@ if should_run_test admin_withdraw_excess_authority; then
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x411'                     \
     `withdraw_excess $LEDGER/admin.json authority`
 
-    # Entry 77 0 1 is revealed: its purchase price leaves escrow for the admin
+    # Entry 77 0 1 is unveiled: its purchase price leaves escrow for the admin
     assert ${TEST_NAME}_set_metadata_1                                                                               \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 77 0 1 0 $WE_BYTE_1                                                                           \
@@ -425,28 +425,28 @@ if should_run_test admin_withdraw_excess_authority; then
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     AUTHORITY_BEFORE=`lamports_of $AUTHORITY_PUBKEY`
-    assert ${TEST_NAME}_reveal_1                                                                                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    assert ${TEST_NAME}_unveil_1                                                                                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 77 0 1 1                                                                                      \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    ESCROW_REVEALED=`authority_escrow`
+    ESCROW_UNVEILED=`authority_escrow`
     # The escrow total fell by what left the authority account, which was a purchase price of at least 1 SOL
     PRICE_1=$((AUTHORITY_BEFORE - `lamports_of $AUTHORITY_PUBKEY`))
-    if [ $PRICE_1 -lt 1000000000 ] || [ $((ESCROW_BOUGHT - ESCROW_REVEALED)) != $PRICE_1 ]; then
-        echo "FAIL: $TEST_NAME: on reveal $PRICE_1 lamports left the authority account, and the escrow total fell"   \
-             "by $((ESCROW_BOUGHT - ESCROW_REVEALED))"
+    if [ $PRICE_1 -lt 1000000000 ] || [ $((ESCROW_BOUGHT - ESCROW_UNVEILED)) != $PRICE_1 ]; then
+        echo "FAIL: $TEST_NAME: on unveiling $PRICE_1 lamports left the authority account, and the escrow total fell"  \
+             "by $((ESCROW_BOUGHT - ESCROW_UNVEILED))"
         exit 1
     fi
-    check_authority_holds_exactly_escrow ${TEST_NAME}_after_reveal
+    check_authority_holds_exactly_escrow ${TEST_NAME}_after_unveil
 
-    # The price of 77 0 0, which was not revealed, is still in escrow and still cannot be withdrawn
-    assert_fail ${TEST_NAME}_only_escrow_after_reveal                                                                \
+    # The price of 77 0 0, which was not unveiled, is still in escrow and still cannot be withdrawn
+    assert_fail ${TEST_NAME}_only_escrow_after_unveil                                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x411'                     \
     `withdraw_excess $LEDGER/admin.json authority`
 
-    # Wait to be sure that block 77 0 is past its 1 second reveal period, then rich_user1 gets a refund for 77 0 0.
+    # Wait to be sure that block 77 0 is past its 1 second unveil period, then rich_user1 gets a refund for 77 0 0.
     # The refund must succeed after everything that the admin withdrew, and takes its price out of escrow.
     sleep 2
     USER_BEFORE=`lamports_of $RICH_USER1_PUBKEY`
@@ -464,12 +464,12 @@ if should_run_test admin_withdraw_excess_authority; then
         echo "FAIL: $TEST_NAME: refund of $PRICE_0 lamports did not reach the user"
         exit 1
     fi
-    if [ $((ESCROW_REVEALED - `authority_escrow`)) != $PRICE_0 ]; then
-        echo "FAIL: $TEST_NAME: on refund the escrow total fell by $((ESCROW_REVEALED - `authority_escrow`)),"       \
+    if [ $((ESCROW_UNVEILED - `authority_escrow`)) != $PRICE_0 ]; then
+        echo "FAIL: $TEST_NAME: on refund the escrow total fell by $((ESCROW_UNVEILED - `authority_escrow`)),"       \
              "expected $PRICE_0"
         exit 1
     fi
-    # Both mysteries of this test are out of escrow again, so the escrow total is what it was before them
+    # Both veiled entries of this test are out of escrow again, so the escrow total is what it was before them
     if [ "`authority_escrow`" != "$ESCROW_BEFORE" ]; then
         echo "FAIL: $TEST_NAME: escrow total is `authority_escrow`, expected $ESCROW_BEFORE"
         exit 1
@@ -479,7 +479,7 @@ fi
 
 
 # A stake account that a user has staked to an entry belongs to that user, and is never an account that may be
-# withdrawn from.  This uses entry 77 0 1, which the authority test left revealed and owned by rich_user1.
+# withdrawn from.  This uses entry 77 0 1, which the authority test left unveiled and owned by rich_user1.
 if should_run_test admin_withdraw_excess_user_stake_account; then
     make_stake_account $LEDGER/rich_user1.json $LEDGER/withdraw_excess_stake.json 10
     WE_STAKE_PUBKEY=`solxact pubkey $LEDGER/withdraw_excess_stake.json`

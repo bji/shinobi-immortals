@@ -8,8 +8,8 @@
 # The account is named by its type, plus the block and entry numbers for those types that need them:
 #
 #   state                                The program state account
-#   authority                            The authority account.  The purchase prices of mysteries that have not yet
-#                                        been revealed or refunded are held there in escrow, and are never withdrawn.
+#   authority                            The authority account.  The purchase prices of veiled entries that have not yet
+#                                        been unveiled or refunded are held there in escrow, and are never withdrawn.
 #   block <GROUP_NUMBER> <BLOCK_NUMBER>
 #   entry <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX>
 #   whitelist <GROUP_NUMBER> <BLOCK_NUMBER>

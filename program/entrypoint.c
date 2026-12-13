@@ -30,7 +30,7 @@
 #include "admin/admin_create_block.c"
 #include "admin/admin_add_entries_to_block.c"
 #include "admin/admin_set_metadata_bytes.c"
-#include "admin/admin_reveal_entries.c"
+#include "admin/admin_unveil_entries.c"
 #include "admin/admin_add_whitelist_entries.c"
 #include "admin/admin_delete_whitelist.c"
 #include "admin/admin_withdraw_excess.c"
@@ -93,8 +93,8 @@ uint64_t entrypoint(const uint8_t *input)
     case SI_Instruction_SetMetadataBytes:
         return admin_set_metadata_bytes(&params);
 
-    case SI_Instruction_RevealEntries:
-        return admin_reveal_entries(&params);
+    case SI_Instruction_UnveilEntries:
+        return admin_unveil_entries(&params);
 
     case SI_Instruction_AddWhitelistEntries:
         return admin_add_whitelist_entries(&params);

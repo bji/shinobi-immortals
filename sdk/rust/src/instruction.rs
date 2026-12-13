@@ -32,8 +32,8 @@ pub enum InstructionCode {
     AddEntriesToBlock = 3,
     /// [`set_metadata_bytes`]
     SetMetadataBytes = 4,
-    /// [`reveal_entries`]
-    RevealEntries = 5,
+    /// [`unveil_entries`]
+    UnveilEntries = 5,
     /// [`add_whitelist_entries`]
     AddWhitelistEntries = 6,
     /// [`delete_whitelist`]
@@ -80,7 +80,7 @@ pub enum BuildError {
     InvalidWhitelistCount,
     /// More metadata bytes than fit in the instruction's 16 bit count
     TooManyBytes,
-    /// More entries than the program can add or reveal at once (more than fit in its 8 bit count)
+    /// More entries than the program can add or unveil at once (more than fit in its 8 bit count)
     TooManyEntries,
 }
 
@@ -221,16 +221,16 @@ pub fn create_block(admin: &Address, config: &BlockConfiguration, funding: Optio
     let mut data = alloc::vec![InstructionCode::CreateBlock as u8, 0, 0, 0, 0, 0, 0, 0];
     data.extend_from_slice(&config.group_number.to_le_bytes());
     data.extend_from_slice(&config.block_number.to_le_bytes());
-    data.extend_from_slice(&config.mystery_start_price_lamports.to_le_bytes());
+    data.extend_from_slice(&config.veiled_start_price_lamports.to_le_bytes());
     data.extend_from_slice(&config.minimum_price_lamports.to_le_bytes());
     data.extend_from_slice(&config.final_start_price_lamports.to_le_bytes());
-    data.extend_from_slice(&config.mystery_phase_duration.to_le_bytes());
-    data.extend_from_slice(&config.reveal_period_duration.to_le_bytes());
+    data.extend_from_slice(&config.veiled_phase_duration.to_le_bytes());
+    data.extend_from_slice(&config.unveil_period_duration.to_le_bytes());
     data.extend_from_slice(&config.auction_duration.to_le_bytes());
     data.extend_from_slice(&config.final_sale_duration.to_le_bytes());
     data.extend_from_slice(&config.whitelist_duration.to_le_bytes());
     data.extend_from_slice(&config.total_entry_count.to_le_bytes());
-    data.extend_from_slice(&config.total_mystery_count.to_le_bytes());
+    data.extend_from_slice(&config.total_veiled_count.to_le_bytes());
 
     instruction(accounts, data)
 }
@@ -238,7 +238,7 @@ pub fn create_block(admin: &Address, config: &BlockConfiguration, funding: Optio
 
 /// AddEntriesToBlock: adds entries to the block `block_number` of group `group_number`, starting at index
 /// `first_entry_index`, one for each of `entry_sha256s`, each of which is the SHA-256 of the entry's metadata and salt
-/// (checked when the entry is revealed).  `metaplex_metadata_uri` is the initial URI of each entry's Metaplex metadata,
+/// (checked when the entry is unveiled).  `metaplex_metadata_uri` is the initial URI of each entry's Metaplex metadata,
 /// at most [`MAX_URI_LENGTH`] bytes; `second_creator` is an additional creator for each entry's Metaplex metadata, if
 /// any.  Each entry adds 4 accounts and 32 bytes to the transaction, which limits how many can be added at once.
 /// (`scripts/admin_add_entries_to_block_tx.sh`)
@@ -301,7 +301,7 @@ pub fn add_entries_to_block(admin: &Address, group_number: u32, block_number: u3
 
 /// SetMetadataBytes: sets `bytes` of the metadata ([`crate::EntryMetadata`]) of entry `entry_index` of the block
 /// `block_number` of group `group_number`, starting at byte `start_index` of the metadata.  This is possible only
-/// before the entry is revealed.  (`scripts/admin_set_metadata_bytes_tx.sh`)
+/// before the entry is unveiled.  (`scripts/admin_set_metadata_bytes_tx.sh`)
 pub fn set_metadata_bytes(admin: &Address, group_number: u32, block_number: u32, entry_index: u16, start_index: u16,
                           bytes: &[u8]) -> Result<Instruction, BuildError> {
     let count = u16::try_from(bytes.len()).map_err(|_| BuildError::TooManyBytes)?;
@@ -329,12 +329,12 @@ pub fn set_metadata_bytes(admin: &Address, group_number: u32, block_number: u32,
 }
 
 
-/// RevealEntries: reveals entries of the block `block_number` of group `group_number`, starting at index
+/// UnveilEntries: unveils entries of the block `block_number` of group `group_number`, starting at index
 /// `first_entry_index`, one for each of `salts`, each of which is the salt that was hashed with the entry's metadata to
-/// make the SHA-256 that the entry was added with.  The purchase prices of revealed mysteries, held in escrow until
+/// make the SHA-256 that the entry was added with.  The purchase prices of unveiled entries, held in escrow until
 /// now, go to the admin.  Each entry adds 2 accounts and 8 bytes to the transaction.
-/// (`scripts/admin_reveal_entries_tx.sh`)
-pub fn reveal_entries(admin: &Address, group_number: u32, block_number: u32, first_entry_index: u16, salts: &[u64])
+/// (`scripts/admin_unveil_entries_tx.sh`)
+pub fn unveil_entries(admin: &Address, group_number: u32, block_number: u32, first_entry_index: u16, salts: &[u64])
                       -> Result<Instruction, BuildError> {
     if salts.len() > (u8::MAX as usize) {
         return Err(BuildError::TooManyEntries);
@@ -344,10 +344,10 @@ pub fn reveal_entries(admin: &Address, group_number: u32, block_number: u32, fir
     let mut accounts = alloc::vec![
         // The program state account, which identifies the admin
         account(&id::PROGRAM_STATE, false, false),
-        // The admin, who must sign, and who receives the escrowed purchase prices of revealed mysteries
+        // The admin, who must sign, and who receives the escrowed purchase prices of unveiled entries
         account(admin, true, true),
         account(&block, false, true),
-        // The program authority, which holds the purchase prices of mysteries in escrow
+        // The program authority, which holds the purchase prices of veiled entries in escrow
         account(&id::AUTHORITY, false, true),
         account(&id::SYSTEM_PROGRAM, false, false),
         account(&id::METAPLEX_PROGRAM, false, false),
@@ -355,14 +355,14 @@ pub fn reveal_entries(admin: &Address, group_number: u32, block_number: u32, fir
 
     for i in 0..salts.len() {
         let mint = pda::entry_mint_address(&block, first_entry_index.wrapping_add(i as u16));
-        // The entry, which is revealed, and its Metaplex metadata, which is updated
+        // The entry, which is unveiled, and its Metaplex metadata, which is updated
         accounts.push(account(&pda::entry_address(&mint), false, true));
         accounts.push(account(&pda::metaplex_metadata_address(&mint), false, true));
     }
 
-    // SI_RevealEntriesData in sdk/c/inc/shinobi_immortals/instruction.h: the instruction code, a byte of padding, the
+    // SI_UnveilEntriesData in sdk/c/inc/shinobi_immortals/instruction.h: the instruction code, a byte of padding, the
     // first entry's index, 4 bytes of padding to align the u64s that follow, and the salt of each entry
-    let mut data = alloc::vec![InstructionCode::RevealEntries as u8, 0];
+    let mut data = alloc::vec![InstructionCode::UnveilEntries as u8, 0];
     data.extend_from_slice(&first_entry_index.to_le_bytes());
     data.extend_from_slice(&[0; 4]);
     for salt in salts {
@@ -438,7 +438,7 @@ pub fn delete_whitelist(admin: &Address, group_number: u32, block_number: u32) -
 pub enum WithdrawExcessAccount {
     /// The program state account
     ProgramState,
-    /// The authority account.  The escrowed purchase prices of unrevealed mysteries are never withdrawn.
+    /// The authority account.  The escrowed purchase prices of veiled entries are never withdrawn.
     Authority,
     /// The block account at this address
     Block(Address),
@@ -501,9 +501,9 @@ pub fn buy(entry: &Entry, maximum_price_lamports: u64, wallet: &Address, admin: 
         account(wallet, true, true),
         // The program state account, which identifies the admin
         account(&id::PROGRAM_STATE, false, false),
-        // The admin, who receives the purchase price of a non-mystery
+        // The admin, who receives the purchase price of an entry that is not veiled
         account(admin, false, true),
-        // The program authority, which holds the purchase price of a mystery in escrow
+        // The program authority, which holds the purchase price of a veiled entry in escrow
         account(&id::AUTHORITY, false, true),
         account(&entry.block_pubkey, false, true),
         // The block's whitelist, whose entry for the wallet is used up during the block's whitelist period
@@ -530,7 +530,7 @@ pub fn buy(entry: &Entry, maximum_price_lamports: u64, wallet: &Address, admin: 
 }
 
 
-/// Refund: refunds the purchase price of `entry`, bought as a mystery and not revealed within its block's reveal
+/// Refund: refunds the purchase price of `entry`, bought as a veiled entry and not unveiled within its block's unveil
 /// period, to `wallet`, which owns the token (held in `token`, or if `None`, in `wallet`'s associated token account
 /// for the entry's mint).  The token is kept.  (`scripts/user_refund_tx.sh`)
 pub fn refund(entry: &Entry, wallet: &Address, token: Option<&Address>) -> Instruction {

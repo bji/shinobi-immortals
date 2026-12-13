@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Emits an encoded transaction that reveals block entries.  Assumes that admin is the funding_account.
+# Emits an encoded transaction that unveils block entries.  Assumes that admin is the funding_account.
 
 # Load the definitions shared by these scripts
 . "$(dirname "$0")/common.sh" || exit
@@ -10,7 +10,7 @@ function usage ()
 {
     cat <<EOF
 
-Usage: admin_reveal_entries_tx.sh <ADMIN_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <FIRST_ENTRY_INDEX> \\
+Usage: admin_unveil_entries_tx.sh <ADMIN_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <FIRST_ENTRY_INDEX> \\
                                   <ENTRY_SALT_U64>...
 
 EOF
@@ -64,7 +64,7 @@ solxact encode                                                                  
         account $SYSTEM_PROGRAM_PUBKEY                                                                                \
         account $METAPLEX_PROGRAM_PUBKEY                                                                              \
         $ENTRY_ACCOUNTS                                                                                               \
-        // Instruction code 5 = RevealEntriesData //                                                                  \
+        // Instruction code 5 = UnveilEntriesData //                                                                  \
         u8 5                                                                                                          \
         u16 $FIRST_ENTRY_INDEX                                                                                        \
         u64 $SALT_VALUES

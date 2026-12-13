@@ -92,7 +92,7 @@ static uint64_t super_initialize(const SolParameters *params)
     }
 
     // Create the authority account.  The authority account is derived from a fixed seed.  Its data records the
-    // total of the mystery purchase prices that it holds in escrow, which starts at zero.
+    // total of the veiled purchase prices that it holds in escrow, which starts at zero.
     {
         const uint8_t *seed_bytes = (uint8_t *) Constants.authority_seed_bytes;
         SolSignerSeed seed = { seed_bytes, sizeof(Constants.authority_seed_bytes) };

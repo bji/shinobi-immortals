@@ -7,7 +7,7 @@
 
 
 // Forward declaration
-static uint64_t reveal_single_entry(const SI_Block *block,
+static uint64_t unveil_single_entry(const SI_Block *block,
                                     SI_Entry *entry,
                                     const Clock *clock,
                                     SI_salt_t salt,
@@ -19,18 +19,18 @@ static uint64_t reveal_single_entry(const SI_Block *block,
                                     /* modifies */ uint64_t *total_lamports_to_move);
 
 
-static uint64_t compute_reveal_entries_data_size(uint16_t entry_count)
+static uint64_t compute_unveil_entries_data_size(uint16_t entry_count)
 {
-    const SI_RevealEntriesData *d = 0;
+    const SI_UnveilEntriesData *d = 0;
 
-    // The total space needed is from the beginning of SI_RevealEntriesData to the entries element one beyond the
+    // The total space needed is from the beginning of SI_UnveilEntriesData to the entries element one beyond the
     // total supported (i.e. if there are 100 entries, then then entry at index 100 starts at the first byte beyond
     // the array)
     return ((uint64_t) &(d->entry_salt[entry_count]));
 }
 
 
-static uint64_t admin_reveal_entries(const SolParameters *params)
+static uint64_t admin_unveil_entries(const SolParameters *params)
 {
     // Declare accounts, which checks the permissions and identity of all accounts
     DECLARE_ACCOUNTS {
@@ -54,12 +54,12 @@ static uint64_t admin_reveal_entries(const SolParameters *params)
     }
 
     // Make sure that the data is properly sized given the number of entries
-    if (params->data_len != compute_reveal_entries_data_size(entry_count)) {
+    if (params->data_len != compute_unveil_entries_data_size(entry_count)) {
         return SI_Error_InvalidDataSize;
     }
 
     // Data can be used now
-    const SI_RevealEntriesData *data = (SI_RevealEntriesData *) params->data;
+    const SI_UnveilEntriesData *data = (SI_UnveilEntriesData *) params->data;
 
     // Get the valid block data
     SI_Block *block = (SI_Block *) SI_checked_cast_block_account(block_account, 0);
@@ -73,27 +73,27 @@ static uint64_t admin_reveal_entries(const SolParameters *params)
         return SI_Error_FailedToGetClock;
     }
 
-    // Ensure that the block is complete; cannot reveal entries of a block that is not complete yet
+    // Ensure that the block is complete; cannot unveil entries of a block that is not complete yet
     if (!SI_block_is_complete(block)) {
         return SI_Error_BlockNotComplete;
     }
 
-    // Ensure that the block has reached its reveal criteria; cannot reveal entries of a block that has not reached
-    // reveal
-    if (!SI_block_is_revealable(block, clock.unix_timestamp)) {
-        return SI_Error_BlockNotRevealable;
+    // Ensure that the block has reached its unveil criteria; cannot unveil entries of a block that has not reached
+    // unveil
+    if (!SI_block_is_unveilable(block, clock.unix_timestamp)) {
+        return SI_Error_BlockNotUnveilable;
     }
 
-    // Make sure that the last entry to reveal does not exceed the number of entries in the block
+    // Make sure that the last entry to unveil does not exceed the number of entries in the block
     if ((data->first_entry + entry_count) > block->config.total_entry_count) {
         return SI_Error_InvalidData_First + 1;
     }
 
-    // Keep track of total number of escrow lamports, paid to the authority account by purchasers of "mystery"
-    // un-revealed entries, that need to be moved to the admin account now that the entries are revealed.
+    // Keep track of total number of escrow lamports, paid to the authority account by purchasers of "veiled"
+    // un-unveiled entries, that need to be moved to the admin account now that the entries are unveiled.
     uint64_t total_lamports_to_move = 0;
 
-    // Reveal entries one by one
+    // Unveil entries one by one
     for (uint16_t i = 0; i < entry_count; i++) {
         uint16_t destination_index = data->first_entry + i;
 
@@ -134,18 +134,18 @@ static uint64_t admin_reveal_entries(const SolParameters *params)
             return SI_Error_InvalidAccountPermissions_First + 7;
         }
 
-        // Do the reveal of this entry
-        uint64_t result = reveal_single_entry(block, entry, &clock, salt, admin_account, authority_account,
+        // Do the unveiling of this entry
+        uint64_t result = unveil_single_entry(block, entry, &clock, salt, admin_account, authority_account,
                                               metaplex_metadata_account, params->ka, params->ka_num,
                                               /* modifies */ &total_lamports_to_move);
 
-        // If that reveal failed, then the entire transaction fails
+        // If that unveil failed, then the entire transaction fails
         if (result) {
             return result;
         }
     }
 
-    // All entries revealed successfully.  Move the escrow lamports that needed to move.  This must be done at the end
+    // All entries unveiled successfully.  Move the escrow lamports that needed to move.  This must be done at the end
     // to avoid errors with modified accounts used in cross-program invoke elsewhere in the transaction execution.
     if (total_lamports_to_move) {
         // Get the authority account's data, which records the total held in escrow
@@ -154,12 +154,12 @@ static uint64_t admin_reveal_entries(const SolParameters *params)
         *(admin_account->lamports) += total_lamports_to_move;
         *(authority_account->lamports) -= total_lamports_to_move;
 
-        // The purchase prices of the revealed entries are no longer held in escrow
-        if (total_lamports_to_move > authority->mystery_escrow_lamports) {
-            authority->mystery_escrow_lamports = 0;
+        // The purchase prices of the unveiled entries are no longer held in escrow
+        if (total_lamports_to_move > authority->veiled_escrow_lamports) {
+            authority->veiled_escrow_lamports = 0;
         }
         else {
-            authority->mystery_escrow_lamports -= total_lamports_to_move;
+            authority->veiled_escrow_lamports -= total_lamports_to_move;
         }
     }
 
@@ -167,10 +167,10 @@ static uint64_t admin_reveal_entries(const SolParameters *params)
 }
 
 
-// This function reveals a single entry, which means ensuring that it meets all requirements for being a valid
-// reveal, and then updates the entry state to their post-reveal values.  It returns nonzero on error, zero on
+// This function unveils a single entry, which means ensuring that it meets all requirements for being a valid
+// unveil, and then updates the entry state to their post-unveil values.  It returns nonzero on error, zero on
 // success.
-static uint64_t reveal_single_entry(const SI_Block *block,
+static uint64_t unveil_single_entry(const SI_Block *block,
                                     SI_Entry *entry,
                                     const Clock *clock,
                                     SI_salt_t salt,
@@ -186,27 +186,27 @@ static uint64_t reveal_single_entry(const SI_Block *block,
         return SI_Error_InvalidMetadataAccount;
     }
 
-    // Only do a reveal if the entry is waiting for reveal
+    // Only do an unveiling if the entry is waiting to be unveiled
     switch (SI_entry_state(entry, block, clock->unix_timestamp)) {
-    case SI_EntryState_WaitingForRevealUnowned:
+    case SI_EntryState_WaitingForUnveilUnowned:
         break;
-    case SI_EntryState_WaitingForRevealOwned:
+    case SI_EntryState_WaitingForUnveilOwned:
         // The SOL that was originally paid by the purchaser was moved into the authority account as a form of escrow,
-        // in case the reveal did not happen, the user could request a refund after the reveal period completed.  If a
-        // refund was not completed, then move the funds from the escrow to the admin account.  The lamports to move
+        // in case the unveiling did not happen, the user could request a refund after the unveil period completed.  If
+        // a refund was not completed, then move the funds from the escrow to the admin account.  The lamports to move
         // is added to the total value that is accumulated during the tx, to be moved at the very end.
         if (!entry->refund_awarded) {
             *total_lamports_to_move += entry->purchase_price_lamports;
         }
         break;
     default:
-        // Already revealed
-        return SI_Error_AlreadyRevealed;
+        // Already unveiled
+        return SI_Error_AlreadyUnveiled;
     }
 
     // OK at this point, it is known that the mint account is valid, the token account is valid, the metaplex metadata
     // accounts is valid, and the entry is in a valid state.  So now compute the SHA-256 hash that will ensure that
-    // these are correct for the reveal of this entry.
+    // these are correct for the unveiling of this entry.
     SI_sha256_t computed_sha256;
 
     // The computation of the hash is a two step process:
@@ -236,9 +236,9 @@ static uint64_t reveal_single_entry(const SI_Block *block,
         }
     }
 
-    // Now ensure that the entry's reveal_sha256 hash matches the computed hash.  This then verifies that the entry
-    // has had its metadata set already to the correct revealed values.
-    if (sol_memcmp(&computed_sha256, &(entry->reveal_sha256), sizeof(SI_sha256_t))) {
+    // Now ensure that the entry's unveil_sha256 hash matches the computed hash.  This then verifies that the entry
+    // has had its metadata set already to the correct unveiled values.
+    if (sol_memcmp(&computed_sha256, &(entry->unveil_sha256), sizeof(SI_sha256_t))) {
         return SI_Error_InvalidHash;
     }
 
@@ -249,11 +249,11 @@ static uint64_t reveal_single_entry(const SI_Block *block,
         return ret;
     }
 
-    // Now that the entry is revealed, set its reveal timestamp, and zero out its reveal_sha256, which is what puts
-    // the Entry into its revealed state.
-    entry->reveal_timestamp = clock->unix_timestamp;
-    sol_memset(&(entry->reveal_sha256), 0, sizeof(entry->reveal_sha256));
+    // Now that the entry is unveiled, set its unveil timestamp, and zero out its unveil_sha256, which is what puts
+    // the Entry into its unveiled state.
+    entry->unveil_timestamp = clock->unix_timestamp;
+    sol_memset(&(entry->unveil_sha256), 0, sizeof(entry->unveil_sha256));
 
-    // That's all that is needed to complete the reveal of an entry
+    // That's all that is needed to complete the unveiling of an entry
     return 0;
 }

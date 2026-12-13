@@ -520,7 +520,7 @@ case $1 in
 
         ACCOUNT_DATA_LEN=`echo "$ACCOUNT_DATA" | base64 -d | wc -c`
 
-        # Authority is 16 bytes: the account type, 4 bytes of padding, and the total of mystery escrow lamports
+        # Authority is 16 bytes: the account type, 4 bytes of padding, and the total of veiled escrow lamports
         if [ $ACCOUNT_DATA_LEN -ne 16 ]; then
             echo "Authority account has invalid size $ACCOUNT_DATA_LEN, expected 16" >&2
             exit 1
@@ -533,7 +533,7 @@ case $1 in
             exit 1
         fi
 
-        # The total purchase price of all mysteries that have been bought and not yet revealed or refunded
+        # The total purchase price of all veiled entries that have been bought and not yet unveiled or refunded
         ESCROW_LAMPORTS=`get_data_u64 8 "$ACCOUNT_DATA"`
 
         # Everything that the account holds
@@ -552,7 +552,7 @@ case $1 in
 
         echo -n '"rent_exempt_minimum":'`to_sol $RENT_LAMPORTS`','
 
-        echo -n '"mystery_escrow":'`to_sol $ESCROW_LAMPORTS`','
+        echo -n '"veiled_escrow":'`to_sol $ESCROW_LAMPORTS`','
 
         echo '"withdrawable_excess":'`to_sol $EXCESS_LAMPORTS`'}'
     ;;
@@ -605,25 +605,25 @@ case $1 in
         
         echo -n '"total_entry_count":'$TOTAL_ENTRY_COUNT','
 
-        MYSTERY_COUNT=`get_data_u16 62 "$ACCOUNT_DATA"`
+        VEILED_COUNT=`get_data_u16 62 "$ACCOUNT_DATA"`
 
-        echo -n '"total_mystery_count":'$MYSTERY_COUNT','
+        echo -n '"total_veiled_count":'$VEILED_COUNT','
 
-        if [ "0$MYSTERY_COUNT" -ne 0 ]; then
-            echo -n '"mystery_phase_duration":'`get_data_u32 40 "$ACCOUNT_DATA"`','
+        if [ "0$VEILED_COUNT" -ne 0 ]; then
+            echo -n '"veiled_phase_duration":'`get_data_u32 40 "$ACCOUNT_DATA"`','
 
-            echo -n '"mystery_start_price":'`to_sol \`get_data_u64 16 "$ACCOUNT_DATA"\``','
+            echo -n '"veiled_start_price":'`to_sol \`get_data_u64 16 "$ACCOUNT_DATA"\``','
         fi
         
         DURATION=`get_data_u32 44 "$ACCOUNT_DATA"`
         
-        echo -n '"reveal_period_duration":'$DURATION','
+        echo -n '"unveil_period_duration":'$DURATION','
         
-        echo -n '"reveal_period_duration_display":"'`to_duration $DURATION`'",'
+        echo -n '"unveil_period_duration_display":"'`to_duration $DURATION`'",'
         
         echo -n '"minimum_price":'`to_sol \`get_data_u64 24 "$ACCOUNT_DATA"\``','
 
-        # A nonzero auction duration means that the block's revealed entries are auctioned for that long; zero means
+        # A nonzero auction duration means that the block's unveiled entries are auctioned for that long; zero means
         # that there is no auction, and they are instead sold at a price that decays over the final sale duration
         DURATION=`get_data_u32 48 "$ACCOUNT_DATA"`
 
@@ -657,20 +657,20 @@ case $1 in
             echo -n '"block_start_timestamp_display":"'`to_timestamp $BLOCK_START_TIMESTAMP`'",'
         fi
 
-        if [ "0$MYSTERY_COUNT" -ne 0 ]; then
+        if [ "0$VEILED_COUNT" -ne 0 ]; then
         
-            echo -n '"mysteries_sold_count":'`get_data_u16 80 "$ACCOUNT_DATA"`','
+            echo -n '"veiled_sold_count":'`get_data_u16 80 "$ACCOUNT_DATA"`','
 
             TIMESTAMP=`get_data_u64 88 "$ACCOUNT_DATA"`
 
-            echo -n '"mystery_phase_end_timestamp":'$TIMESTAMP','
+            echo -n '"veiled_phase_end_timestamp":'$TIMESTAMP','
 
             if [ "0$TIMESTAMP" -ne 0 ]; then
-                echo -n '"mystery_phase_end_timestamp_display":"'`to_timestamp $TIMESTAMP`'",'
+                echo -n '"veiled_phase_end_timestamp_display":"'`to_timestamp $TIMESTAMP`'",'
             fi
         fi
 
-        # There is no block-wide auction end: each entry's auction starts when that entry is revealed, and can be
+        # There is no block-wide auction end: each entry's auction starts when that entry is unveiled, and can be
         # extended by late bids, so the auction end is shown per entry (see "show.sh entry")
 
         echo -n '"entries_added":['
@@ -776,16 +776,16 @@ case $1 in
 
         echo -n '"non_auction_start_price":'`to_sol \`get_data_u64 160 "$ACCOUNT_DATA"\``','
 
-        echo -n '"reveal_sha256":"'`get_data_sha256 168 "$ACCOUNT_DATA"`'",'
+        echo -n '"unveil_sha256":"'`get_data_sha256 168 "$ACCOUNT_DATA"`'",'
 
         TIMESTAMP=`get_data_u64 200 "$ACCOUNT_DATA"`
 
-        echo -n '"reveal_timestamp":'$TIMESTAMP','
+        echo -n '"unveil_timestamp":'$TIMESTAMP','
 
         if [ "0$TIMESTAMP" -ne 0 ]; then
-            echo -n '"reveal_timestamp_display":"'`to_timestamp $TIMESTAMP`'",'
+            echo -n '"unveil_timestamp_display":"'`to_timestamp $TIMESTAMP`'",'
 
-            # An entry's auction starts when the entry is revealed and lasts for the entry's duration (which includes
+            # An entry's auction starts when the entry is unveiled and lasts for the entry's duration (which includes
             # any extensions from late bids)
             if [ "0$ENTRY_HAS_AUCTION" -ne 0 ]; then
                 TIMESTAMP_SECONDS=$(($TIMESTAMP+$ENTRY_DURATION))

@@ -58,25 +58,25 @@ impl AccountType {
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EntryState {
-    /// Not revealed yet; which of the pre-reveal states it is cannot be known without the entry's block
-    PreReveal = 0,
-    /// Not revealed yet, and not owned
-    PreRevealUnowned = 1,
-    /// Owned (bought as a mystery), but its block has not met its reveal criteria yet
-    PreRevealOwned = 2,
-    /// Its block has met its reveal criteria, but the entry has not been revealed yet; not owned
-    WaitingForRevealUnowned = 3,
-    /// Its block has met its reveal criteria, but the entry has not been revealed yet; owned
-    WaitingForRevealOwned = 4,
-    /// Revealed, and in its auction
+    /// Not unveiled yet; which of the pre-unveil states it is cannot be known without the entry's block
+    PreUnveil = 0,
+    /// Not unveiled yet, and not owned
+    PreUnveilUnowned = 1,
+    /// Owned (bought as a veiled entry), but its block has not met its unveil criteria yet
+    PreUnveilOwned = 2,
+    /// Its block has met its unveil criteria, but the entry has not been unveiled yet; not owned
+    WaitingForUnveilUnowned = 3,
+    /// Its block has met its unveil criteria, but the entry has not been unveiled yet; owned
+    WaitingForUnveilOwned = 4,
+    /// Unveiled, and in its auction
     InAuction = 5,
     /// Its auction is over, and it is waiting to be claimed by the winning bidder
     WaitingToBeClaimed = 6,
-    /// Revealed, and not owned (its auction, if it had one, is over without bids)
+    /// Unveiled, and not owned (its auction, if it had one, is over without bids)
     Unowned = 7,
-    /// Owned and revealed, but not staked
+    /// Owned and unveiled, but not staked
     Owned = 8,
-    /// Owned, revealed, and staked
+    /// Owned, unveiled, and staked
     OwnedAndStaked = 9,
     /// Retired: its metadata has been reauthorized to another program, which manages it from then on
     Reauthorized = 10,
@@ -124,17 +124,17 @@ pub struct ProgramState {
 /// The program's authority account (at [`crate::id::AUTHORITY`]).  `SI_Authority` in
 /// `sdk/c/inc/shinobi_immortals/authority.h`.
 ///
-/// The authority account holds the purchase prices of mysteries in escrow, from when each is bought until its entry is
-/// revealed (the price then goes to the admin) or refunded (the price goes back to the buyer).
+/// The authority account holds the purchase prices of veiled entries in escrow, from when each is bought until its
+/// entry is unveiled (the price then goes to the admin) or refunded (the price goes back to the buyer).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct Authority {
     /// [`AccountType::Authority`]
     pub account_type: u32,
     _padding0: [u8; 4],
-    /// The total held in escrow: the sum of the purchase prices of all mysteries that have been bought and since been
-    /// neither revealed nor refunded
-    pub mystery_escrow_lamports: u64,
+    /// The total held in escrow: the sum of the purchase prices of all veiled entries that have been bought and since
+    /// been neither unveiled nor refunded
+    pub veiled_escrow_lamports: u64,
 }
 
 
@@ -150,21 +150,21 @@ pub struct BlockConfiguration {
     pub group_number: u32,
     /// The block's number within its group
     pub block_number: u32,
-    /// The price of a mystery at the start of the mystery phase
-    pub mystery_start_price_lamports: u64,
-    /// The final price of a mystery, the starting price of an auction, and the final price of a revealed entry
+    /// The price of a veiled entry at the start of the veiled phase
+    pub veiled_start_price_lamports: u64,
+    /// The final price of a veiled entry, the starting price of an auction, and the final price of an unveiled entry
     pub minimum_price_lamports: u64,
-    /// The price of a revealed entry at the start of its sale, if the block has no auction
+    /// The price of an unveiled entry at the start of its sale, if the block has no auction
     pub final_start_price_lamports: u64,
-    /// Seconds from the completion of the block (`block_start_timestamp`) to the end of its mystery phase
-    pub mystery_phase_duration: u32,
-    /// Seconds after all mysteries are sold within which entries must be revealed, after which a mystery may be
-    /// refunded
-    pub reveal_period_duration: u32,
-    /// Seconds of each revealed entry's auction, or 0 if the block has no auction (see
+    /// Seconds from the completion of the block (`block_start_timestamp`) to the end of its veiled phase
+    pub veiled_phase_duration: u32,
+    /// Seconds after all veiled entries are sold within which entries must be unveiled, after which a veiled entry may
+    /// be refunded
+    pub unveil_period_duration: u32,
+    /// Seconds of each unveiled entry's auction, or 0 if the block has no auction (see
     /// [`BlockConfiguration::has_auction()`])
     pub auction_duration: u32,
-    /// If the block has no auction, the seconds over which a revealed entry's price decays from
+    /// If the block has no auction, the seconds over which an unveiled entry's price decays from
     /// `final_start_price_lamports` to `minimum_price_lamports`; not used if it has one
     pub final_sale_duration: u32,
     /// Seconds after the completion of the block during which only whitelisted accounts may buy, or 0 if the block
@@ -172,12 +172,12 @@ pub struct BlockConfiguration {
     pub whitelist_duration: u32,
     /// The number of entries in the block
     pub total_entry_count: u16,
-    /// The number of entries that may be bought as mysteries (before reveal)
-    pub total_mystery_count: u16,
+    /// The number of entries that may be bought veiled (before unveiling)
+    pub total_veiled_count: u16,
 }
 
 impl BlockConfiguration {
-    /// Whether the block's revealed entries are auctioned (rather than sold at a decaying price): whether its
+    /// Whether the block's unveiled entries are auctioned (rather than sold at a decaying price): whether its
     /// `auction_duration` is nonzero
     pub fn has_auction(&self) -> bool {
         self.auction_duration != 0
@@ -203,13 +203,13 @@ pub struct Block {
     pub added_entries_count: u16,
     _padding1: [u8; 6],
     /// When the last entry was added and the block became complete (0 until then).  This is the beginning of the
-    /// mystery phase, and the beginning of the life span of each of the block's entries.
+    /// veiled phase, and the beginning of the life span of each of the block's entries.
     pub block_start_timestamp: i64,
-    /// The number of mysteries sold
-    pub mysteries_sold_count: u16,
+    /// The number of veiled entries sold
+    pub veiled_sold_count: u16,
     _padding2: [u8; 6],
-    /// When the last mystery was sold, if all were; otherwise 0 (use [`Block::mystery_phase_end_timestamp()`])
-    pub mystery_phase_end_timestamp: i64,
+    /// When the last veiled entry was sold, if all were; otherwise 0 (use [`Block::veiled_phase_end_timestamp()`])
+    pub veiled_phase_end_timestamp: i64,
 }
 
 impl Block {
@@ -218,21 +218,21 @@ impl Block {
         self.added_entries_count == self.config.total_entry_count
     }
 
-    /// Whether the (complete) block has met its reveal criteria at time `unix_timestamp`: all of its mysteries have
-    /// been sold, or its mystery phase is over.  `SI_block_is_revealable` of the C SDK.
-    pub fn is_revealable(&self, unix_timestamp: i64) -> bool {
-        (self.mysteries_sold_count == self.config.total_mystery_count) ||
-            (unix_timestamp > self.block_start_timestamp.saturating_add(self.config.mystery_phase_duration as i64))
+    /// Whether the (complete) block has met its unveil criteria at time `unix_timestamp`: all of its veiled entries
+    /// have been sold, or its veiled phase is over.  `SI_block_is_unveilable` of the C SDK.
+    pub fn is_unveilable(&self, unix_timestamp: i64) -> bool {
+        (self.veiled_sold_count == self.config.total_veiled_count) ||
+            (unix_timestamp > self.block_start_timestamp.saturating_add(self.config.veiled_phase_duration as i64))
     }
 
-    /// When the block's mystery phase ends (or ended): when its last mystery was sold, if all were, or else when its
-    /// mystery phase duration elapses.  `SI_block_mystery_phase_end_timestamp` of the C SDK.
-    pub fn mystery_phase_end_timestamp(&self) -> i64 {
-        if self.mysteries_sold_count == self.config.total_mystery_count {
-            self.mystery_phase_end_timestamp
+    /// When the block's veiled phase ends (or ended): when its last veiled entry was sold, if all were, or else when
+    /// its veiled phase duration elapses.   `SI_block_veiled_phase_end_timestamp` of the C SDK.
+    pub fn veiled_phase_end_timestamp(&self) -> i64 {
+        if self.veiled_sold_count == self.config.total_veiled_count {
+            self.veiled_phase_end_timestamp
         }
         else {
-            self.block_start_timestamp.saturating_add(self.config.mystery_phase_duration as i64)
+            self.block_start_timestamp.saturating_add(self.config.veiled_phase_duration as i64)
         }
     }
 
@@ -307,8 +307,8 @@ pub const MAX_LEVEL: u8 = 8;
 
 /// An entry's metadata.  `SI_EntryMetadata` in `sdk/c/inc/shinobi_immortals/entry.h`, which describes each field fully.
 ///
-/// The metadata is final only once the entry is revealed: until then it may be incomplete, and the admin may still
-/// change it.  [`Entry::revealed_metadata`] returns it only when it is final.
+/// The metadata is final only once the entry is unveiled: until then it may be incomplete, and the admin may still
+/// change it.  [`Entry::unveiled_metadata`] returns it only when it is final.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct EntryMetadata {
@@ -374,23 +374,24 @@ pub struct Entry {
     _padding0: [u8; 2],
     /// The entry's minimum price, copied from its block's configuration
     pub minimum_price_lamports: u64,
-    /// Whether the entry is auctioned when revealed (see [`Entry::has_auction()`]): whether its block's
+    /// Whether the entry is auctioned when unveiled (see [`Entry::has_auction()`]): whether its block's
     /// `auction_duration` is nonzero
     pub has_auction: u8,
     _padding1: [u8; 3],
     /// Seconds of the entry's auction (its block's `auction_duration`, increased by bids that extend it), or of the
     /// decay of its price (its block's `final_sale_duration`)
     pub duration: u32,
-    /// The price of the revealed entry at the start of its sale, if it has no auction
+    /// The price of the unveiled entry at the start of its sale, if it has no auction
     pub non_auction_start_price_lamports: u64,
-    /// Before reveal, the SHA-256 of the entry's metadata and salt, which the reveal is checked against; all zeroes
-    /// once revealed (see [`Entry::is_revealed`])
-    pub reveal_sha256: [u8; 32],
-    /// When the entry was revealed
-    pub reveal_timestamp: i64,
+    /// Before unveiling, the SHA-256 of the entry's metadata and salt, which the unveiling is checked against; all
+    /// zeroes once unveiled (see [`Entry::is_unveiled`])
+    pub unveil_sha256: [u8; 32],
+    /// When the entry was unveiled
+    pub unveil_timestamp: i64,
     /// The price that the entry was bought for, or 0 if it has not been bought
     pub purchase_price_lamports: u64,
-    /// Whether the purchase price of the entry, bought as a mystery, was refunded (see [`Entry::refund_awarded()`])
+    /// Whether the purchase price of the entry, bought as a veiled entry, was refunded (see
+    /// [`Entry::refund_awarded()`])
     pub refund_awarded: u8,
     /// Whether the entry has been reauthorized to another program, which manages it from then on; set once and never
     /// cleared (see [`Entry::reauthorized()`])
@@ -403,7 +404,7 @@ pub struct Entry {
     /// The entry's current level, 0 through 8
     pub level: u8,
     _padding3: [u8; 3],
-    /// The entry's metadata, which is final only once the entry is revealed (see [`Entry::revealed_metadata`])
+    /// The entry's metadata, which is final only once the entry is unveiled (see [`Entry::unveiled_metadata`])
     pub metadata: EntryMetadata,
     _padding4: [u8; 4],
     /// The level credit window in which `ki_applied_this_window` last changed
@@ -421,7 +422,7 @@ pub struct Entry {
 }
 
 impl Entry {
-    /// Whether the entry is auctioned when revealed
+    /// Whether the entry is auctioned when unveiled
     pub fn has_auction(&self) -> bool {
         self.has_auction != 0
     }
@@ -436,9 +437,9 @@ impl Entry {
         self.reauthorized != 0
     }
 
-    /// Whether the entry has been revealed, which makes its metadata final
-    pub fn is_revealed(&self) -> bool {
-        self.reveal_sha256 == [0; 32]
+    /// Whether the entry has been unveiled, which makes its metadata final
+    pub fn is_unveiled(&self) -> bool {
+        self.unveil_sha256 == [0; 32]
     }
 
     /// Whether the entry has been bought
@@ -451,14 +452,14 @@ impl Entry {
         self.owned.stake_account != Address::new_from_array([0; 32])
     }
 
-    /// The entry's metadata, if the entry has been revealed; `None` before then, when the metadata is not final
-    pub fn revealed_metadata(&self) -> Option<&EntryMetadata> {
-        if self.is_revealed() { Some(&self.metadata) } else { None }
+    /// The entry's metadata, if the entry has been unveiled; `None` before then, when the metadata is not final
+    pub fn unveiled_metadata(&self) -> Option<&EntryMetadata> {
+        if self.is_unveiled() { Some(&self.metadata) } else { None }
     }
 
-    /// The metadata of the entry's current level, if the entry has been revealed (and its level is valid)
+    /// The metadata of the entry's current level, if the entry has been unveiled (and its level is valid)
     pub fn current_level_metadata(&self) -> Option<&LevelMetadata> {
-        self.revealed_metadata()?.level_metadata.get(self.level as usize)
+        self.unveiled_metadata()?.level_metadata.get(self.level as usize)
     }
 
     /// Whether `epochs_staked` is exact in epoch `current_epoch`: always if the entry is not staked, and otherwise if
@@ -469,19 +470,19 @@ impl Entry {
     }
 
     /// The entry's state at time `unix_timestamp`, exactly as the program decides it (`SI_entry_state` of
-    /// `sdk/c/src/state.c`).  The specific pre-reveal states can only be told apart with the entry's
-    /// block; without it, an unrevealed entry is [`EntryState::PreReveal`].
+    /// `sdk/c/src/state.c`).  The specific pre-unveil states can only be told apart with the entry's
+    /// block; without it, an entry not yet unveiled is [`EntryState::PreUnveil`].
     pub fn state(&self, block: Option<&Block>, unix_timestamp: i64) -> EntryState {
         if self.reauthorized() {
             return EntryState::Reauthorized;
         }
 
-        if self.is_revealed() {
+        if self.is_unveiled() {
             if self.is_purchased() {
                 return if self.is_staked() { EntryState::OwnedAndStaked } else { EntryState::Owned };
             }
             if self.has_auction() {
-                if self.reveal_timestamp.saturating_add(self.duration as i64) > unix_timestamp {
+                if self.unveil_timestamp.saturating_add(self.duration as i64) > unix_timestamp {
                     return EntryState::InAuction;
                 }
                 if self.auction.highest_bid_lamports != 0 {
@@ -492,17 +493,17 @@ impl Entry {
         }
 
         match block {
-            None => EntryState::PreReveal,
+            None => EntryState::PreUnveil,
             Some(block) => {
-                if block.is_revealable(unix_timestamp) {
-                    if self.is_purchased() { EntryState::WaitingForRevealOwned }
-                    else { EntryState::WaitingForRevealUnowned }
+                if block.is_unveilable(unix_timestamp) {
+                    if self.is_purchased() { EntryState::WaitingForUnveilOwned }
+                    else { EntryState::WaitingForUnveilUnowned }
                 }
                 else if self.is_purchased() {
-                    EntryState::PreRevealOwned
+                    EntryState::PreUnveilOwned
                 }
                 else {
-                    EntryState::PreRevealUnowned
+                    EntryState::PreUnveilUnowned
                 }
             }
         }

@@ -20,9 +20,9 @@
 // is required to hold, and what it is required to hold depends on the type of account.  The instruction data names the
 // type, and the account must really be an account of that type:
 //
-// - Authority account: required to hold its rent exempt minimum, plus the purchase prices of all mysteries that have
-//   been bought and not yet revealed or refunded.  That escrow belongs to the buyers until reveal, and is never
-//   excess; the authority account records its total (see shinobi_immortals/authority.h).
+// - Authority account: required to hold its rent exempt minimum, plus the purchase prices of all veiled entries that
+//   have been bought and not yet unveiled or refunded.  That escrow belongs to the buyers until unveiling, and is
+//   never excess; the authority account records its total (see shinobi_immortals/authority.h).
 //
 // - Program state account, and block, entry and whitelist accounts: required to hold their rent exempt minimum.
 //
@@ -90,10 +90,10 @@ static uint64_t admin_withdraw_excess(const SolParameters *params)
             return SI_Error_InvalidAccount_First + 2;
         }
         const SI_Authority *authority = (SI_Authority *) from_account->data;
-        // The mystery purchase prices held in escrow are not excess.  Guard against overflow of the sum, which would
+        // The veiled purchase prices held in escrow are not excess.  Guard against overflow of the sum, which would
         // make the required amount wrap to a small value and expose the escrow.
         uint64_t rent_exempt_minimum = get_rent_exempt_minimum(from_account->data_len);
-        required = rent_exempt_minimum + authority->mystery_escrow_lamports;
+        required = rent_exempt_minimum + authority->veiled_escrow_lamports;
         if (required < rent_exempt_minimum) {
             return SI_Error_NothingToWithdraw;
         }

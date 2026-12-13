@@ -134,35 +134,35 @@ int main(void)
     DECLARE(SI_Authority, authority);
     BEGIN(SI_Authority, authority);
     FIELD(SI_Authority, authority, account_type, Unsigned);
-    FIELD(SI_Authority, authority, mystery_escrow_lamports, Unsigned);
+    FIELD(SI_Authority, authority, veiled_escrow_lamports, Unsigned);
     END();
 
     DECLARE(SI_BlockConfiguration, config);
     BEGIN(SI_BlockConfiguration, config);
     FIELD(SI_BlockConfiguration, config, group_number, Unsigned);
     FIELD(SI_BlockConfiguration, config, block_number, Unsigned);
-    FIELD(SI_BlockConfiguration, config, mystery_start_price_lamports, Unsigned);
+    FIELD(SI_BlockConfiguration, config, veiled_start_price_lamports, Unsigned);
     FIELD(SI_BlockConfiguration, config, minimum_price_lamports, Unsigned);
     FIELD(SI_BlockConfiguration, config, final_start_price_lamports, Unsigned);
-    FIELD(SI_BlockConfiguration, config, mystery_phase_duration, Unsigned);
-    FIELD(SI_BlockConfiguration, config, reveal_period_duration, Unsigned);
+    FIELD(SI_BlockConfiguration, config, veiled_phase_duration, Unsigned);
+    FIELD(SI_BlockConfiguration, config, unveil_period_duration, Unsigned);
     FIELD(SI_BlockConfiguration, config, auction_duration, Unsigned);
     FIELD(SI_BlockConfiguration, config, final_sale_duration, Unsigned);
     FIELD(SI_BlockConfiguration, config, whitelist_duration, Unsigned);
     FIELD(SI_BlockConfiguration, config, total_entry_count, Unsigned);
-    FIELD(SI_BlockConfiguration, config, total_mystery_count, Unsigned);
+    FIELD(SI_BlockConfiguration, config, total_veiled_count, Unsigned);
     END();
 
     DECLARE(SI_Block, block);
     NEGATIVE(block, block_start_timestamp);
-    NEGATIVE(block, mystery_phase_end_timestamp);
+    NEGATIVE(block, veiled_phase_end_timestamp);
     BEGIN(SI_Block, block);
     FIELD(SI_Block, block, account_type, Unsigned);
     FIELD(SI_Block, block, config, Structure);
     FIELD(SI_Block, block, added_entries_count, Unsigned);
     FIELD(SI_Block, block, block_start_timestamp, Signed);
-    FIELD(SI_Block, block, mysteries_sold_count, Unsigned);
-    FIELD(SI_Block, block, mystery_phase_end_timestamp, Signed);
+    FIELD(SI_Block, block, veiled_sold_count, Unsigned);
+    FIELD(SI_Block, block, veiled_phase_end_timestamp, Signed);
     END();
 
     DECLARE(SI_LevelMetadata, level_metadata);
@@ -184,7 +184,7 @@ int main(void)
     END();
 
     DECLARE(SI_Entry, entry);
-    NEGATIVE(entry, reveal_timestamp);
+    NEGATIVE(entry, unveil_timestamp);
     BEGIN(SI_Entry, entry);
     FIELD(SI_Entry, entry, account_type, Unsigned);
     FIELD(SI_Entry, entry, block_pubkey, Bytes);
@@ -198,8 +198,8 @@ int main(void)
     FIELD(SI_Entry, entry, has_auction, Unsigned);
     FIELD(SI_Entry, entry, duration, Unsigned);
     FIELD(SI_Entry, entry, non_auction_start_price_lamports, Unsigned);
-    FIELD(SI_Entry, entry, reveal_sha256, Bytes);
-    FIELD(SI_Entry, entry, reveal_timestamp, Signed);
+    FIELD(SI_Entry, entry, unveil_sha256, Bytes);
+    FIELD(SI_Entry, entry, unveil_timestamp, Signed);
     FIELD(SI_Entry, entry, purchase_price_lamports, Unsigned);
     FIELD(SI_Entry, entry, refund_awarded, Unsigned);
     FIELD(SI_Entry, entry, reauthorized, Unsigned);

@@ -27,7 +27,7 @@ pub fn process_instruction(_program_id: &Address, accounts: &mut [AccountView], 
     // 3. The block must be the entry's
     let block = load_block_of_entry(&entry, block)?;
 
-    // 4. Only a revealed Immortal's metadata is final
+    // 4. Only an unveiled Immortal's metadata is final
     let level = entry.current_level_metadata().ok_or(ProgramError::InvalidAccountData)?;
 
     // The report, as the other example makes it

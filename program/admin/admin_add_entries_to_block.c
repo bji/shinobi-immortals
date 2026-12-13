@@ -122,10 +122,10 @@ static uint64_t admin_add_entries_to_block(const SolParameters *params)
             return SI_Error_FailedToGetClock;
         }
         block->block_start_timestamp = clock.unix_timestamp;
-        // If the number of mysteries is 0, then the mystery phase is already done, and so the reveal phase starts
+        // If the number of veiled entries is 0, then the veiled phase is already done, and so the unveil phase starts
         // immediately.
-        if (block->config.total_mystery_count == 0) {
-            block->mystery_phase_end_timestamp = clock.unix_timestamp;
+        if (block->config.total_veiled_count == 0) {
+            block->veiled_phase_end_timestamp = clock.unix_timestamp;
         }
     }
 
@@ -232,7 +232,7 @@ static uint64_t add_entry(SolAccountInfo *entry_accounts, const SolPubkey *block
 
     entry->non_auction_start_price_lamports = block->config.final_start_price_lamports;
 
-    entry->reveal_sha256 = *entry_sha256;
+    entry->unveil_sha256 = *entry_sha256;
 
     return 0;
 }

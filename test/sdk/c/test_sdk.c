@@ -188,10 +188,10 @@ static int instruction_command(int argc, char **argv)
         config.group_number = (uint32_t) number_arg(a[1]);
         config.block_number = (uint32_t) number_arg(a[2]);
         config.total_entry_count = (uint16_t) number_arg(a[3]);
-        config.total_mystery_count = (uint16_t) number_arg(a[4]);
-        config.mystery_phase_duration = (uint32_t) number_arg(a[5]);
-        config.mystery_start_price_lamports = number_arg(a[6]);
-        config.reveal_period_duration = (uint32_t) number_arg(a[7]);
+        config.total_veiled_count = (uint16_t) number_arg(a[4]);
+        config.veiled_phase_duration = (uint32_t) number_arg(a[5]);
+        config.veiled_start_price_lamports = number_arg(a[6]);
+        config.unveil_period_duration = (uint32_t) number_arg(a[7]);
         config.minimum_price_lamports = number_arg(a[8]);
         config.auction_duration = (uint32_t) number_arg(a[9]);
         config.final_sale_duration = (uint32_t) number_arg(a[10]);
@@ -224,7 +224,7 @@ static int instruction_command(int argc, char **argv)
         error = SI_build_set_metadata_bytes(&ix, &admin, (uint32_t) number_arg(a[1]), (uint32_t) number_arg(a[2]),
                                             (uint16_t) number_arg(a[3]), (uint16_t) number_arg(a[4]), bytes, length);
     }
-    else if (!strcmp(script, "admin_reveal_entries_tx.sh")) {
+    else if (!strcmp(script, "admin_unveil_entries_tx.sh")) {
         NEED(4);
         SolPubkey admin = address_arg(a[0]);
         SI_salt_t salts[256];
@@ -232,7 +232,7 @@ static int instruction_command(int argc, char **argv)
         for (int i = 0; i < count; i++) {
             salts[i] = number_arg(a[4 + i]);
         }
-        error = SI_build_reveal_entries(&ix, &admin, (uint32_t) number_arg(a[1]), (uint32_t) number_arg(a[2]),
+        error = SI_build_unveil_entries(&ix, &admin, (uint32_t) number_arg(a[1]), (uint32_t) number_arg(a[2]),
                                         (uint16_t) number_arg(a[3]), salts, (uint32_t) count);
     }
     else if (!strcmp(script, "admin_add_whitelist_entries_tx.sh")) {
@@ -883,29 +883,30 @@ static void state_tests(void)
     memset(&entry, 0, sizeof(entry));
     memset(&block, 0, sizeof(block));
 
-    // An unrevealed entry, in a block whose mystery phase lasts until 1000 + 100
-    entry.reveal_sha256.x[0] = 1;
-    block.config.total_mystery_count = 2;
+    // A veiled entry, in a block whose veiled phase lasts until 1000 + 100
+    entry.unveil_sha256.x[0] = 1;
+    block.config.total_veiled_count = 2;
     block.block_start_timestamp = 1000;
-    block.config.mystery_phase_duration = 100;
-    check("pre-reveal without the block", SI_entry_state(&entry, 0, 1050) == SI_EntryState_PreReveal);
-    check("pre-reveal unowned", SI_entry_state(&entry, &block, 1050) == SI_EntryState_PreRevealUnowned);
+    block.config.veiled_phase_duration = 100;
+    check("pre-unveil without the block", SI_entry_state(&entry, 0, 1050) == SI_EntryState_PreUnveil);
+    check("pre-unveil unowned", SI_entry_state(&entry, &block, 1050) == SI_EntryState_PreUnveilUnowned);
     entry.purchase_price_lamports = 5;
-    check("pre-reveal owned", SI_entry_state(&entry, &block, 1050) == SI_EntryState_PreRevealOwned);
-    check("waiting for reveal, owned", SI_entry_state(&entry, &block, 1101) == SI_EntryState_WaitingForRevealOwned);
-    check("the mystery phase ends at its duration", SI_block_mystery_phase_end_timestamp(&block) == 1100);
+    check("pre-unveil owned", SI_entry_state(&entry, &block, 1050) == SI_EntryState_PreUnveilOwned);
+    check("waiting for unveiling, owned", SI_entry_state(&entry, &block, 1101) == SI_EntryState_WaitingForUnveilOwned);
+    check("the veiled phase ends at its duration", SI_block_veiled_phase_end_timestamp(&block) == 1100);
     entry.purchase_price_lamports = 0;
-    block.mysteries_sold_count = 2;
-    block.mystery_phase_end_timestamp = 1020;
-    check("waiting for reveal, unowned, once all mysteries are sold",
-          SI_entry_state(&entry, &block, 1050) == SI_EntryState_WaitingForRevealUnowned);
-    check("the mystery phase ends when all mysteries are sold", SI_block_mystery_phase_end_timestamp(&block) == 1020);
+    block.veiled_sold_count = 2;
+    block.veiled_phase_end_timestamp = 1020;
+    check("waiting for unveiling, unowned, once all veiled entries are sold",
+          SI_entry_state(&entry, &block, 1050) == SI_EntryState_WaitingForUnveilUnowned);
+    check("the veiled phase ends when all veiled entries are sold",
+          SI_block_veiled_phase_end_timestamp(&block) == 1020);
 
-    // Revealed, with an auction of 50 seconds from 2000
-    memset(&(entry.reveal_sha256), 0, sizeof(entry.reveal_sha256));
+    // Unveiled, with an auction of 50 seconds from 2000
+    memset(&(entry.unveil_sha256), 0, sizeof(entry.unveil_sha256));
     entry.has_auction = true;
     entry.duration = 50;
-    entry.reveal_timestamp = 2000;
+    entry.unveil_timestamp = 2000;
     check("in auction", SI_entry_state(&entry, &block, 2049) == SI_EntryState_InAuction);
     check("unowned after an auction without bids", SI_entry_state(&entry, &block, 2050) == SI_EntryState_Unowned);
     entry.auction.highest_bid_lamports = 10;
@@ -926,8 +927,8 @@ static void state_tests(void)
     const SI_LevelMetadata *level = SI_entry_current_level_metadata(&entry);
     check("the current level's metadata", level == &(entry.metadata.level_metadata[3]));
     check("attack and defense", level && (SI_level_attack(level) == 5) && (SI_level_defense(level) == 10));
-    entry.reveal_sha256.x[0] = 1;
-    check("no level metadata before reveal", SI_entry_current_level_metadata(&entry) == 0);
+    entry.unveil_sha256.x[0] = 1;
+    check("no level metadata before unveiling", SI_entry_current_level_metadata(&entry) == 0);
 }
 
 static void builder_tests(void)
@@ -938,16 +939,16 @@ static void builder_tests(void)
     long_uri[sizeof(long_uri) - 1] = 0;
     SI_sha256_t sha256s[SI_MAX_ADD_ENTRIES + 1];
     memset(sha256s, 1, sizeof(sha256s));
-    SI_salt_t salts[SI_MAX_REVEAL_ENTRIES + 1];
+    SI_salt_t salts[SI_MAX_UNVEIL_ENTRIES + 1];
     memset(salts, 2, sizeof(salts));
     static uint8_t bytes[SI_MAX_INSTRUCTION_DATA];
     // An SI_Instruction needs no initialization or cleanup: each builder initializes it
     SI_Instruction ix;
 
-    // The limits match the program's: 21 accounts, so 3 entries to add and 7 to reveal
+    // The limits match the program's: 21 accounts, so 3 entries to add and 7 to unveil
     check("the account limit is the program's", SI_MAX_INSTRUCTION_ACCOUNTS == 21);
     check("3 entries can be added at once", SI_MAX_ADD_ENTRIES == 3);
-    check("7 entries can be revealed at once", SI_MAX_REVEAL_ENTRIES == 7);
+    check("7 entries can be unveiled at once", SI_MAX_UNVEIL_ENTRIES == 7);
 
     // Bad arguments are refused, and the error is recorded in the instruction as well as returned
     check("a uri longer than 200 bytes is refused",
@@ -958,18 +959,18 @@ static void builder_tests(void)
     check("more than 65535 metadata bytes is refused",
           SI_build_set_metadata_bytes(&ix, &admin, 1, 2, 3, 0, bytes, 65536) == SI_BuildError_TooManyBytes);
 
-    // The most entries that the program accepts can be added and revealed, and no more
+    // The most entries that the program accepts can be added and unveiled, and no more
     check("adding SI_MAX_ADD_ENTRIES entries fills the accounts",
           (SI_build_add_entries_to_block(&ix, &admin, 1, 2, "uri", 0, 0, sha256s, SI_MAX_ADD_ENTRIES, 0) ==
            SI_BuildError_None) && (ix.account_count == SI_MAX_INSTRUCTION_ACCOUNTS));
     check("adding more than SI_MAX_ADD_ENTRIES entries is refused",
           (SI_build_add_entries_to_block(&ix, &admin, 1, 2, "uri", 0, 0, sha256s, SI_MAX_ADD_ENTRIES + 1, 0) ==
            SI_BuildError_TooManyEntries) && (ix.error == SI_BuildError_TooManyEntries));
-    check("revealing SI_MAX_REVEAL_ENTRIES entries is possible",
-          (SI_build_reveal_entries(&ix, &admin, 1, 2, 0, salts, SI_MAX_REVEAL_ENTRIES) == SI_BuildError_None) &&
-          (ix.account_count == 6 + (2 * SI_MAX_REVEAL_ENTRIES)));
-    check("revealing more than SI_MAX_REVEAL_ENTRIES entries is refused",
-          SI_build_reveal_entries(&ix, &admin, 1, 2, 0, salts, SI_MAX_REVEAL_ENTRIES + 1) ==
+    check("unveiling SI_MAX_UNVEIL_ENTRIES entries is possible",
+          (SI_build_unveil_entries(&ix, &admin, 1, 2, 0, salts, SI_MAX_UNVEIL_ENTRIES) == SI_BuildError_None) &&
+          (ix.account_count == 6 + (2 * SI_MAX_UNVEIL_ENTRIES)));
+    check("unveiling more than SI_MAX_UNVEIL_ENTRIES entries is refused",
+          SI_build_unveil_entries(&ix, &admin, 1, 2, 0, salts, SI_MAX_UNVEIL_ENTRIES + 1) ==
           SI_BuildError_TooManyEntries);
 
     // Metadata bytes are limited only by SI_MAX_INSTRUCTION_DATA: as many as fit with the rest of the data, and no more

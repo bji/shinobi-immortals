@@ -11,13 +11,13 @@ function usage ()
     cat <<EOF
 
 Usage: admin_create_block_tx.sh <ADMIN_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> \\
-                                <TOTAL_ENTRY_COUNT> <TOTAL_MYSTERY_COUNT> <MYSTERY_PHASE_DURATION> \\
-                                <MYSTERY_START_PRICE_LAMPORTS> <REVEAL_PERIOD_DURATION> <MINIMUM_PRICE_LAMPORTS> \\
+                                <TOTAL_ENTRY_COUNT> <TOTAL_VEILED_COUNT> <VEILED_PHASE_DURATION> \\
+                                <VEILED_START_PRICE_LAMPORTS> <UNVEIL_PERIOD_DURATION> <MINIMUM_PRICE_LAMPORTS> \\
                                 <AUCTION_DURATION> <FINAL_SALE_DURATION> <FINAL_START_PRICE_LAMPORTS> \\
                                 <WHITELIST_DURATION>
 
-AUCTION_DURATION is the number of seconds for which each revealed entry is auctioned, or 0 for no auction.
-FINAL_SALE_DURATION is, for a block with no auction, the number of seconds over which a revealed entry's price decays
+AUCTION_DURATION is the number of seconds for which each unveiled entry is auctioned, or 0 for no auction.
+FINAL_SALE_DURATION is, for a block with no auction, the number of seconds over which an unveiled entry's price decays
 from FINAL_START_PRICE_LAMPORTS to MINIMUM_PRICE_LAMPORTS; it is not used for a block with an auction.
 
 EOF
@@ -28,10 +28,10 @@ ADMIN_PUBKEY=$1
 GROUP_NUMBER=$2
 BLOCK_NUMBER=$3
 TOTAL_ENTRY_COUNT=$4
-TOTAL_MYSTERY_COUNT=$5
-MYSTERY_PHASE_DURATION=$6
-MYSTERY_START_PRICE_LAMPORTS=$7
-REVEAL_PERIOD_DURATION=$8
+TOTAL_VEILED_COUNT=$5
+VEILED_PHASE_DURATION=$6
+VEILED_START_PRICE_LAMPORTS=$7
+UNVEIL_PERIOD_DURATION=$8
 MINIMUM_PRICE_LAMPORTS=$9
 AUCTION_DURATION=${10}
 FINAL_SALE_DURATION=${11}
@@ -42,10 +42,10 @@ require "$ADMIN_PUBKEY"
 require "$GROUP_NUMBER"
 require "$BLOCK_NUMBER"
 require "$TOTAL_ENTRY_COUNT"
-require "$TOTAL_MYSTERY_COUNT"
-require "$MYSTERY_PHASE_DURATION"
-require "$MYSTERY_START_PRICE_LAMPORTS"
-require "$REVEAL_PERIOD_DURATION"
+require "$TOTAL_VEILED_COUNT"
+require "$VEILED_PHASE_DURATION"
+require "$VEILED_START_PRICE_LAMPORTS"
+require "$UNVEIL_PERIOD_DURATION"
 require "$MINIMUM_PRICE_LAMPORTS"
 require "$AUCTION_DURATION"
 require "$FINAL_SALE_DURATION"
@@ -72,14 +72,14 @@ solxact encode                                                                  
         struct [                                                                                                      \
         u32 $GROUP_NUMBER                                                                                             \
         u32 $BLOCK_NUMBER                                                                                             \
-        u64 $MYSTERY_START_PRICE_LAMPORTS                                                                             \
+        u64 $VEILED_START_PRICE_LAMPORTS                                                                              \
         u64 $MINIMUM_PRICE_LAMPORTS                                                                                   \
         u64 $FINAL_START_PRICE_LAMPORTS                                                                               \
-        u32 $MYSTERY_PHASE_DURATION                                                                                   \
-        u32 $REVEAL_PERIOD_DURATION                                                                                   \
+        u32 $VEILED_PHASE_DURATION                                                                                    \
+        u32 $UNVEIL_PERIOD_DURATION                                                                                   \
         u32 $AUCTION_DURATION                                                                                         \
         u32 $FINAL_SALE_DURATION                                                                                      \
         u32 $WHITELIST_DURATION                                                                                       \
         u16 $TOTAL_ENTRY_COUNT                                                                                        \
-        u16 $TOTAL_MYSTERY_COUNT                                                                                      \
+        u16 $TOTAL_VEILED_COUNT                                                                                       \
         ]

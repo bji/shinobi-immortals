@@ -53,8 +53,8 @@ MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
 ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
 
 
-# Prints the entry's reveal_timestamp, the signed 64 bit value at byte offset 200 of the Entry
-function entry_reveal_timestamp ()
+# Prints the entry's unveil_timestamp, the signed 64 bit value at byte offset 200 of the Entry
+function entry_unveil_timestamp ()
 {
     get_account_data $ENTRY_PUBKEY 200 8 | base64 -d | od -An -td8 -v | tr -d '[:space:]'
 }
@@ -67,10 +67,10 @@ function entry_duration ()
 }
 
 
-# Prints the entry's auction end: reveal_timestamp + duration
+# Prints the entry's auction end: unveil_timestamp + duration
 function entry_auction_end ()
 {
-    echo $((`entry_reveal_timestamp` + `entry_duration`))
+    echo $((`entry_unveil_timestamp` + `entry_duration`))
 }
 
 
@@ -166,7 +166,7 @@ assert auction_extension_setup_initialize                                       
     | solxact sign $LEDGER/super.json                                                                                \
     | solxact submit l 2>&1`
 
-# Create block 1 0: one entry, no mysteries, sold by an auction of AUCTION_DURATION seconds with a minimum price of
+# Create block 1 0: one entry, no veiled entries, sold by an auction of AUCTION_DURATION seconds with a minimum price of
 # 1 SOL
 assert auction_extension_setup_create_block                                                                          \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                             \
@@ -188,16 +188,16 @@ assert auction_extension_setup_set_metadata                                     
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
 
-# Reveal the entry, which starts its auction
-assert auction_extension_setup_reveal                                                                                \
-`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                           \
+# Unveil the entry, which starts its auction
+assert auction_extension_setup_unveil                                                                                \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                           \
      $ADMIN_PUBKEY 1 0 0 $SALT0                                                                                      \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
 ORIGINAL_END=`entry_auction_end`
 if [ "`entry_duration`" != "$AUCTION_DURATION" ]; then
-    fail_test auction_extension_setup_reveal "entry duration is `entry_duration`, expected $AUCTION_DURATION"
+    fail_test auction_extension_setup_unveil "entry duration is `entry_duration`, expected $AUCTION_DURATION"
 fi
 
 

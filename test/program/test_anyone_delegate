@@ -101,9 +101,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal entries
+    # unveil entries
     assert anyone_delegate_setup_17_0_g                                                                              \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 17 0 0 $SALT0 $SALT1 $SALT2                                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -159,7 +159,7 @@ if [ -z "$TESTS" ]; then
 
     # 17 1 is an incomplete block
 
-    # 17 2: a complete, revealed block whose three entries are all owned by rich_user1 and not yet staked.  Used by the
+    # 17 2: a complete, unveiled block whose three entries are all owned by rich_user1 and not yet staked.  Used by the
     # tests of staking stake accounts that are delegated to a validator other than Shinobi Systems.
     assert anyone_delegate_setup_17_2_a                                                                              \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
@@ -190,9 +190,9 @@ if [ -z "$TESTS" ]; then
             | solxact sign $LEDGER/admin.json                                                                        \
             | solxact submit l 2>&1`
     done
-    # Reveal the entries
+    # Unveil the entries
     assert anyone_delegate_setup_17_2_d                                                                              \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 17 2 0 $SALT0 $SALT1 $SALT2                                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \

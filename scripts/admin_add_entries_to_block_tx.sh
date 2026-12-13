@@ -51,7 +51,7 @@ while [ $# -gt 6 ]; do
                     account $ENTRY_TOKEN_PUBKEY w account $ENTRY_METADATA_PUBKEY w"
 
     # Each value must be exactly 64 hex characters.  A mistyped value would otherwise give an entry a wrong hash, and
-    # that entry could then never be revealed.
+    # that entry could then never be unveiled.
     if [[ ! "$7" =~ ^[0123456789abcdefABCDEF]{64}$ ]]; then
         echo "Invalid SHA-256 for entry $ENTRY_INDEX: \"$7\" is not 64 hex characters" >&2
         exit 1

@@ -262,8 +262,8 @@ function sample_instructions()
     let staked_entry = make_entry(g, b, i, stake);
     let block_address = Base.get_block_address(g, b);
     let config = {
-        group_number : g, block_number : b, total_entry_count : 10, total_mystery_count : 5,
-        mystery_phase_duration : 100, mystery_start_price_lamports : random_bigint(64), reveal_period_duration : 200,
+        group_number : g, block_number : b, total_entry_count : 10, total_veiled_count : 5,
+        veiled_phase_duration : 100, veiled_start_price_lamports : random_bigint(64), unveil_period_duration : 200,
         minimum_price_lamports : random_bigint(64), auction_duration : 300, final_sale_duration : 0,
         final_start_price_lamports : random_bigint(64), whitelist_duration : 0
     };
@@ -277,7 +277,7 @@ function sample_instructions()
         [ "CreateBlock (funded by another)", other, Base.make_create_block_instruction(admin, config, other) ],
         [ "AddEntriesToBlock", admin, Base.make_add_entries_to_block_instruction(admin, g, b, "u", null, i, sha256s) ],
         [ "SetMetadataBytes", admin, Base.make_set_metadata_bytes_instruction(admin, g, b, i, 7, random_bytes(100)) ],
-        [ "RevealEntries", admin, Base.make_reveal_entries_instruction(admin, g, b, i, [ random_bigint(64), 1n ]) ],
+        [ "UnveilEntries", admin, Base.make_unveil_entries_instruction(admin, g, b, i, [ random_bigint(64), 1n ]) ],
         [ "AddWhitelistEntries", admin,
           Base.make_add_whitelist_entries_instruction(admin, g, b, [ random_address(), random_address() ]) ],
         [ "DeleteWhitelist", admin, Base.make_delete_whitelist_instruction(admin, g, b) ],

@@ -175,7 +175,7 @@ static uint64_t user_level_up(const SolParameters *params)
     // requirement less the credits already earned; the window curve must therefore reach old_credits plus that
     // amount.  Find the smallest window Ki total that does so, and limit this contribution to the difference between
     // that and what the window has already received.  The entry is below level 9 (checked above), so it still needs
-    // credits; and since metadata cannot change after reveal, total_level_credits is below the level 9 requirement.
+    // credits; and since metadata cannot change after unveiling, total_level_credits is below the level 9 requirement.
     uint64_t max_level_requirement = SI_compute_level_requirement(SI_LEVEL_1_CREDITS, 8);
     uint64_t ki_to_apply = data->ki_to_apply;
     if (entry->total_level_credits >= max_level_requirement) {

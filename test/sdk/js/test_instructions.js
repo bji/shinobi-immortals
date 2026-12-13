@@ -105,15 +105,15 @@ for (let [ auction_duration, whitelist_duration ] of [ [ random_int(0xFFFFFFFF) 
                                                       [ 0, 0 ] ]) {
     let config = {
         group_number : G, block_number : B, total_entry_count : random_int(0x10000),
-        total_mystery_count : random_int(0x10000), mystery_phase_duration : random_int(0x100000000),
-        mystery_start_price_lamports : random_bigint(64), reveal_period_duration : random_int(0x100000000),
+        total_veiled_count : random_int(0x10000), veiled_phase_duration : random_int(0x100000000),
+        veiled_start_price_lamports : random_bigint(64), unveil_period_duration : random_int(0x100000000),
         minimum_price_lamports : random_bigint(64), auction_duration : auction_duration,
         final_sale_duration : random_int(0x100000000), final_start_price_lamports : random_bigint(64),
         whitelist_duration : whitelist_duration
     };
     compare("CreateBlock (auction_duration " + auction_duration + ")", "admin_create_block_tx.sh",
-            [ ADMIN, G, B, config.total_entry_count, config.total_mystery_count, config.mystery_phase_duration,
-              config.mystery_start_price_lamports, config.reveal_period_duration, config.minimum_price_lamports,
+            [ ADMIN, G, B, config.total_entry_count, config.total_veiled_count, config.veiled_phase_duration,
+              config.veiled_start_price_lamports, config.unveil_period_duration, config.minimum_price_lamports,
               auction_duration, config.final_sale_duration, config.final_start_price_lamports, whitelist_duration ],
             Base.make_create_block_instruction(ADMIN, config));
 }
@@ -137,8 +137,8 @@ compare("SetMetadataBytes", "admin_set_metadata_bytes_tx.sh",
         Base.make_set_metadata_bytes_instruction(ADMIN, G, B, I, start_index, metadata_bytes));
 
 let salts = [ random_bigint(64), U64_MAX, 0n ];
-compare("RevealEntries", "admin_reveal_entries_tx.sh", [ ADMIN, G, B, I ].concat(salts),
-        Base.make_reveal_entries_instruction(ADMIN, G, B, I, salts));
+compare("UnveilEntries", "admin_unveil_entries_tx.sh", [ ADMIN, G, B, I ].concat(salts),
+        Base.make_unveil_entries_instruction(ADMIN, G, B, I, salts));
 
 for (let count of [ 1, 3, Base.MAX_WHITELIST_ADD_ENTRIES ]) {
     let addresses = Array.from({ length : count }, random_address);
@@ -241,7 +241,7 @@ compare("ReAuthorize (stake account only, token account given)", "special_reauth
 
 // Each builder appears above; this makes sure that a newly added builder is not left untested
 const TESTED_BUILDERS = [
-    "initialize", "set_admin", "create_block", "add_entries_to_block", "set_metadata_bytes", "reveal_entries",
+    "initialize", "set_admin", "create_block", "add_entries_to_block", "set_metadata_bytes", "unveil_entries",
     "add_whitelist_entries", "delete_whitelist", "withdraw_excess", "buy", "refund", "bid", "claim_losing", "stake",
     "destake", "thaw", "harvest", "level_up", "settle_winning_bid", "delegate", "update_epochs_staked",
     "measure_reward_rate", "reauthorize"

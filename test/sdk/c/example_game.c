@@ -45,7 +45,7 @@
 #define ERROR_ACCOUNTS 1
 #define ERROR_NOT_SIGNED 2
 #define ERROR_NOT_AN_IMMORTAL 3
-#define ERROR_NOT_REVEALED 4
+#define ERROR_NOT_UNVEILED 4
 #define ERROR_BUILD 5
 
 
@@ -71,10 +71,10 @@ uint64_t entrypoint(const uint8_t *input)
         return ERROR_NOT_AN_IMMORTAL;
     }
 
-    // A game uses the Immortal's metadata, which is final once it has been revealed
+    // A game uses the Immortal's metadata, which is final once it has been unveiled
     const SI_LevelMetadata *level = SI_entry_current_level_metadata(entry);
     if (!level) {
-        return ERROR_NOT_REVEALED;
+        return ERROR_NOT_UNVEILED;
     }
     sol_log_64(entry->level, level->form, SI_level_attack(level), SI_level_defense(level), entry->epochs_staked);
 

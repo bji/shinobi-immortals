@@ -22,15 +22,15 @@ if should_run_test admin_create_block_no_auth; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports //                                                                          \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -40,7 +40,7 @@ if should_run_test admin_create_block_no_auth; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -72,15 +72,15 @@ if should_run_test admin_create_block_overwrite; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports //                                                                          \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -90,7 +90,7 @@ if should_run_test admin_create_block_overwrite; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -122,15 +122,15 @@ if should_run_test admin_create_block_wrong_block; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports //                                                                          \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -140,7 +140,7 @@ if should_run_test admin_create_block_wrong_block; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -173,15 +173,15 @@ if should_run_test admin_create_block_zero_entries; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports //                                                                          \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -191,7 +191,7 @@ if should_run_test admin_create_block_zero_entries; then
            u32 0                                                                                                     \
            // Total Entry Count (bad -- must be nonzero) //                                                          \
            u16 0                                                                                                     \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -201,10 +201,10 @@ if should_run_test admin_create_block_zero_entries; then
 fi
 
 
-if should_run_test admin_create_block_bad_mystery_count; then
+if should_run_test admin_create_block_bad_veiled_count; then
     # Test with block 0 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 0 u32 0 ]`
-    assert_fail admin_create_block_bad_mystery_count                                                                 \
+    assert_fail admin_create_block_bad_veiled_count                                                                  \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x515'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -223,15 +223,15 @@ if should_run_test admin_create_block_bad_mystery_count; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports //                                                                          \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -241,7 +241,7 @@ if should_run_test admin_create_block_bad_mystery_count; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count (bad -- cannot be > total entry count) //                                          \
+           // Total Veiled Count (bad -- cannot be > total entry count) //                                           \
            u16 11                                                                                                    \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -251,11 +251,11 @@ if should_run_test admin_create_block_bad_mystery_count; then
 fi
 
 
-# Too many mysteries is rejected even when the mystery phase duration is zero (current_issues.txt issue 18)
-if should_run_test admin_create_block_bad_mystery_count_zero_duration; then
+# Too many veiled entries is rejected even when the veiled phase duration is zero (current_issues.txt issue 18)
+if should_run_test admin_create_block_bad_veiled_count_zero_duration; then
     # Test with block 0 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 0 u32 0 ]`
-    assert_fail admin_create_block_bad_mystery_count_zero_duration                                                   \
+    assert_fail admin_create_block_bad_veiled_count_zero_duration                                                    \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x515'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -274,15 +274,15 @@ if should_run_test admin_create_block_bad_mystery_count_zero_duration; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports //                                                                          \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration (zero; total mystery count is checked anyway) //                                \
+           // Veiled Phase Duration (zero; total veiled count is checked anyway) //                                  \
            u32 0                                                                                                     \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -292,7 +292,7 @@ if should_run_test admin_create_block_bad_mystery_count_zero_duration; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count (bad -- cannot be > total entry count) //                                          \
+           // Total Veiled Count (bad -- cannot be > total entry count) //                                           \
            u16 11                                                                                                    \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -302,11 +302,11 @@ if should_run_test admin_create_block_bad_mystery_count_zero_duration; then
 fi
 
 
-# Mysteries with a zero mystery phase duration are rejected (current_issues.txt issue 18)
-if should_run_test admin_create_block_mysteries_zero_duration; then
+# Veiled entries with a zero veiled phase duration are rejected (current_issues.txt issue 18)
+if should_run_test admin_create_block_veiled_zero_duration; then
     # Test with block 0 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 0 u32 0 ]`
-    assert_fail admin_create_block_mysteries_zero_duration                                                           \
+    assert_fail admin_create_block_veiled_zero_duration                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x51c'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -325,15 +325,15 @@ if should_run_test admin_create_block_mysteries_zero_duration; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports //                                                                          \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration (bad -- must be nonzero when there are mysteries) //                            \
+           // Veiled Phase Duration (bad -- must be nonzero when there are veiled entries) //                        \
            u32 0                                                                                                     \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -343,7 +343,7 @@ if should_run_test admin_create_block_mysteries_zero_duration; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -353,10 +353,10 @@ if should_run_test admin_create_block_mysteries_zero_duration; then
 fi
 
 
-if should_run_test admin_create_block_bad_mystery_start_price; then
+if should_run_test admin_create_block_bad_veiled_start_price; then
     # Test with block 0 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 0 u32 0 ]`
-    assert_fail admin_create_block_bad_mystery_start_price                                                           \
+    assert_fail admin_create_block_bad_veiled_start_price                                                            \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x516'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -375,15 +375,15 @@ if should_run_test admin_create_block_bad_mystery_start_price; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports (bad, must be <= 100,000,000 SOL) //                                      \
+           // Veiled Start Price Lamports (bad, must be <= 100,000,000 SOL) //                                       \
            u64 \`lamports_from_sol 100000000.00001\`                                                                 \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports //                                                                          \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -393,7 +393,7 @@ if should_run_test admin_create_block_bad_mystery_start_price; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -403,10 +403,10 @@ if should_run_test admin_create_block_bad_mystery_start_price; then
 fi
 
 
-if should_run_test admin_create_block_bad_mystery_price; then
+if should_run_test admin_create_block_bad_veiled_price; then
     # Test with block 0 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 0 u32 0 ]`
-    assert_fail admin_create_block_bad_mystery_price                                                                 \
+    assert_fail admin_create_block_bad_veiled_price                                                                  \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x517'                     \
     `echo "encoding c                                                                                                \
            fee_payer $ADMIN_PUBKEY                                                                                   \
@@ -425,15 +425,15 @@ if should_run_test admin_create_block_bad_mystery_price; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Minimum Price Lamports (bad, must be <= mystery start price) //                                        \
+           // Minimum Price Lamports (bad, must be <= veiled start price) //                                         \
            u64 \`lamports_from_sol 1000.0001\`                                                                       \
            // Final Start Price Lamports //                                                                          \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -443,7 +443,7 @@ if should_run_test admin_create_block_bad_mystery_price; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -474,15 +474,15 @@ if should_run_test admin_create_block_bad_final_start_price; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports (bad, must be <= 100,000,000 SOL) //                                        \
            u64 \`lamports_from_sol 100000000.001\`                                                                   \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -492,7 +492,7 @@ if should_run_test admin_create_block_bad_final_start_price; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -524,15 +524,15 @@ if should_run_test admin_create_block_bad_final_start_price_2; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports (bad, must be >= minimum price) //                                          \
            u64 \`lamports_from_sol 0.001\`                                                                           \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -542,7 +542,7 @@ if should_run_test admin_create_block_bad_final_start_price_2; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -574,15 +574,15 @@ if should_run_test admin_create_block_bad_minimum_price; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 0                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 0.000001\`                                                                        \
            // Final Start Price Lamports  //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -592,7 +592,7 @@ if should_run_test admin_create_block_bad_minimum_price; then
            u32 0                                                                                                     \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \
@@ -621,11 +621,11 @@ if should_run_test admin_create_block_success; then
     "group_number": 0,
     "block_number": 0,
     "total_entry_count": 10,
-    "total_mystery_count": 5,
-    "mystery_phase_duration": 86400,
-    "mystery_start_price": 1000,
-    "reveal_period_duration": 86400,
-    "reveal_period_duration_display": "1 day 0 hr 0 min 0.00 sec",
+    "total_veiled_count": 5,
+    "veiled_phase_duration": 86400,
+    "veiled_start_price": 1000,
+    "unveil_period_duration": 86400,
+    "unveil_period_duration_display": "1 day 0 hr 0 min 0.00 sec",
     "minimum_price": 1,
     "auction_duration": 0,
     "auction_duration_display": "0.00 sec",
@@ -637,8 +637,8 @@ if should_run_test admin_create_block_success; then
   },
   "added_entries_count": 0,
   "block_start_timestamp": 0,
-  "mysteries_sold_count": 0,
-  "mystery_phase_end_timestamp": 0,
+  "veiled_sold_count": 0,
+  "veiled_phase_end_timestamp": 0,
   "entries_added": [
     false,
     false,
@@ -760,15 +760,15 @@ if should_run_test admin_create_block_whitelist; then
            u32 0                                                                                                     \
            // Block Number //                                                                                        \
            u32 2                                                                                                     \
-           // Mystery Start Price Lamports //                                                                        \
+           // Veiled Start Price Lamports //                                                                         \
            u64 \`lamports_from_sol 1000\`                                                                            \
            // Minimum Price Lamports //                                                                              \
            u64 \`lamports_from_sol 1\`                                                                               \
            // Final Start Price Lamports //                                                                          \
            u64 \`lamports_from_sol 1000\`                                                                            \
-           // Mystery Phase Duration //                                                                              \
+           // Veiled Phase Duration //                                                                               \
            u32 $((24*60*60))                                                                                         \
-           // Reveal Period Duration //                                                                              \
+           // Unveil Period Duration //                                                                              \
            u32 $((24*60*60))                                                                                         \
            // Auction Duration (0: no auction) //                                                                    \
            u32 0                                                                                                     \
@@ -778,7 +778,7 @@ if should_run_test admin_create_block_whitelist; then
            u32 $((24*60*60))                                                                                         \
            // Total Entry Count //                                                                                   \
            u16 10                                                                                                    \
-           // Total Mystery Count //                                                                                 \
+           // Total Veiled Count //                                                                                  \
            u16 5                                                                                                     \
            ]"                                                                                                        \
         | solxact encode                                                                                             \

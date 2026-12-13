@@ -29,11 +29,11 @@ typedef enum
     // Attempted an action that requires a completed block, but the block was not complete
     SI_Error_BlockNotComplete                             = 1007,
 
-    // Attempt to perform an operation that requires a block to have met its reveal criteria, on a block which hasn't
-    SI_Error_BlockNotRevealable                           = 1008,
+    // Attempt to perform an operation that requires a block to have met its unveil criteria, on a block which hasn't
+    SI_Error_BlockNotUnveilable                           = 1008,
 
-    // Attempt to reveal an entry which was already revealed
-    SI_Error_AlreadyRevealed                              = 1009,
+    // Attempt to unveil an entry which was already unveiled
+    SI_Error_AlreadyUnveiled                              = 1009,
 
     // The mint account that was passed in was not correct
     SI_Error_InvalidMintAccount                           = 1010,
@@ -44,17 +44,17 @@ typedef enum
     // The metaplex metadata account that was passed in was not correct
     SI_Error_InvalidMetadataAccount                       = 1012,
 
-    // Attempt to perform an operation that requires a revealable Entry, for an Entry which is not revealable
-    SI_Error_EntryNotRevealable                           = 1013,
+    // Attempt to perform an operation that requires an unveilable Entry, for an Entry which is not unveilable
+    SI_Error_EntryNotUnveilable                           = 1013,
 
-    // Attempted to reveal an entry using a token account that does not hash to the correct entry hash
+    // Attempted to unveil an entry using a token account that does not hash to the correct entry hash
     SI_Error_InvalidHash                                  = 1014,
 
     // Attempt to purchase an entry which is already owned
     SI_Error_AlreadyOwned                                 = 1015,
 
-    // Attempt to buy an entry in a block that is beyond its mystery phase, but the entry has not been revealed yet
-    SI_Error_EntryWaitingForReveal                        = 1016,
+    // Attempt to buy an entry in a block that is beyond its veiled phase, but the entry has not been unveiled yet
+    SI_Error_EntryWaitingForUnveil                        = 1016,
 
     // Attempt to buy an entry during an auction
     SI_Error_EntryInAuction                               = 1017,

@@ -48,31 +48,31 @@ static uint64_t admin_create_block(const SolParameters *params)
     if (config->total_entry_count == 0) {
         return SI_Error_InvalidData_First + 0;
     }
-    // There cannot be more mysteries than entries.  This is checked regardless of the mystery phase duration.
-    if (config->total_mystery_count > config->total_entry_count) {
+    // There cannot be more veiled entries than entries.  This is checked regardless of the veiled phase duration.
+    if (config->total_veiled_count > config->total_entry_count) {
         return SI_Error_InvalidData_First + 1;
     }
-    // If there are mysteries, then mystery values apply
-    if (config->total_mystery_count > 0) {
-        // Mysteries are sold during the mystery phase, so there must be one.  (A zero duration would make the block
-        // revealable one second after it is completed, while leaving mysteries purchasable in that second.)  The
-        // converse, a nonzero duration with no mysteries, is allowed: the duration then has no effect.
-        if (config->mystery_phase_duration == 0) {
+    // If there are veiled entries, then veiled values apply
+    if (config->total_veiled_count > 0) {
+        // Veiled entries are sold during the veiled phase, so there must be one.  (A zero duration would make the block
+        // unveilable one second after it is completed, while leaving veiled entries purchasable in that second.)  The
+        // converse, a nonzero duration with no veiled entries, is allowed: the duration then has no effect.
+        if (config->veiled_phase_duration == 0) {
             return SI_Error_InvalidData_First + 8;
         }
-        // Ensure that the initial mystery price is no more than 100,000,000 SOL to avoid overflow
-        if (config->mystery_start_price_lamports > (100ul * 1000ul * 1000ul * LAMPORTS_PER_SOL)) {
+        // Ensure that the initial veiled price is no more than 100,000,000 SOL to avoid overflow
+        if (config->veiled_start_price_lamports > (100ul * 1000ul * 1000ul * LAMPORTS_PER_SOL)) {
             return SI_Error_InvalidData_First + 2;
         }
-        // Ensure that the final mystery price is not greater than the initial mystery price
-        if (config->minimum_price_lamports > config->mystery_start_price_lamports) {
+        // Ensure that the final veiled price is not greater than the initial veiled price
+        if (config->minimum_price_lamports > config->veiled_start_price_lamports) {
             return SI_Error_InvalidData_First + 3;
         }
     }
 
     // (A block has an auction exactly when its auction_duration is nonzero, so an auction always has a nonzero
-    // duration.  A block without an auction may have a final_sale_duration of 0, in which case a revealed entry is sold
-    // at minimum_price_lamports from the start.)
+    // duration.  A block without an auction may have a final_sale_duration of 0, in which case an unveiled entry is
+    // sold at minimum_price_lamports from the start.)
 
     // Ensure that the final start price is no more than 100,000,000 SOL, to avoid overflow
     if (config->final_start_price_lamports > (100ul * 1000ul * 1000ul * LAMPORTS_PER_SOL)) {

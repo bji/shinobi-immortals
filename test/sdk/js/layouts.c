@@ -153,10 +153,10 @@ static void block(void)
     b.config.group_number = (uint32_t) next_u64();
     b.config.block_number = (uint32_t) next_u64();
     b.config.total_entry_count = (uint16_t) next_u64();
-    b.config.total_mystery_count = (uint16_t) next_u64();
-    b.config.mystery_phase_duration = (uint32_t) next_u64();
-    b.config.mystery_start_price_lamports = next_u64();
-    b.config.reveal_period_duration = (uint32_t) next_u64();
+    b.config.total_veiled_count = (uint16_t) next_u64();
+    b.config.veiled_phase_duration = (uint32_t) next_u64();
+    b.config.veiled_start_price_lamports = next_u64();
+    b.config.unveil_period_duration = (uint32_t) next_u64();
     b.config.minimum_price_lamports = next_u64();
     b.config.auction_duration = (uint32_t) next_u64();
     b.config.final_sale_duration = (uint32_t) next_u64();
@@ -164,17 +164,17 @@ static void block(void)
     b.config.whitelist_duration = (uint32_t) next_u64();
     b.added_entries_count = (uint16_t) next_u64();
     b.block_start_timestamp = random_timestamp();
-    b.mysteries_sold_count = (uint16_t) next_u64();
-    b.mystery_phase_end_timestamp = random_timestamp();
+    b.veiled_sold_count = (uint16_t) next_u64();
+    b.veiled_phase_end_timestamp = random_timestamp();
 
     begin_structure("block", &b, sizeof(b));
     print_u64("group_number", b.config.group_number);
     print_u64("block_number", b.config.block_number);
     print_u64("total_entry_count", b.config.total_entry_count);
-    print_u64("total_mystery_count", b.config.total_mystery_count);
-    print_u64("mystery_phase_duration", b.config.mystery_phase_duration);
-    print_u64("mystery_start_price_lamports", b.config.mystery_start_price_lamports);
-    print_u64("reveal_period_duration", b.config.reveal_period_duration);
+    print_u64("total_veiled_count", b.config.total_veiled_count);
+    print_u64("veiled_phase_duration", b.config.veiled_phase_duration);
+    print_u64("veiled_start_price_lamports", b.config.veiled_start_price_lamports);
+    print_u64("unveil_period_duration", b.config.unveil_period_duration);
     print_u64("minimum_price_lamports", b.config.minimum_price_lamports);
     print_u64("auction_duration", b.config.auction_duration);
     print_u64("final_sale_duration", b.config.final_sale_duration);
@@ -182,8 +182,8 @@ static void block(void)
     print_u64("whitelist_duration", b.config.whitelist_duration);
     print_u64("added_entries_count", b.added_entries_count);
     print_s64("block_start_timestamp", b.block_start_timestamp);
-    print_u64("mysteries_sold_count", b.mysteries_sold_count);
-    print_s64("mystery_phase_end_timestamp", b.mystery_phase_end_timestamp);
+    print_u64("veiled_sold_count", b.veiled_sold_count);
+    print_s64("veiled_phase_end_timestamp", b.veiled_phase_end_timestamp);
     end_structure();
 }
 
@@ -205,8 +205,8 @@ static void entry(void)
     e.has_auction = true;
     e.duration = (uint32_t) next_u64();
     e.non_auction_start_price_lamports = next_u64();
-    fill_random(&e.reveal_sha256, sizeof(e.reveal_sha256));
-    e.reveal_timestamp = random_timestamp();
+    fill_random(&e.unveil_sha256, sizeof(e.unveil_sha256));
+    e.unveil_timestamp = random_timestamp();
     e.purchase_price_lamports = next_u64();
     e.refund_awarded = true;
     e.reauthorized = true;
@@ -246,8 +246,8 @@ static void entry(void)
     print_u64("has_auction", e.has_auction);
     print_u64("duration", e.duration);
     print_u64("non_auction_start_price_lamports", e.non_auction_start_price_lamports);
-    print_hex("reveal_sha256", "", e.reveal_sha256.x, sizeof(e.reveal_sha256.x));
-    print_s64("reveal_timestamp", e.reveal_timestamp);
+    print_hex("unveil_sha256", "", e.unveil_sha256.x, sizeof(e.unveil_sha256.x));
+    print_s64("unveil_timestamp", e.unveil_timestamp);
     print_u64("purchase_price_lamports", e.purchase_price_lamports);
     print_u64("refund_awarded", e.refund_awarded);
     print_u64("reauthorized", e.reauthorized);
@@ -317,10 +317,10 @@ static void authority(void)
     fill_random(&a, sizeof(a));
 
     a.account_type = SI_AccountType_Authority;
-    a.mystery_escrow_lamports = next_u64();
+    a.veiled_escrow_lamports = next_u64();
 
     begin_structure("authority", &a, sizeof(a));
-    print_u64("mystery_escrow_lamports", a.mystery_escrow_lamports);
+    print_u64("veiled_escrow_lamports", a.veiled_escrow_lamports);
     end_structure();
 }
 

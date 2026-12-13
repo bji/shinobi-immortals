@@ -27,12 +27,12 @@ typedef enum
     // Add entries to a newly created block.  Is called multiple times in sequence until the block has had all of its
     // entries added.  When the last entry is added, the block becomes live
     SI_Instruction_AddEntriesToBlock             =  3,
-    // Set bytes of metadata in an entry.  This can only be done after the entry's block has reached its reveal
+    // Set bytes of metadata in an entry.  This can only be done after the entry's block has reached its unveil
     // criteria.
     SI_Instruction_SetMetadataBytes              =  4,
-    // Reveal entries that have not been revealed yet.  This can only be done after the block has reached its reveal
+    // Unveil entries that have not been unveiled yet.  This can only be done after the block has reached its unveil
     // criteria, and the entries have had their metadata set.
-    SI_Instruction_RevealEntries                 =  5,
+    SI_Instruction_UnveilEntries                 =  5,
     // Add entries to a block whitelist.  This can only be done before the block is created.
     SI_Instruction_AddWhitelistEntries           =  6,
     // Delete a whitelist after it is no longer needed.  Once its block exists, a non-empty whitelist can only be
@@ -41,14 +41,14 @@ typedef enum
     // Withdraws to the admin the excess lamports of an account that the program controls: the
     // program state account, the authority account, or a block, entry or whitelist account.  The excess is whatever
     // the account holds beyond what it is required to hold; for the authority account it excludes the purchase prices
-    // of mysteries that it holds in escrow.  This recovers lamports that someone transferred to such an account,
+    // of veiled entries that it holds in escrow.  This recovers lamports that someone transferred to such an account,
     // which no other instruction can take out again.
     SI_Instruction_WithdrawExcess                =  8,
 
     // User functions: end users may perform these actions -------------------------------------------------------------
-    // Buy, either during mystery period, or after end of auction, or during a "final sale"
+    // Buy, either during veiled period, or after end of auction, or during a "final sale"
     SI_Instruction_Buy                           =  9,
-    // Request a refund of an entry that was purchased before reveal, and was not revealed before the reveal grace
+    // Request a refund of an entry that was purchased before unveiling, and was not unveiled before the unveil grace
     // period completed
     SI_Instruction_Refund                        = 10,
     // Bid on an entry that is in normal auction.  Every bid after the first must exceed the current highest bid by at
@@ -170,8 +170,8 @@ typedef struct
     // Index of first entry included here
     uint16_t first_entry;
 
-    // Each account to be computed requires as ha256 of the metadata + salt to copy into the entry as reveal_sha256,
-    // which will ensure that when the reveal of the entry occurs, it will reveal metadata which was already
+    // Each account to be computed requires as ha256 of the metadata + salt to copy into the entry as unveil_sha256,
+    // which will ensure that when the unveiling of the entry occurs, it will unveil metadata which was already
     // determined at the time that the entry was added
     SI_sha256_t entry_sha256s[0];
 
@@ -197,7 +197,7 @@ typedef struct
 
 typedef struct
 {
-    // This is the instruction code for SI_RevealEntriesData
+    // This is the instruction code for SI_UnveilEntriesData
     uint8_t instruction_code;
 
     // Index within the block account of the first entry included here
@@ -206,7 +206,7 @@ typedef struct
     // These are the salt values that were used to compute the SHA-256 hash of each entry
     SI_salt_t entry_salt[0];
 
-} SI_RevealEntriesData;
+} SI_UnveilEntriesData;
 
 
 // Instruction data type for AddWhitelistEntries instruction.
@@ -431,8 +431,8 @@ typedef enum
     SI_BuildError_InvalidWhitelistCount  = 2,
     // More metadata bytes than fit in the instruction's 16 bit count
     SI_BuildError_TooManyBytes           = 3,
-    // More entries than the program can add or reveal in one instruction (SI_MAX_ADD_ENTRIES or
-    // SI_MAX_REVEAL_ENTRIES)
+    // More entries than the program can add or unveil in one instruction (SI_MAX_ADD_ENTRIES or
+    // SI_MAX_UNVEIL_ENTRIES)
     SI_BuildError_TooManyEntries         = 4,
     // The instruction would have more than SI_MAX_INSTRUCTION_ACCOUNTS accounts (which the builders' own limits
     // prevent, so this does not happen)
@@ -452,10 +452,10 @@ typedef enum
 // accounts' addresses, and more, so the data of an instruction in a transaction is always less than this
 #define SI_MAX_INSTRUCTION_DATA 1232
 
-// The most entries that AddEntriesToBlock can add (9 accounts and 4 per entry) and RevealEntries can reveal (6
+// The most entries that AddEntriesToBlock can add (9 accounts and 4 per entry) and UnveilEntries can unveil (6
 // accounts and 2 per entry) in one instruction, within SI_MAX_INSTRUCTION_ACCOUNTS
 #define SI_MAX_ADD_ENTRIES ((SI_MAX_INSTRUCTION_ACCOUNTS - 9) / 4)
-#define SI_MAX_REVEAL_ENTRIES ((SI_MAX_INSTRUCTION_ACCOUNTS - 6) / 2)
+#define SI_MAX_UNVEIL_ENTRIES ((SI_MAX_INSTRUCTION_ACCOUNTS - 6) / 2)
 
 // The longest Metaplex metadata URI, in bytes (the Metaplex maximum, and the size of the field in
 // SI_AddEntriesToBlockData)
@@ -543,7 +543,7 @@ SI_BuildError SI_build_create_block(SI_Instruction *instruction, const SolPubkey
 
 // AddEntriesToBlock: adds entries to the block [block_number] of group [group_number], starting at index
 // [first_entry_index], one for each of the [entry_count] SHA-256s at [entry_sha256s], each of which is the SHA-256 of
-// the entry's metadata and salt (see SI_compute_entry_sha256; it is checked when the entry is revealed).
+// the entry's metadata and salt (see SI_compute_entry_sha256; it is checked when the entry is unveiled).
 // [metaplex_metadata_uri] is the initial URI of each entry's Metaplex metadata, at most SI_MAX_URI_LENGTH bytes,
 // terminated by a zero byte; [second_creator] is an additional creator for each entry's Metaplex metadata, or 0
 // (null) for none.  At most SI_MAX_ADD_ENTRIES entries can be added at once, since each adds 4 accounts.
@@ -558,7 +558,7 @@ SI_BuildError SI_build_add_entries_to_block(SI_Instruction *instruction, const S
 
 // SetMetadataBytes: sets the [bytes_count] bytes at [bytes] of the metadata (SI_EntryMetadata) of entry [entry_index]
 // of the block [block_number] of group [group_number], starting at byte [start_index] of the metadata.  This is
-// possible only before the entry is revealed.  [bytes_count] is limited only by the size of the transaction: the
+// possible only before the entry is unveiled.  [bytes_count] is limited only by the size of the transaction: the
 // builder refuses more than fit in SI_MAX_INSTRUCTION_DATA, but the transaction that holds the instruction holds less.
 // (scripts/admin_set_metadata_bytes_tx.sh)
 SI_BuildError SI_build_set_metadata_bytes(SI_Instruction *instruction, const SolPubkey *admin,
@@ -567,12 +567,12 @@ SI_BuildError SI_build_set_metadata_bytes(SI_Instruction *instruction, const Sol
                                           const uint8_t *bytes, uint64_t bytes_count);
 
 
-// RevealEntries: reveals entries of the block [block_number] of group [group_number], starting at index
+// UnveilEntries: unveils entries of the block [block_number] of group [group_number], starting at index
 // [first_entry_index], one for each of the [salt_count] salts at [salts], each of which is the salt that was hashed
-// with the entry's metadata to make the SHA-256 that the entry was added with.  The purchase prices of revealed
-// mysteries, held in escrow until now, go to the admin.  At most SI_MAX_REVEAL_ENTRIES entries can be revealed at
-// once, since each adds 2 accounts.  (scripts/admin_reveal_entries_tx.sh)
-SI_BuildError SI_build_reveal_entries(SI_Instruction *instruction, const SolPubkey *admin,
+// with the entry's metadata to make the SHA-256 that the entry was added with.  The purchase prices of those
+// bought while veiled, held in escrow until now, go to the admin.  At most SI_MAX_UNVEIL_ENTRIES entries can be
+// unveiled at once, since each adds 2 accounts.  (scripts/admin_unveil_entries_tx.sh)
+SI_BuildError SI_build_unveil_entries(SI_Instruction *instruction, const SolPubkey *admin,
                                       uint32_t group_number, uint32_t block_number,
                                       uint16_t first_entry_index, const SI_salt_t *salts,
                                       uint32_t salt_count);
@@ -616,7 +616,7 @@ SI_BuildError SI_build_buy(SI_Instruction *instruction, const SI_Entry *entry,
                            const SolPubkey *admin);
 
 
-// Refund: refunds the purchase price of [entry], bought as a mystery and not revealed within its block's reveal
+// Refund: refunds the purchase price of [entry], bought as a veiled entry and not unveiled within its block's unveil
 // period, to [wallet], which owns the token (held in [token], or if it is 0 (null), in [wallet]'s associated token
 // account for the entry's mint).  The token is kept.  (scripts/user_refund_tx.sh)
 SI_BuildError SI_build_refund(SI_Instruction *instruction, const SI_Entry *entry, const SolPubkey *wallet,

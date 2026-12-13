@@ -86,17 +86,17 @@ static uint64_t user_buy(const SolParameters *params)
     uint64_t purchase_price_lamports;
 
     switch (SI_entry_state(entry, block, clock.unix_timestamp)) {
-    case SI_EntryState_PreRevealOwned:
-    case SI_EntryState_WaitingForRevealOwned:
+    case SI_EntryState_PreUnveilOwned:
+    case SI_EntryState_WaitingForUnveilOwned:
     case SI_EntryState_Owned:
     case SI_EntryState_OwnedAndStaked:
     case SI_EntryState_Reauthorized:
         // Already owned (a reauthorized entry was necessarily owned when it was reauthorized), can't be purchased again
         return SI_Error_AlreadyOwned;
 
-    case SI_EntryState_WaitingForRevealUnowned:
-        // In reveal grace period waiting for reveal, can't be purchased
-        return SI_Error_EntryWaitingForReveal;
+    case SI_EntryState_WaitingForUnveilUnowned:
+        // In unveil grace period waiting to be unveiled, can't be purchased
+        return SI_Error_EntryWaitingForUnveil;
 
     case SI_EntryState_InAuction:
         // In auction, can't be purchased, can only be bid on
@@ -106,31 +106,31 @@ static uint64_t user_buy(const SolParameters *params)
         // Has a winning auction bid, can't be purchased
         return SI_Error_EntryWaitingToBeClaimed;
 
-    case SI_EntryState_PreRevealUnowned:
-        // Pre-reveal but not owned yet.  Can be purchased as a mystery.
+    case SI_EntryState_PreUnveilUnowned:
+        // Pre-unveil but not owned yet.  Can be purchased as a veiled entry.
 
         // The destination of funds is the authority account, which is where the purchase price is stored until
-        // the entry is revealed (and if the entry is never revealed and the user requests a refund, then the
+        // the entry is unveiled (and if the entry is never unveiled and the user requests a refund, then the
         // funds are removed from that account and returned back to the user)
         funds_destination_account = authority_account;
 
-        // Compute price of mystery
+        // Compute price of veiled entry
         purchase_price_lamports =
-            SI_compute_price(block->config.mystery_phase_duration, block->config.mystery_start_price_lamports,
+            SI_compute_price(block->config.veiled_phase_duration, block->config.veiled_start_price_lamports,
                              block->config.minimum_price_lamports,
                              SI_saturating_sub(clock.unix_timestamp, block->block_start_timestamp));
 
-        // Update the entry's block to indicate that one more mystery was purchased.  If this is the last
-        // mystery to purchase before the block becomes revealable, then the block reveal period begins.
-        block->mysteries_sold_count += 1;
-        if (block->mysteries_sold_count == block->config.total_mystery_count) {
-            block->mystery_phase_end_timestamp = clock.unix_timestamp;
+        // Update the entry's block to indicate that one more veiled entry was purchased.  If this is the last
+        // veiled entry to purchase before the block becomes unveilable, then the block unveil period begins.
+        block->veiled_sold_count += 1;
+        if (block->veiled_sold_count == block->config.total_veiled_count) {
+            block->veiled_phase_end_timestamp = clock.unix_timestamp;
         }
 
         break;
 
     case SI_EntryState_Unowned:
-        // Unowned, revealed, and not in an auction.  Can be purchased.
+        // Unowned, unveiled, and not in an auction.  Can be purchased.
 
         // The destination of funds is the admin account
         funds_destination_account = admin_account;
@@ -145,12 +145,12 @@ static uint64_t user_buy(const SolParameters *params)
             purchase_price_lamports =
                 SI_compute_price(entry->duration, entry->non_auction_start_price_lamports,
                                  entry->minimum_price_lamports,
-                                 SI_saturating_sub(clock.unix_timestamp, entry->reveal_timestamp));
+                                 SI_saturating_sub(clock.unix_timestamp, entry->unveil_timestamp));
         }
 
         break;
 
-    case SI_EntryState_PreReveal:
+    case SI_EntryState_PreUnveil:
         // This case isn't possible because a block was provided to SI_entry_state
         return SI_Error_InternalProgrammingError;
     }
@@ -179,12 +179,12 @@ static uint64_t user_buy(const SolParameters *params)
     util_transfer_lamports(funding_account->key, funds_destination_account->key, purchase_price_lamports,
                            params->ka, params->ka_num);
 
-    // Record the purchase price of a mystery as held in escrow, so that it is never mistaken for excess lamports
-    // that the admin may withdraw from the authority account.  It leaves escrow when the entry is revealed or
+    // Record the purchase price of a veiled entry as held in escrow, so that it is never mistaken for excess lamports
+    // that the admin may withdraw from the authority account.  It leaves escrow when the entry is unveiled or
     // refunded.
     if (funds_destination_account == authority_account) {
         SI_Authority *authority = (SI_Authority *) authority_account->data;
-        authority->mystery_escrow_lamports += purchase_price_lamports;
+        authority->veiled_escrow_lamports += purchase_price_lamports;
     }
 
     // Ensure that the token destination account exists

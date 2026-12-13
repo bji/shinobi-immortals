@@ -391,7 +391,7 @@ SI_BuildError SI_build_set_metadata_bytes(SI_Instruction *instruction, const Sol
 }
 
 
-SI_BuildError SI_build_reveal_entries(SI_Instruction *instruction, const SolPubkey *admin,
+SI_BuildError SI_build_unveil_entries(SI_Instruction *instruction, const SolPubkey *admin,
                                       uint32_t group_number, uint32_t block_number,
                                       uint16_t first_entry_index, const SI_salt_t *salts,
                                       uint32_t salt_count)
@@ -399,7 +399,7 @@ SI_BuildError SI_build_reveal_entries(SI_Instruction *instruction, const SolPubk
     // Start the instruction afresh
     instruction_begin(instruction);
 
-    if (salt_count > SI_MAX_REVEAL_ENTRIES) {
+    if (salt_count > SI_MAX_UNVEIL_ENTRIES) {
         return instruction_fail(instruction, SI_BuildError_TooManyEntries);
     }
 
@@ -408,10 +408,10 @@ SI_BuildError SI_build_reveal_entries(SI_Instruction *instruction, const SolPubk
 
     // The program state account, which identifies the admin
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_STATE_PUBKEY_ARRAY, false, false);
-    // The admin, who must sign, and who receives the escrowed purchase prices of revealed mysteries
+    // The admin, who must sign, and who receives the escrowed purchase prices of unveiled entries
     instruction_account(instruction, admin, true, true);
     instruction_account(instruction, &block, false, true);
-    // The program authority, which holds the purchase prices of mysteries in escrow
+    // The program authority, which holds the purchase prices of veiled entries in escrow
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_AUTHORITY_PUBKEY_ARRAY, false, true);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_SYSTEM_PROGRAM_PUBKEY_ARRAY, false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_METAPLEX_PROGRAM_PUBKEY_ARRAY, false, false);
@@ -422,14 +422,14 @@ SI_BuildError SI_build_reveal_entries(SI_Instruction *instruction, const SolPubk
                                                                     &mint, 0));
         instruction_derived(instruction, SI_find_entry_address(&mint, &entry, 0));
         instruction_derived(instruction, SI_find_metaplex_metadata_address(&mint, &metadata, 0));
-        // The entry, which is revealed, and its Metaplex metadata, which is updated
+        // The entry, which is unveiled, and its Metaplex metadata, which is updated
         instruction_account(instruction, &entry, false, true);
         instruction_account(instruction, &metadata, false, true);
     }
 
-    SI_RevealEntriesData data;
+    SI_UnveilEntriesData data;
     zero_bytes(&data, sizeof(data));
-    data.instruction_code = SI_Instruction_RevealEntries;
+    data.instruction_code = SI_Instruction_UnveilEntries;
     data.first_entry = first_entry_index;
     SI_INSTRUCTION_DATA(instruction, data);
     instruction_bytes(instruction, salts, ((uint64_t) salt_count) * sizeof(SI_salt_t));
@@ -564,9 +564,9 @@ SI_BuildError SI_build_buy(SI_Instruction *instruction, const SI_Entry *entry,
     instruction_account(instruction, wallet, true, true);
     // The program state account, which identifies the admin
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_STATE_PUBKEY_ARRAY, false, false);
-    // The admin, who receives the purchase price of a non-mystery
+    // The admin, who receives the purchase price of an entry that is not veiled
     instruction_account(instruction, admin, false, true);
-    // The program authority, which holds the purchase price of a mystery in escrow
+    // The program authority, which holds the purchase price of a veiled entry in escrow
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_AUTHORITY_PUBKEY_ARRAY, false, true);
     instruction_account(instruction, &(entry->block_pubkey), false, true);
     // The block's whitelist, whose entry for the wallet is used up during the block's whitelist period

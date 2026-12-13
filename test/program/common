@@ -671,7 +671,7 @@ function poke_byte ()
 #   0   account_type (u32): 3 = AccountType_Entry
 #   4   block_pubkey: block 16 0, which test_user_level_up creates, since LevelUp requires the entry's block (whose
 #       configuration holds the expected annual reward rate) and checks that it is the entry's
-#   168 reveal_sha256: all zero, meaning revealed
+#   168 unveil_sha256: all zero, meaning unveiled
 #   208 purchase_price_lamports (u64): non-zero, meaning owned
 #   304 level (u8): 8
 function make_max_level_entry_fixture ()

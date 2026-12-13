@@ -8,7 +8,7 @@
 //!    has not been reauthorized to another program, and that the token account (an SPL Token account) holds the
 //!    Immortal's token for the player
 //! 3. Load the entry's block with `load_block_of_entry`, if the block is needed (here, for the Immortal's age)
-//! 4. Use only revealed metadata (`current_level_metadata`), which is final
+//! 4. Use only unveiled metadata (`current_level_metadata`), which is final
 //!
 //! Accounts: 0, the player (signer); 1, the Immortal's entry; 2, the token account holding it; 3, the entry's block.
 //!
@@ -40,7 +40,7 @@ pub fn process_instruction(_program_id: &Address, accounts: &[AccountInfo], _dat
     // 3. The block must be the entry's
     let block = load_block_of_entry(&entry, block)?;
 
-    // 4. Only a revealed Immortal's metadata is final
+    // 4. Only an unveiled Immortal's metadata is final
     let level = entry.current_level_metadata().ok_or(ProgramError::InvalidAccountData)?;
 
     let mut report = Vec::with_capacity(27);

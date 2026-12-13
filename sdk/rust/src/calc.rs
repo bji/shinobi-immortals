@@ -89,7 +89,7 @@ fn multiply_fraction(value: u64, numerator: u64, denominator: u64) -> u64 {
 /// ```
 ///
 /// which falls quickly at first and then more and more slowly, reaching `end_price` at the end of the sale.  This is
-/// how the price of a mystery, and of a revealed entry without an auction, is computed.
+/// how the price of a veiled entry, and of an unveiled entry without an auction, is computed.
 pub fn compute_price(total_seconds: u64, start_price: u64, end_price: u64, seconds_elapsed: u64) -> u64 {
     if seconds_elapsed >= total_seconds {
         return end_price;

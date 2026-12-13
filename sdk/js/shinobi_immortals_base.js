@@ -796,7 +796,7 @@ const INSTRUCTION_SET_ADMIN = 1;
 const INSTRUCTION_CREATE_BLOCK = 2;
 const INSTRUCTION_ADD_ENTRIES_TO_BLOCK = 3;
 const INSTRUCTION_SET_METADATA_BYTES = 4;
-const INSTRUCTION_REVEAL_ENTRIES = 5;
+const INSTRUCTION_UNVEIL_ENTRIES = 5;
 const INSTRUCTION_ADD_WHITELIST_ENTRIES = 6;
 const INSTRUCTION_DELETE_WHITELIST = 7;
 const INSTRUCTION_WITHDRAW_EXCESS = 8;
@@ -825,8 +825,8 @@ const WithdrawExcessAccountType = Object.freeze(
 {
     // The program state account
     ProgramState  : Object.freeze({ code : 0, name : "ProgramState" }),
-    // The authority account.  The purchase prices of mysteries that have not yet been revealed or refunded are held
-    // there in escrow, and are never withdrawn.
+    // The authority account.  The purchase prices of veiled entries that have not yet been unveiled or refunded are
+    // held there in escrow, and are never withdrawn.
     Authority     : Object.freeze({ code : 1, name : "Authority" }),
     // A block account
     Block         : Object.freeze({ code : 2, name : "Block" }),
@@ -971,15 +971,15 @@ function decode_program_state(data)
 
 // Decodes the data of the authority account (SI_Authority in sdk/c/inc/shinobi_immortals/authority.h): a 4 byte data
 // type, 4 bytes of padding, and the 8 byte escrow total.  Returns null if the data is not that of an authority account;
-// otherwise returns { mystery_escrow_lamports : BigInt, the total purchase price of all mysteries that have been bought
-// and not yet revealed or refunded }.
+// otherwise returns { veiled_escrow_lamports : BigInt, the total purchase price of all veiled entries that have been
+// bought and not yet unveiled or refunded }.
 function decode_authority(data)
 {
     if ((data == null) || (data.length != 16) || (buffer_le_u32(data, 0) != ACCOUNT_TYPE_AUTHORITY)) {
         return null;
     }
 
-    return { mystery_escrow_lamports : buffer_le_u64(data, 8) };
+    return { veiled_escrow_lamports : buffer_le_u64(data, 8) };
 }
 
 
@@ -992,24 +992,24 @@ function decode_block(data)
     // The configuration (BlockConfiguration) starts at offset 8; its fields are ordered so that it has no padding
     block.group_number = buffer_le_u32(data, 8);
     block.block_number = buffer_le_u32(data, 12);
-    block.mystery_start_price_lamports = buffer_le_u64(data, 16);
+    block.veiled_start_price_lamports = buffer_le_u64(data, 16);
     block.minimum_price_lamports = buffer_le_u64(data, 24);
     block.non_auction_start_price_lamports = buffer_le_u64(data, 32);
-    block.mystery_phase_duration = buffer_le_u32(data, 40);
-    block.reveal_period_duration = buffer_le_u32(data, 44);
-    // Nonzero if the block's revealed entries are auctioned, for this many seconds; 0 if there is no auction
+    block.veiled_phase_duration = buffer_le_u32(data, 40);
+    block.unveil_period_duration = buffer_le_u32(data, 44);
+    // Nonzero if the block's unveiled entries are auctioned, for this many seconds; 0 if there is no auction
     block.auction_duration = buffer_le_u32(data, 48);
-    // If there is no auction, the seconds over which a revealed entry's price decays to minimum_price_lamports
+    // If there is no auction, the seconds over which an unveiled entry's price decays to minimum_price_lamports
     block.final_sale_duration = buffer_le_u32(data, 52);
     block.whitelist_duration = buffer_le_u32(data, 56);
     block.total_entry_count = buffer_le_u16(data, 60);
-    block.total_mystery_count = buffer_le_u16(data, 62);
+    block.total_veiled_count = buffer_le_u16(data, 62);
     block.added_entries_count = buffer_le_u16(data, 64);
     // The time at which the block was completed (0 until then), which is also the beginning of the life span of each of
     // its entries, over which their Ki harvests are reduced
     block.block_start_timestamp = Number(buffer_le_s64(data, 72));
-    block.mysteries_sold_count = buffer_le_u16(data, 80);
-    block.mystery_phase_end_timestamp = Number(buffer_le_s64(data, 88));
+    block.veiled_sold_count = buffer_le_u16(data, 80);
+    block.veiled_phase_end_timestamp = Number(buffer_le_s64(data, 88));
 
     return block;
 }
@@ -1031,8 +1031,8 @@ function decode_entry(data)
     entry.has_auction = data[152];
     entry.duration = buffer_le_u32(data, 156);
     entry.non_auction_start_price_lamports = buffer_le_u64(data, 160);
-    entry.reveal_sha256 = buffer_sha256(data, 168);
-    entry.reveal_timestamp = Number(buffer_le_s64(data, 200));
+    entry.unveil_sha256 = buffer_sha256(data, 168);
+    entry.unveil_timestamp = Number(buffer_le_s64(data, 200));
     entry.purchase_price_lamports = buffer_le_u64(data, 208);
     entry.refund_awarded = data[216];
     // Nonzero once the entry's metadata has been reauthorized to another program; the entry is then retired
@@ -1396,13 +1396,13 @@ function make_set_admin_instruction(superuser_address, new_admin_address)
 //     group_number : the group number of the block,
 //     block_number : the block number of the block within its group,
 //     total_entry_count : the number of entries in the block,
-//     total_mystery_count : the number of entries which may be bought as mysteries,
-//     mystery_phase_duration : seconds,
-//     mystery_start_price_lamports : lamports,
-//     reveal_period_duration : seconds,
+//     total_veiled_count : the number of entries which may be bought veiled,
+//     veiled_phase_duration : seconds,
+//     veiled_start_price_lamports : lamports,
+//     unveil_period_duration : seconds,
 //     minimum_price_lamports : lamports,
-//     auction_duration : seconds for which each revealed entry is auctioned, or 0 for no auction,
-//     final_sale_duration : seconds over which a revealed entry's price decays, if there is no auction,
+//     auction_duration : seconds for which each unveiled entry is auctioned, or 0 for no auction,
+//     final_sale_duration : seconds over which an unveiled entry's price decays, if there is no auction,
 //     final_start_price_lamports : lamports,
 //     whitelist_duration : seconds; if nonzero, the block's whitelist must already exist and be non-empty
 // }
@@ -1439,15 +1439,15 @@ function make_create_block_instruction(admin_address, config, funding_address)
         // Offset 4
         ...u32_to_le_bytes(config.block_number),
         // Offset 8
-        ...u64_to_le_bytes(config.mystery_start_price_lamports),
+        ...u64_to_le_bytes(config.veiled_start_price_lamports),
         // Offset 16
         ...u64_to_le_bytes(config.minimum_price_lamports),
         // Offset 24
         ...u64_to_le_bytes(config.final_start_price_lamports),
         // Offset 32
-        ...u32_to_le_bytes(config.mystery_phase_duration),
+        ...u32_to_le_bytes(config.veiled_phase_duration),
         // Offset 36
-        ...u32_to_le_bytes(config.reveal_period_duration),
+        ...u32_to_le_bytes(config.unveil_period_duration),
         // Offset 40
         ...u32_to_le_bytes(config.auction_duration),
         // Offset 44
@@ -1457,7 +1457,7 @@ function make_create_block_instruction(admin_address, config, funding_address)
         // Offset 52
         ...u16_to_le_bytes(config.total_entry_count),
         // Offset 54
-        ...u16_to_le_bytes(config.total_mystery_count)
+        ...u16_to_le_bytes(config.total_veiled_count)
     ];
 
     return make_instruction(accounts, data);
@@ -1467,7 +1467,7 @@ function make_create_block_instruction(admin_address, config, funding_address)
 // Accounts and data here must match those of scripts/admin_add_entries_to_block_tx.sh.  Adds entries to a block,
 // starting at index first_entry_index, one for each element of entry_sha256s.  Each element of entry_sha256s is the
 // SHA-256 of the entry's metadata and salt, as a 64 character hex string or as 32 bytes; it is checked when the entry
-// is revealed.  metaplex_metadata_uri is the initial uri of each entry's Metaplex metadata, at most 200 bytes of UTF-8.
+// is unveiled.  metaplex_metadata_uri is the initial uri of each entry's Metaplex metadata, at most 200 bytes of UTF-8.
 // second_creator_address is an additional creator to put in each entry's Metaplex metadata, or null for none.
 //
 // Each entry adds 4 accounts and 32 bytes to the transaction, which limits how many can be added at once.
@@ -1539,7 +1539,7 @@ function make_add_entries_to_block_instruction(admin_address, group_number, bloc
 
 // Accounts and data here must match those of scripts/admin_set_metadata_bytes_tx.sh.  Sets bytes of an entry's
 // metadata (SI_EntryMetadata in sdk/c/inc/shinobi_immortals/entry.h), starting at byte start_index of the metadata.
-// bytes is an array, Uint8Array, or Buffer of the bytes to set.  This is only possible before the entry is revealed,
+// bytes is an array, Uint8Array, or Buffer of the bytes to set.  This is only possible before the entry is unveiled,
 // and the bytes must be such that the metadata, once complete, matches the SHA-256 that the entry was added with.
 function make_set_metadata_bytes_instruction(admin_address, group_number, block_number, entry_index, start_index, bytes)
 {
@@ -1570,25 +1570,25 @@ function make_set_metadata_bytes_instruction(admin_address, group_number, block_
 }
 
 
-// Accounts and data here must match those of scripts/admin_reveal_entries_tx.sh.  Reveals entries of a block,
+// Accounts and data here must match those of scripts/admin_unveil_entries_tx.sh.  Unveils entries of a block,
 // starting at index first_entry_index, one for each element of salts.  Each element of salts is the salt (a u64, as a
 // BigInt, number, or decimal string) that was hashed with the entry's metadata to produce the SHA-256 that the entry
-// was added with.  The purchase prices of revealed entries that were bought as mysteries, which the program authority
-// held in escrow until now, go to the admin.
+// was added with.  The purchase prices of unveiled entries that were bought as veiled entries, which the program
+// authority held in escrow until now, go to the admin.
 //
-// Each entry adds 2 accounts and 8 bytes to the transaction, which limits how many can be revealed at once.
-function make_reveal_entries_instruction(admin_address, group_number, block_number, first_entry_index, salts)
+// Each entry adds 2 accounts and 8 bytes to the transaction, which limits how many can be unveiled at once.
+function make_unveil_entries_instruction(admin_address, group_number, block_number, first_entry_index, salts)
 {
     let block_address = get_block_address(group_number, block_number);
 
     let accounts = [
         // The program state account, which identifies the admin
         account_meta(g_program_state_address, false, false),
-        // The admin, who must sign, and who receives the escrowed purchase prices of revealed mysteries
+        // The admin, who must sign, and who receives the escrowed purchase prices of unveiled entries
         account_meta(admin_address, true, true),
         // The block
         account_meta(block_address, false, true),
-        // The program authority, which holds the purchase prices of mysteries in escrow until they are revealed
+        // The program authority, which holds the purchase prices of veiled entries in escrow until they are unveiled
         account_meta(g_program_authority_address, false, true),
         // The system program
         account_meta(g_system_program_address, false, false),
@@ -1600,18 +1600,18 @@ function make_reveal_entries_instruction(admin_address, group_number, block_numb
 
     for (let i = 0; i < salts.length; i++) {
         let mint_address = get_entry_mint_address(block_address, first_entry_index + i);
-        // The entry, which is revealed
+        // The entry, which is unveiled
         accounts.push(account_meta(get_entry_address(mint_address), false, true));
-        // The entry's Metaplex metadata, which is updated with the revealed metadata
+        // The entry's Metaplex metadata, which is updated with the unveiled metadata
         accounts.push(account_meta(get_metaplex_metadata_address(mint_address), false, true));
 
         salt_bytes.push(...u64_to_le_bytes(salts[i]));
     }
 
-    // The instruction data is laid out as SI_RevealEntriesData in sdk/c/inc/shinobi_immortals/instruction.h: the
+    // The instruction data is laid out as SI_UnveilEntriesData in sdk/c/inc/shinobi_immortals/instruction.h: the
     // instruction code, a byte of padding to align the u16 that follows, the index of the first entry, 4 bytes of
     // padding to align the u64s that follow, and then the salt of each entry
-    let data = [ INSTRUCTION_REVEAL_ENTRIES, 0,
+    let data = [ INSTRUCTION_UNVEIL_ENTRIES, 0,
                                     ...u16_to_le_bytes(first_entry_index),
                                     0, 0, 0, 0,
                                     ...salt_bytes ];
@@ -1759,9 +1759,9 @@ function make_buy_instruction(entry, maximum_price_lamports, wallet_address, adm
         account_meta(wallet_address, true, true),
         // The program state account, which identifies the admin
         account_meta(g_program_state_address, false, false),
-        // The admin, who receives the purchase price of a non-mystery
+        // The admin, who receives the purchase price of an entry that is not veiled
         account_meta(admin_address, false, true),
-        // The program authority, which holds the purchase price of a mystery in escrow
+        // The program authority, which holds the purchase price of a veiled entry in escrow
         account_meta(g_program_authority_address, false, true),
         // The block
         account_meta(block_address_of(entry), false, true),
@@ -2520,7 +2520,7 @@ export {
     INSTRUCTION_CREATE_BLOCK,
     INSTRUCTION_ADD_ENTRIES_TO_BLOCK,
     INSTRUCTION_SET_METADATA_BYTES,
-    INSTRUCTION_REVEAL_ENTRIES,
+    INSTRUCTION_UNVEIL_ENTRIES,
     INSTRUCTION_ADD_WHITELIST_ENTRIES,
     INSTRUCTION_DELETE_WHITELIST,
     INSTRUCTION_WITHDRAW_EXCESS,
@@ -2575,7 +2575,7 @@ export {
     make_create_block_instruction,
     make_add_entries_to_block_instruction,
     make_set_metadata_bytes_instruction,
-    make_reveal_entries_instruction,
+    make_unveil_entries_instruction,
     MAX_WHITELIST_ADD_ENTRIES,
     make_add_whitelist_entries_instruction,
     make_delete_whitelist_instruction,

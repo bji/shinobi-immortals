@@ -29,7 +29,7 @@ run_tests.sh checks that:
     the curve and off it; checked casts of every account type, and verification of Immortals, with genuine accounts
     and with each kind of forged or unsuitable account (owned by another program, of another data type, of the wrong
     size, misaligned, reauthorized, or with a token account that is forged, of another mint or wallet, empty, or not a
-    token account); every state of an entry, and the mystery phase of a block; and the builders' refusal of invalid
+    token account); every state of an entry, and the veiled phase of a block; and the builders' refusal of invalid
     inputs and of more entries or data than the program accepts, and the reuse of an instruction for another.
 
   - The SDK cannot be built without the addresses of the program's deployment: id.h refuses a build without any one

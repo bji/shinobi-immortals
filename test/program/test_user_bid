@@ -45,15 +45,15 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal entry 10 1 0
+    # unveil entry 10 1 0
     assert user_bid_setup_10_1_d                                                                                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 10 1 0 $SALT0                                                                                 \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     
-    # 10 2 -- long auction (entries 0 and 1 revealed, entry 2 never revealed)
+    # 10 2 -- long auction (entries 0 and 1 unveiled, entry 2 never unveiled)
     assert user_bid_setup_10_2_a                                                                                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 10 2 3 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
@@ -87,9 +87,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal entries 10 2 0 and 10 2 1
+    # unveil entries 10 2 0 and 10 2 1
     assert user_bid_setup_10_2_f                                                                                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 10 2 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -129,9 +129,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    # reveal entries 10 3 0 and 10 3 1
+    # unveil entries 10 3 0 and 10 3 1
     assert user_bid_setup_10_3_f                                                                                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_reveal_entries_tx.sh                                       \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 10 3 0 $SALT0 $SALT1                                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
@@ -149,12 +149,12 @@ if [ -z "$TESTS" ]; then
 
     # The following entries now exist:
     # 10 0 0 -- not complete
-    # 10 1 0 -- complete and revealed, but no auction
-    # 10 2 0 -- complete, revealed, in long term auction
-    # 10 2 1 -- complete, revealed, in long term auction
-    # 10 2 2 -- complete, not revealed (in long term auction)
-    # 10 3 0 -- complete and revealed, in short term auction, bid on, auction finished
-    # 10 3 1 -- complete and revealed, in short term auction, not bid on, auction finished
+    # 10 1 0 -- complete and unveiled, but no auction
+    # 10 2 0 -- complete, unveiled, in long term auction
+    # 10 2 1 -- complete, unveiled, in long term auction
+    # 10 2 2 -- complete, not unveiled (in long term auction)
+    # 10 3 0 -- complete and unveiled, in short term auction, bid on, auction finished
+    # 10 3 1 -- complete and unveiled, in short term auction, not bid on, auction finished
 fi
 
 

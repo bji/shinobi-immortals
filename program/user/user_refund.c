@@ -48,18 +48,18 @@ static uint64_t user_refund(const SolParameters *params)
         return SI_Error_FailedToGetClock;
     }
 
-    // Check to make sure that the entry is waiting to be revealed and is owned
-    if (SI_entry_state(entry, block, clock.unix_timestamp) != SI_EntryState_WaitingForRevealOwned) {
-        return SI_Error_EntryNotRevealable;
+    // Check to make sure that the entry is waiting to be unveiled and is owned
+    if (SI_entry_state(entry, block, clock.unix_timestamp) != SI_EntryState_WaitingForUnveilOwned) {
+        return SI_Error_EntryNotUnveilable;
     }
 
-    // Check to make sure that the block's reveal grace period has passed.  The grace period begins when the mystery
-    // phase ends, whether because all mysteries were sold or because the mystery phase duration elapsed;
-    // SI_block_mystery_phase_end_timestamp() handles both cases.  (Using mystery_phase_end_timestamp directly would be
+    // Check to make sure that the block's unveil grace period has passed.  The grace period begins when the veiled
+    // phase ends, whether because all veiled entries were sold or because the veiled phase duration elapsed;
+    // SI_block_veiled_phase_end_timestamp() handles both cases.  (Using veiled_phase_end_timestamp directly would be
     // wrong in the second case, because it is still 0 then, which would open refunds as soon as the block became
-    // revealable.)
-    if ((SI_block_mystery_phase_end_timestamp(block) + block->config.reveal_period_duration) > clock.unix_timestamp) {
-        return SI_Error_EntryWaitingForReveal;
+    // unveilable.)
+    if ((SI_block_veiled_phase_end_timestamp(block) + block->config.unveil_period_duration) > clock.unix_timestamp) {
+        return SI_Error_EntryWaitingForUnveil;
     }
 
     // Check to make sure that the entry was not already refunded
@@ -75,11 +75,11 @@ static uint64_t user_refund(const SolParameters *params)
     *(destination_account->lamports) += entry->purchase_price_lamports;
 
     // The refunded purchase price is no longer held in escrow
-    if (entry->purchase_price_lamports > authority->mystery_escrow_lamports) {
-        authority->mystery_escrow_lamports = 0;
+    if (entry->purchase_price_lamports > authority->veiled_escrow_lamports) {
+        authority->veiled_escrow_lamports = 0;
     }
     else {
-        authority->mystery_escrow_lamports -= entry->purchase_price_lamports;
+        authority->veiled_escrow_lamports -= entry->purchase_price_lamports;
     }
 
     // And mark it as refunded

@@ -782,16 +782,16 @@ class Cluster
     }
 
     /**
-     * Fetches the program's authority account, which is where the purchase prices of mysteries are held in escrow
-     * until their entries are revealed or refunded.  Returns null if the account does not exist or is not valid;
+     * Fetches the program's authority account, which is where the purchase prices of veiled entries are held in escrow
+     * until their entries are unveiled or refunded.  Returns null if the account does not exist or is not valid;
      * otherwise returns:
      *
      * {
      *     address : string address of the authority account,
      *     lamports : BigInt, everything that the account holds,
      *     rent_exempt_minimum_lamports : BigInt, the rent exempt minimum of the account,
-     *     mystery_escrow_lamports : BigInt, the total purchase price of all mysteries that have been bought and not
-     *         yet revealed or refunded,
+     *     veiled_escrow_lamports : BigInt, the total purchase price of all veiled entries that have been bought and not
+     *         yet unveiled or refunded,
      *     excess_lamports : BigInt, what the account holds beyond its rent exempt minimum and the escrow; this is
      *         what the admin could withdraw with Wallet.withdraw_excess()
      * }
@@ -813,11 +813,11 @@ class Cluster
         let authority = { address : g_program_authority_address,
                           lamports : account.lamports,
                           rent_exempt_minimum_lamports : rent_exempt_minimum_lamports,
-                          mystery_escrow_lamports : decoded.mystery_escrow_lamports };
+                          veiled_escrow_lamports : decoded.veiled_escrow_lamports };
 
         // The account is required to hold its rent exempt minimum plus the escrow; anything beyond that is excess
         authority.excess_lamports = excess_of(authority.lamports,
-                                              rent_exempt_minimum_lamports + authority.mystery_escrow_lamports);
+                                              rent_exempt_minimum_lamports + authority.veiled_escrow_lamports);
 
         return authority;
     }
@@ -1090,42 +1090,42 @@ class Block
             changed = true;
         }
 
-        if (new_block.mysteries_sold_count != this.mysteries_sold_count) {
-            this.mysteries_sold_count = new_block.mysteries_sold_count;
-            // mystery_phase_end_timestamp can only change in conjection with mysteries_sold_count
-            this.mystery_phase_end_timestamp = new_block.mystery_phase_end_timestamp;
+        if (new_block.veiled_sold_count != this.veiled_sold_count) {
+            this.veiled_sold_count = new_block.veiled_sold_count;
+            // veiled_phase_end_timestamp can only change in conjection with veiled_sold_count
+            this.veiled_phase_end_timestamp = new_block.veiled_phase_end_timestamp;
             changed = true;
         }
 
         return changed;
     }
 
-    is_revealable(clock)
+    is_unveilable(clock)
     {
-        if (this.mysteries_sold_count == this.total_mystery_count) {
+        if (this.veiled_sold_count == this.total_veiled_count) {
             return true;
         }
 
-        return (clock.unix_timestamp > this.get_mystery_deadline());
+        return (clock.unix_timestamp > this.get_veiled_deadline());
     }
 
-    // Only returns a meaningful value if the block has not yet reached its reveal criteria
-    get_mystery_deadline()
+    // Only returns a meaningful value if the block has not yet reached its unveil criteria
+    get_veiled_deadline()
     {
-        return this.block_start_timestamp + this.mystery_phase_duration;
+        return this.block_start_timestamp + this.veiled_phase_duration;
     }
 
-    // Mirrors SI_block_mystery_phase_end_timestamp in sdk/c/src/state.c: if all mysteries were sold,
-    // the mystery phase ended when the last one was sold (mystery_phase_end_timestamp); otherwise it ends (or ended)
-    // when mystery_phase_duration elapses, and mystery_phase_end_timestamp stays 0.  Only meaningful for a complete
+    // Mirrors SI_block_veiled_phase_end_timestamp in sdk/c/src/state.c: if all veiled entries were sold,
+    // the veiled phase ended when the last one was sold (veiled_phase_end_timestamp); otherwise it ends (or ended)
+    // when veiled_phase_duration elapses, and veiled_phase_end_timestamp stays 0.    Only meaningful for a complete
     // block.
-    get_mystery_phase_end_timestamp()
+    get_veiled_phase_end_timestamp()
     {
-        if (this.mysteries_sold_count == this.total_mystery_count) {
-            return this.mystery_phase_end_timestamp;
+        if (this.veiled_sold_count == this.total_veiled_count) {
+            return this.veiled_phase_end_timestamp;
         }
 
-        return this.get_mystery_deadline();
+        return this.get_veiled_deadline();
     }
 }
 
@@ -1133,23 +1133,23 @@ class Block
 // Enumeration of states that an Entry can be in
 const EntryState = Object.freeze(
 {
-    // Entry has not been revealed yet, and is not yet owned
-    PreRevealUnowned           : Symbol("PreRevealUnowned"),
-    // Entry is owned, but the containing block has not met its reveal criteria yet
-    PreRevealOwned             : Symbol("PreRevealOwned"),
-    // The block containing the entry has met the reveal criteria, but the entry has not been revealed yet; it's unowned
-    WaitingForRevealUnowned    : Symbol("WaitingForRevealUnowned"),
-    // The block containing the entry has met the reveal criteria, but the entry has not been revealed yet; it's owned
-    WaitingForRevealOwned      : Symbol("WaitingForRevealOwned"),
+    // Entry has not been unveiled yet, and is not yet owned
+    PreUnveilUnowned           : Symbol("PreUnveilUnowned"),
+    // Entry is owned, but the containing block has not met its unveil criteria yet
+    PreUnveilOwned             : Symbol("PreUnveilOwned"),
+    // The block containing the entry has met the unveil criteria, but the entry has not been unveiled yet; it's unowned
+    WaitingForUnveilUnowned    : Symbol("WaitingForUnveilUnowned"),
+    // The block containing the entry has met the unveil criteria, but the entry has not been unveiled yet; it's owned
+    WaitingForUnveilOwned      : Symbol("WaitingForUnveilOwned"),
     // Entry is in auction
     InAuction                  : Symbol("InAuction"),
     // Entry is past its auction and waiting to be claimed
     WaitingToBeClaimed         : Symbol("WaitingToBeClaimed"),
     // Entry is past its auction end period but is not owned
     Unowned                    : Symbol("Unowned"),
-    // Entry is owned and revealed, but not staked
+    // Entry is owned and unveiled, but not staked
     Owned                      : Symbol("Owned"),
-    // Entry is owned, revealed, and staked
+    // Entry is owned, unveiled, and staked
     OwnedAndStaked             : Symbol("OwnedAndStaked"),
     // Entry's metadata has been reauthorized to another program; the entry is retired and the program will not perform
     // any further operation on it (other than letting losing bidders reclaim their bids)
@@ -1174,10 +1174,10 @@ class Entry
         // Only check for changes to fields that can change
         let changed = false;
 
-        if (new_entry.reveal_sha256 != this.reveal_sha256) {
-            this.reveal_sha256 = new_entry.reveal_sha256;
-            // reveal_timestamp can only change when reveal_sha256 changes
-            this.reveal_timestamp = new_entry.reveal_timestamp;
+        if (new_entry.unveil_sha256 != this.unveil_sha256) {
+            this.unveil_sha256 = new_entry.unveil_sha256;
+            // unveil_timestamp can only change when unveil_sha256 changes
+            this.unveil_timestamp = new_entry.unveil_timestamp;
             changed = true;
         }
 
@@ -1306,7 +1306,7 @@ class Entry
             return EntryState.Reauthorized;
         }
 
-        if (this.reveal_sha256 == "0000000000000000000000000000000000000000000000000000000000000000") {
+        if (this.unveil_sha256 == "0000000000000000000000000000000000000000000000000000000000000000") {
             if (this.purchase_price_lamports > 0) {
                 if (this.owned_stake_account == g_system_program_address) {
                     return EntryState.Owned;
@@ -1318,7 +1318,7 @@ class Entry
             else {
                 if (this.has_auction) {
                     // The auction is over once the cluster clock (not the local clock) reaches its end
-                    if ((this.reveal_timestamp + this.duration) > clock.unix_timestamp) {
+                    if ((this.unveil_timestamp + this.duration) > clock.unix_timestamp) {
                         return EntryState.InAuction;
                     }
                     else if (this.auction_highest_bid_lamports > 0) {
@@ -1328,28 +1328,28 @@ class Entry
                 return EntryState.Unowned;
             }
         }
-        else if (this.block.is_revealable(clock)) {
+        else if (this.block.is_unveilable(clock)) {
             if (this.purchase_price_lamports > 0) {
-                return EntryState.WaitingForRevealOwned;
+                return EntryState.WaitingForUnveilOwned;
             }
             else {
-                return EntryState.WaitingForRevealUnowned;
+                return EntryState.WaitingForUnveilUnowned;
             }
         }
         else if (this.purchase_price_lamports) {
-            return EntryState.PreRevealOwned;
+            return EntryState.PreUnveilOwned;
         }
         else {
-            return EntryState.PreRevealUnowned;
+            return EntryState.PreUnveilUnowned;
         }
     }
 
-    // This only returns a valid value if the entry state is PreRevealUnowned or Unowned
+    // This only returns a valid value if the entry state is PreUnveilUnowned or Unowned
     get_price(clock)
     {
-        if (this.get_entry_state(clock) == EntryState.PreRevealUnowned) {
-            return compute_price(BigInt(this.block.mystery_phase_duration),
-                                 this.block.mystery_start_price_lamports,
+        if (this.get_entry_state(clock) == EntryState.PreUnveilUnowned) {
+            return compute_price(BigInt(this.block.veiled_phase_duration),
+                                 this.block.veiled_start_price_lamports,
                                  this.block.minimum_price_lamports,
                                  Entry.seconds_since(clock, this.block.block_start_timestamp));
         }
@@ -1360,7 +1360,7 @@ class Entry
             return compute_price(BigInt(this.duration),
                                  this.non_auction_start_price_lamports,
                                  this.minimum_price_lamports,
-                                 Entry.seconds_since(clock, this.reveal_timestamp));
+                                 Entry.seconds_since(clock, this.unveil_timestamp));
         }
     }
 
@@ -1374,21 +1374,21 @@ class Entry
     // it by increasing duration, so this can move later after each such bid.
     get_auction_end_unix_timestamp(clock)
     {
-        return this.reveal_timestamp + this.duration;
+        return this.unveil_timestamp + this.duration;
     }
 
-    // This only returns a valid value if the entry state is WaitingForRevealOwned
-    get_reveal_deadline()
+    // This only returns a valid value if the entry state is WaitingForUnveilOwned
+    get_unveil_deadline()
     {
-        return (this.block.get_mystery_phase_end_timestamp() + this.block.reveal_period_duration);
+        return (this.block.get_veiled_phase_end_timestamp() + this.block.unveil_period_duration);
     }
 
     // Returns, as a BigInt number of whole Ki, the amount of Ki that a Harvest of this entry would mint now.  This
     // mirrors harvest_ki in program/util/util_ki.c.
     async get_harvestable_ki(rpc_connections)
     {
-        // If it's not revealed yet, it couldn't be staked
-        if ((this.reveal_sha256 != "0000000000000000000000000000000000000000000000000000000000000000") ||
+        // If it's not unveiled yet, it couldn't be staked
+        if ((this.unveil_sha256 != "0000000000000000000000000000000000000000000000000000000000000000") ||
             // If it's not purchased yet, it couldn't be staked
             (this.purchase_price_lamports == 0) ||
             // If it has no stake account, then it's not staked

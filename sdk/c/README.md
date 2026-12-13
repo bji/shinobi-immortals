@@ -108,8 +108,8 @@ must be owned by the Shinobi Immortals program and hold an entry, which has not 
 and the token account must be an SPL Token account for the entry's mint, owned by the player, holding the token.
 That is all that is needed: only the program can write an account that it owns, so an account that it owns and that
 holds an entry is an entry that it wrote.  It does not check that the player signed; a program that needs that checks
-it itself.  An entry's metadata (its levels, forms, and so on) is final only once it has been revealed
-(`SI_entry_revealed_metadata`).
+it itself.  An entry's metadata (its levels, forms, and so on) is final only once it has been unveiled
+(`SI_entry_unveiled_metadata`).
 
 
 ## Building instructions
@@ -127,7 +127,7 @@ if (SI_build_level_up(&instruction, &entry, ki_to_apply, &wallet) != SI_BuildErr
 ```
 
 The only limits on what can be built are the program's own: at most `SI_MAX_ADD_ENTRIES` (3) entries can be added and
-`SI_MAX_REVEAL_ENTRIES` (7) revealed in one instruction, and SetMetadataBytes can set only as many bytes as fit in a
+`SI_MAX_UNVEIL_ENTRIES` (7) unveiled in one instruction, and SetMetadataBytes can set only as many bytes as fit in a
 transaction.
 
 On chain, a program invokes an instruction that it has built with `SI_invoke` (or `SI_invoke_signed`, to sign for its
