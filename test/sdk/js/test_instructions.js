@@ -83,6 +83,21 @@ compare("Initialize", "super_initialize_tx.sh", [ SUPERUSER, ADMIN, 650 ],
 compare("SetAdmin", "super_set_admin_tx.sh", [ SUPERUSER, OTHER ], Base.make_set_admin_instruction(SUPERUSER, OTHER));
 
 
+// The instructions that have the Shinobi Systems vote account, on a cluster where another stands in for it.  compare runs
+// the scripts with this environment.
+const OTHER_VOTE = random_address();
+process.env.SHINOBI_SYSTEMS_VOTE_PUBKEY = OTHER_VOTE;
+compare("Initialize (other vote account)", "super_initialize_tx.sh", [ SUPERUSER, ADMIN, 650 ],
+        Base.make_initialize_instruction(SUPERUSER, ADMIN, 650, OTHER_VOTE));
+compare("Stake (other vote account)", "user_stake_tx.sh", [ USER, G, B, I, STAKE ],
+        Base.make_stake_instruction(ENTRY, STAKE, USER, OTHER_VOTE));
+compare("Delegate (other vote account)", "anyone_delegate_tx.sh", [ OTHER, G, B, I, STAKE ],
+        Base.make_delegate_instruction(STAKED_ENTRY, OTHER_VOTE));
+compare("MeasureRewardRate (other vote account)", "anyone_measure_reward_rate_tx.sh", [ OTHER ],
+        Base.make_measure_reward_rate_instruction(false, OTHER_VOTE));
+delete process.env.SHINOBI_SYSTEMS_VOTE_PUBKEY;
+
+
 // Admin instructions -------------------------------------------------------------------------------------------------
 
 // With an auction (and a whitelist), and without (and with no whitelist)

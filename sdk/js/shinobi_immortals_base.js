@@ -762,7 +762,10 @@ const g_program_authority_address = find_pda([ [ 2 ] ], g_self_program_address)[
 const g_program_state_address = find_pda([ [ 1 ] ], g_self_program_address)[0];
 
 // The Shinobi Systems vote account, which is compiled into the program (see GNUmakefile).  It is the only validator
-// that the program delegates stake accounts to.
+// that the program delegates stake accounts to.  This is the one that the mainnet program is built with.  On other
+// clusters, where the Shinobi Systems validator does not run, the program is built with some other validator's vote
+// account standing in for it; so each function below that makes an instruction that needs the vote account takes its
+// address as an optional last argument, whose default is this one.
 const g_shinobi_systems_vote_address = "BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2";
 
 const g_ki_mint_address = find_pda([ [ 3 ] ], g_self_program_address)[0];
@@ -1313,8 +1316,9 @@ function excess_of(lamports, required_lamports)
 // and their metadata, and the reference stake account (funded with 2 SOL plus its rent exempt reserve, and delegated
 // to Shinobi Systems), all paid for by the superuser.  This can only be done once.  initial_reward_bps is the annual
 // reward rate, in basis points (from 100 to 2000), that a delegator to Shinobi Systems is estimated to earn; LevelUp
-// uses it until MeasureRewardRate measures the real rate, which moves the rate from it gradually.
-function make_initialize_instruction(superuser_address, admin_address, initial_reward_bps)
+// uses it until MeasureRewardRate measures the real rate, which moves the rate from it gradually.  vote_address is the
+// cluster's Shinobi Systems vote account (see g_shinobi_systems_vote_address, the default).
+function make_initialize_instruction(superuser_address, admin_address, initial_reward_bps, vote_address)
 {
     let accounts = [
         // The superuser, who must sign, and who pays for the accounts that are created
@@ -1342,7 +1346,7 @@ function make_initialize_instruction(superuser_address, admin_address, initial_r
         // The reference stake account, which is created and delegated to Shinobi Systems
         account_meta(g_reference_stake_address, false, true),
         // The Shinobi Systems vote account, and the sysvars and programs needed to delegate to it
-        account_meta(g_shinobi_systems_vote_address, false, false),
+        account_meta(vote_address ?? g_shinobi_systems_vote_address, false, false),
         account_meta(g_clock_sysvar_address, false, false),
         account_meta(g_stake_history_sysvar_address, false, false),
         account_meta(g_stake_config_address, false, false),
@@ -1895,8 +1899,9 @@ function make_claim_losing_instruction(entry, wallet_address, keep_bid_marker)
 
 
 // Accounts and data here must match those of scripts/user_stake_tx.sh.  The wallet must be both the owner of the
-// entry's token (held in its associated token account) and the withdraw authority of the stake account.
-function make_stake_instruction(entry, stake_address, wallet_address)
+// entry's token (held in its associated token account) and the withdraw authority of the stake account.  vote_address
+// is the cluster's Shinobi Systems vote account (see g_shinobi_systems_vote_address, the default).
+function make_stake_instruction(entry, stake_address, wallet_address, vote_address)
 {
     let accounts = [
         // The block
@@ -1912,7 +1917,7 @@ function make_stake_instruction(entry, stake_address, wallet_address)
         // The withdraw authority of the stake account
         account_meta(wallet_address, true, false),
         // The Shinobi Systems vote account
-        account_meta(g_shinobi_systems_vote_address, false, false),
+        account_meta(vote_address ?? g_shinobi_systems_vote_address, false, false),
         // The program authority, which becomes the stake account's authority
         account_meta(g_program_authority_address, false, false),
         // Clock sysvar
@@ -2158,8 +2163,9 @@ function make_settle_winning_bid_instruction(entry, bidder_address, admin_addres
 }
 
 
-// Accounts and data here must match those of scripts/anyone_delegate_tx.sh
-function make_delegate_instruction(entry)
+// Accounts and data here must match those of scripts/anyone_delegate_tx.sh.  vote_address is the cluster's Shinobi
+// Systems vote account (see g_shinobi_systems_vote_address, the default).
+function make_delegate_instruction(entry, vote_address)
 {
     let accounts = [
         // The block
@@ -2177,7 +2183,7 @@ function make_delegate_instruction(entry)
         // Stake history sysvar, required by the stake program
         account_meta(g_stake_history_sysvar_address, false, false),
         // The Shinobi Systems vote account
-        account_meta(g_shinobi_systems_vote_address, false, false),
+        account_meta(vote_address ?? g_shinobi_systems_vote_address, false, false),
         // The stake config account, required by the stake program
         account_meta(g_stake_config_address, false, false)
     ];
@@ -2220,7 +2226,9 @@ function make_update_epochs_staked_instruction(entry)
 // measured in the current level credit window and cannot be measured now, which fails the whole transaction; so a
 // LevelUp in the same transaction then happens only with a rate that is up to date for the window.  If it is false
 // (the default), the instruction then succeeds, doing whatever else it can, and LevelUp uses the most recent rate.
-function make_measure_reward_rate_instruction(require_measured)
+//
+// vote_address is the cluster's Shinobi Systems vote account (see g_shinobi_systems_vote_address, the default).
+function make_measure_reward_rate_instruction(require_measured, vote_address)
 {
     let accounts = [
         // The program state, which records the rate and the snapshot that the next measurement is made from
@@ -2233,7 +2241,7 @@ function make_measure_reward_rate_instruction(require_measured)
         account_meta(g_clock_sysvar_address, false, false),
         account_meta(g_stake_history_sysvar_address, false, false),
         account_meta(g_epoch_rewards_sysvar_address, false, false),
-        account_meta(g_shinobi_systems_vote_address, false, false),
+        account_meta(vote_address ?? g_shinobi_systems_vote_address, false, false),
         account_meta(g_stake_config_address, false, false),
         account_meta(g_stake_program_address, false, false)
     ];

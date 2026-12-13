@@ -154,16 +154,16 @@ static void create_entry_metaplex_metadata(const SolPubkey *metaplex_metadata_ke
                                            const SolAccountInfo *transaction_accounts,
                                            int transaction_accounts_len)
 {
-    // The name of the NFT will be "Shinobi LLL-MMM-NNNN" where LLL is the group number, MMM is the block number,
-    // and NNNN is the entry index (+1).
-    uint8_t name[7 + 1 + 3 + 1 + 3 + 1 + 4 + 1];
+    // The name of the NFT will be "Shinobi GGG-BBBB-EEE" where GGG is the group number, BBBB is the block number,
+    // and EEE is the entry index (+1).  A group can have many blocks, but a block never has more than 999 entries.
+    uint8_t name[7 + 1 + 3 + 1 + 4 + 1 + 3 + 1];
     sol_memcpy(name, "Shinobi", 7);
     name[7] = ' ';
     number_string(&(name[8]), group_number, 3);
     name[11] = '-';
-    number_string(&(name[12]), block_number, 3);
-    name[15] = '-';
-    number_string(&(name[16]), entry_index + 1, 4);
+    number_string(&(name[12]), block_number, 4);
+    name[16] = '-';
+    number_string(&(name[17]), entry_index + 1, 3);
     name[sizeof(name) - 1] = 0;
 
     create_metaplex_metadata(metaplex_metadata_key, mint_key, funding_key, name, (uint8_t *) "SHIN", uri,

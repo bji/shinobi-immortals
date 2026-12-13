@@ -350,6 +350,15 @@ async function main()
         results.check("Entry computes its harvestable Ki", (harvestable === expected_ki) && (expected_ki > 0n),
                       harvestable + " != " + expected_ki);
 
+        // The entry's stake account is delegated to the default vote account, so if another stands in for Shinobi Systems
+        // on the cluster, it earns no Ki
+        results.check("Cluster has the default vote account",
+                      (await cluster.get_shinobi_systems_vote_account()) == Base.g_shinobi_systems_vote_address);
+        cluster.shinobi_systems_vote_address = VOTE_ACCOUNT;
+        results.check("Entry has no harvestable Ki if staked to another vote account than the cluster's",
+                      (await entry.get_harvestable_ki(rpc_connections)) === 0n);
+        cluster.shinobi_systems_vote_address = Base.g_shinobi_systems_vote_address;
+
         results.check("Entry reads its Metaplex metadata's update authority",
                       (await entry.get_metaplex_metadata_uri(rpc_connections)) != null);
 
@@ -380,6 +389,44 @@ async function main()
     }
     finally {
         cluster.shutdown();
+    }
+
+
+    // Which blocks Cluster finds -------------------------------------------------------------------------------------
+
+    // Group 0 is the special group: whether it has any blocks must make no difference to finding those of the groups
+    // after it, which end at the first group without any.  Each case is the [ group, block ] of every block there is, and
+    // of those that must be found.
+    for (let [ description, existing, expected ] of [
+        [ "no blocks", [ ], [ ] ],
+        [ "only the special group", [ [ 0, 0 ], [ 0, 1 ] ], [ [ 0, 0 ], [ 0, 1 ] ] ],
+        [ "no special group", [ [ 1, 0 ], [ 1, 1 ], [ 2, 0 ] ], [ [ 1, 0 ], [ 1, 1 ], [ 2, 0 ] ] ],
+        [ "the special group and others", [ [ 0, 0 ], [ 1, 0 ], [ 2, 0 ] ], [ [ 0, 0 ], [ 1, 0 ], [ 2, 0 ] ] ],
+        // As many blocks as are queried at once, so that the group's end is found only by the next query
+        [ "a special group of 3 blocks, and others", [ [ 0, 0 ], [ 0, 1 ], [ 0, 2 ], [ 1, 0 ] ],
+          [ [ 0, 0 ], [ 0, 1 ], [ 0, 2 ], [ 1, 0 ] ] ],
+        [ "a gap after group 1", [ [ 1, 0 ], [ 3, 0 ] ], [ [ 1, 0 ] ] ]
+    ]) {
+        ACCOUNTS.delete(BLOCK_ADDRESS);
+        let addresses = existing.map(([ group, block ]) => Base.get_block_address(group, block));
+        addresses.forEach((address) => ACCOUNTS.set(address, [ 2000000, Base.g_self_program_address, block_data ]));
+
+        let complete;
+        let completed = new Promise((resolve) => { complete = resolve; });
+        let scanned = SDK.Cluster.create(make_mock_rpc_connections(SDK, mock.rpc), null, null,
+                                         { on_entries_update_complete : () => complete(true) });
+        try {
+            let finished = await Promise.race([ completed,
+                                                new Promise((resolve) => setTimeout(() => resolve(false), 10000)) ]);
+            let found = [ ...scanned.blocks.keys() ].sort();
+            let wanted = expected.map(([ group, block ]) => Base.get_block_address(group, block)).sort();
+            results.check("Cluster finds the right blocks, and completes, with " + description,
+                          finished && (to_json(found) == to_json(wanted)), found.length + " found");
+        }
+        finally {
+            scanned.shutdown();
+            addresses.forEach((address) => ACCOUNTS.delete(address));
+        }
     }
 
     results.finish();

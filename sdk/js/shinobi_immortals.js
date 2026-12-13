@@ -84,6 +84,11 @@ import {
     make_withdraw_excess_instruction
 } from "./shinobi_immortals_base.js";
 
+// The group of "special Immortals": vanity pieces that the admin makes, rather than ones that are made for users, which
+// are in the groups after it.  They can be much more powerful than users' Immortals, so games are expected not to allow
+// them; otherwise they are like any other, and can earn Ki.
+const SPECIAL_GROUP_NUMBER = 0;
+
 const BLOCKS_AT_ONCE = 3;
 const ENTRIES_AT_ONCE = 20;
 
@@ -564,14 +569,24 @@ class RpcConnections
 class Cluster
 {
     // If default_slot_duration_seconds is null, a default is used.  If slots_per_epoch is null, a default is used.
-    static create(rpc_connections, default_slot_duration_seconds, slots_per_epoch, callbacks)
+    //
+    // shinobi_systems_vote_address is the vote account that the cluster's deployment of the program was built with as
+    // Shinobi Systems.  If it is null or not given, it is the real one, which is right for mainnet only: on every other
+    // cluster some other validator's vote account stands in for it, and must be given here, or else staking (and
+    // everything else that needs the vote account) fails, and staked entries seem to earn no Ki.
+    static create(rpc_connections, default_slot_duration_seconds, slots_per_epoch, callbacks,
+                  shinobi_systems_vote_address)
     {
-        return new Cluster(rpc_connections, default_slot_duration_seconds, slots_per_epoch, callbacks);
+        return new Cluster(rpc_connections, default_slot_duration_seconds, slots_per_epoch, callbacks,
+                           shinobi_systems_vote_address);
     }
 
-    constructor(rpc_connections, default_slot_duration_seconds, slots_per_epoch, callbacks)
+    constructor(rpc_connections, default_slot_duration_seconds, slots_per_epoch, callbacks,
+                shinobi_systems_vote_address)
     {
         this.rpc_connections = rpc_connections;
+
+        this.shinobi_systems_vote_address = shinobi_systems_vote_address ?? g_shinobi_systems_vote_address;
 
         if (default_slot_duration_seconds == null) {
             if ((rpc_connections.array.length == 1) &&
@@ -579,7 +594,7 @@ class Cluster
                 default_slot_duration_seconds = 0.1;
             }
             else {
-                default_slot_duration_seconds = 0.62;
+                default_slot_duration_seconds = 0.23;
             }
         }
 
@@ -727,7 +742,7 @@ class Cluster
      **/
     async get_shinobi_systems_vote_account()
     {
-        return g_shinobi_systems_vote_address;
+        return this.shinobi_systems_vote_address;
     }
 
     // Returns the stake details of a stake account.  If account is null, the stake account is looked up; else
@@ -860,6 +875,13 @@ class Cluster
         this.confirmed_unix_timestamp = (block_time == null) ? null : Number(block_time);
     }
 
+    // Loads, or updates, every block from block_number on of the group group_number, and of every group after it, and
+    // all of their entries.  Called with (0, 0), that is every block there is.
+    //
+    // The blocks of a group are numbered from 0 without gaps, so a group ends at the first block that does not exist.
+    // Groups are numbered without gaps too, from SPECIAL_GROUP_NUMBER + 1, so the first of those that has no blocks is
+    // the end of all blocks.  The special group is outside of that sequence: it may have no blocks, which says nothing
+    // about whether the groups after it have any.
     async update_blocks(group_number, block_number)
     {
         let block_addresses = [ ];
@@ -906,8 +928,8 @@ class Cluster
             // All blocks were loaded, so immediately try to get more for this group
             return this.update_blocks(group_number, block_number + BLOCKS_AT_ONCE);
         }
-        else if ((block_number == 0) && (idx == 0)) {
-            // An empty group represents the end of all blocks
+        else if ((block_number == 0) && (idx == 0) && (group_number != SPECIAL_GROUP_NUMBER)) {
+            // An empty group, other than the special group, represents the end of all blocks
 
             // If there is a callback registered to be told when all entries have been updated, call it
             if ((this.callbacks != null) && (this.callbacks.on_entries_update_complete != null)) {
@@ -1385,9 +1407,9 @@ class Entry
         }
 
         // Only a stake account in the Stake state (2) and delegated to Shinobi Systems earns Ki; whether it is
-        // deactivating or deactivated does not matter
+        // deactivating or deactivated does not matter.  (The block's "entries" is the Cluster that it is in.)
         if ((buffer_le_u32(result.data, 0) != 2) ||
-            (buffer_address(result.data, 124) != g_shinobi_systems_vote_address)) {
+            (buffer_address(result.data, 124) != this.block.entries.shinobi_systems_vote_address)) {
             return 0n;
         }
 
@@ -1919,7 +1941,8 @@ class Wallet
     async stake_entry(entry, stake_account, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return make_stake_instruction(entry, stake_account, wallet_address);
+            return make_stake_instruction(entry, stake_account, wallet_address,
+                                          this.cluster.shinobi_systems_vote_address);
         }, signer);
     }
 
@@ -1986,7 +2009,7 @@ class Wallet
     async delegate(entry, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return make_delegate_instruction(entry);
+            return make_delegate_instruction(entry, this.cluster.shinobi_systems_vote_address);
         }, signer);
     }
 
@@ -2011,7 +2034,8 @@ class Wallet
     async measure_reward_rate(require_measured, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return make_measure_reward_rate_instruction(require_measured);
+            return make_measure_reward_rate_instruction(require_measured,
+                                                        this.cluster.shinobi_systems_vote_address);
         }, signer);
     }
 
@@ -2296,6 +2320,7 @@ function create_callback_signer(address, callback)
 
 
 export {
+    SPECIAL_GROUP_NUMBER,
     RpcConnections,
     Cluster,
     Block,

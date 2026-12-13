@@ -246,8 +246,21 @@ async function main()
           Base.make_withdraw_excess_instruction(T.Whitelist, block, admin_mock_address) ]
     ];
 
-    for (let [ description, signer, call, instruction ] of methods) {
+    // The methods whose instructions have the Shinobi Systems vote account, on a cluster where another stands in for it
+    const VOTE = random_address();
+    methods.push(
+        [ "stake_entry (other vote account)", user_signer, (w, s) => w.stake_entry(entry, stake, s),
+          Base.make_stake_instruction(entry, stake, user, VOTE), VOTE ],
+        [ "delegate (other vote account)", other_signer, (w, s) => w.delegate(entry, s),
+          Base.make_delegate_instruction(entry, VOTE), VOTE ],
+        [ "measure_reward_rate (other vote account)", other_signer, (w, s) => w.measure_reward_rate(true, s),
+          Base.make_measure_reward_rate_instruction(true, VOTE), VOTE ]);
+
+    for (let [ description, signer, call, instruction, vote_address ] of methods) {
         let mock = make_cluster();
+        if (vote_address != null) {
+            mock.cluster.shinobi_systems_vote_address = vote_address;
+        }
         let signature;
         try {
             signature = await call(make_wallet(mock, signer.address), signer);
