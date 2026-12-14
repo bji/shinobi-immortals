@@ -497,7 +497,7 @@ pub fn withdraw_excess(admin: &Address, from: &WithdrawExcessAccount) -> Instruc
 /// account.  (`scripts/user_buy_tx.sh`)
 pub fn buy(entry: &Entry, maximum_price_lamports: u64, wallet: &Address, admin: &Address) -> Instruction {
     let accounts = alloc::vec![
-        // The funding account, which pays the purchase price
+        // The funding account, which pays the purchase price, and will own the token
         account(wallet, true, true),
         // The program state account, which identifies the admin
         account(&id::PROGRAM_STATE, false, false),
@@ -514,8 +514,6 @@ pub fn buy(entry: &Entry, maximum_price_lamports: u64, wallet: &Address, admin: 
         account(&entry.mint_pubkey, false, false),
         // The wallet's associated token account for the entry's mint, which receives the token
         account(&pda::associated_token_address(wallet, &entry.mint_pubkey), false, true),
-        // The owner of that token account
-        account(wallet, false, false),
         account(&id::PROGRAM_ID, false, false),
         account(&id::SPL_TOKEN_PROGRAM, false, false),
         account(&id::SPL_ASSOCIATED_TOKEN_PROGRAM, false, false),
@@ -537,16 +535,14 @@ pub fn refund(entry: &Entry, wallet: &Address, token: Option<&Address>) -> Instr
     let token = token.copied().unwrap_or_else(|| pda::associated_token_address(wallet, &entry.mint_pubkey));
 
     let accounts = alloc::vec![
-        // The token owner, who must sign
-        account(wallet, true, false),
+        // The token owner, who must sign, and receives the refund
+        account(wallet, true, true),
         account(&entry.block_pubkey, false, false),
         account(&entry_address_of(entry), false, true),
         // The program authority, which holds the purchase price in escrow and pays the refund
         account(&id::AUTHORITY, false, true),
         // The token account holding the entry's token
         account(&token, false, false),
-        // The account that receives the refund
-        account(wallet, false, true),
     ];
 
     instruction(accounts, alloc::vec![InstructionCode::Refund as u8])
@@ -650,9 +646,8 @@ pub fn destake(entry: &Entry, wallet: &Address, no_ki_harvest: bool, no_thaw: bo
         // The token account holding the entry's token, which is thawed unless no_thaw
         account(&pda::associated_token_address(wallet, &entry.mint_pubkey), false, true),
         account(&entry.owned.stake_account, false, true),
-        // The Ki destination account and its owner
+        // The Ki destination account, which the token owner owns
         account(&pda::associated_token_address(wallet, &id::KI_MINT), false, true),
-        account(wallet, false, false),
         account(&id::KI_MINT, false, true),
         account(&id::AUTHORITY, false, false),
         account(&id::CLOCK_SYSVAR, false, false),
@@ -703,9 +698,8 @@ pub fn harvest(entry: &Entry, wallet: &Address) -> Instruction {
         // The token account holding the entry's token
         account(&pda::associated_token_address(wallet, &entry.mint_pubkey), false, false),
         account(&entry.owned.stake_account, false, false),
-        // The Ki destination account and its owner
+        // The Ki destination account, which the token owner owns
         account(&pda::associated_token_address(wallet, &id::KI_MINT), false, true),
-        account(wallet, false, false),
         account(&id::KI_MINT, false, true),
         account(&id::AUTHORITY, false, false),
         account(&id::SYSTEM_PROGRAM, false, false),
@@ -725,16 +719,14 @@ pub fn level_up(entry: &Entry, ki_to_apply: u64, wallet: &Address) -> Instructio
         // The entry's block, whose block_start_timestamp begins the entry's life span
         account(&entry.block_pubkey, false, false),
         account(&entry_address_of(entry), false, true),
-        // The token owner
-        account(wallet, true, false),
+        // The token owner, who also owns the Ki source account, and pays for it if it has to be created
+        account(wallet, true, true),
         // The token account holding the entry's token
         account(&pda::associated_token_address(wallet, &entry.mint_pubkey), false, false),
         // The entry's Metaplex metadata, which is updated to the new level
         account(&entry.metaplex_metadata_pubkey, false, true),
         // The Ki source account, from which Ki is burned
         account(&pda::associated_token_address(wallet, &id::KI_MINT), false, true),
-        // The owner of the Ki source account, which pays for it if it has to be created
-        account(wallet, true, true),
         account(&id::KI_MINT, false, true),
         account(&id::AUTHORITY, false, false),
         account(&id::SPL_TOKEN_PROGRAM, false, false),

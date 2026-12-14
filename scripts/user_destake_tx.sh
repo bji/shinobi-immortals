@@ -86,8 +86,8 @@ solxact encode                                                                  
         // The token account is writable because it is thawed when the stake account is returned, unless no_thaw //   \
         account $TOKEN_PUBKEY w                                                                                       \
         account $STAKE_ACCOUNT_PUBKEY w                                                                               \
+        // The Ki destination account, which the token owner owns //                                                  \
         account $USER_KI_PUBKEY w                                                                                      \
-        account $USER_PUBKEY                                                                                          \
         account $KI_MINT_PUBKEY w                                                                                     \
         account $AUTHORITY_PUBKEY                                                                                     \
         account $CLOCK_SYSVAR_PUBKEY                                                                                  \

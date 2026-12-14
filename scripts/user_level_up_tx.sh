@@ -61,12 +61,11 @@ solxact encode                                                                  
         // The entry's block, whose block_start_timestamp begins the entry's life span //                             \
         account $BLOCK_PUBKEY                                                                                         \
         account $ENTRY_PUBKEY w                                                                                       \
-        account $USER_PUBKEY s                                                                                        \
+        // The token owner is writable because it pays for the Ki source account if that has to be created //         \
+        account $USER_PUBKEY ws                                                                                       \
         account $TOKEN_PUBKEY                                                                                         \
         account $ENTRY_METADATA_PUBKEY w                                                                              \
         account $USER_KI_PUBKEY w                                                                                      \
-        // The Ki source owner is writable because it pays for the Ki source account if that has to be created //      \
-        account $USER_PUBKEY ws                                                                                       \
         account $KI_MINT_PUBKEY w                                                                                     \
         account $AUTHORITY_PUBKEY                                                                                     \
         account $SPL_TOKEN_PROGRAM_PUBKEY                                                                             \

@@ -196,7 +196,6 @@ if should_run_test user_destake_bad_block; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $DELEGATED_STAKE_PUBKEY w                                                                         \
            account $KI_DESTINATION_PUBKEY w                                                                          \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $CLOCK_SYSVAR_PUBKEY                                                                              \
@@ -249,7 +248,6 @@ if should_run_test user_destake_bad_entry; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $DELEGATED_STAKE_PUBKEY w                                                                         \
            account $KI_DESTINATION_PUBKEY w                                                                          \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $CLOCK_SYSVAR_PUBKEY                                                                              \
@@ -291,7 +289,6 @@ if should_run_test user_destake_entry_wrong_block; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $DELEGATED_STAKE_PUBKEY w                                                                         \
            account $KI_DESTINATION_PUBKEY w                                                                          \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $CLOCK_SYSVAR_PUBKEY                                                                              \
@@ -333,7 +330,6 @@ if should_run_test user_destake_entry_not_staked; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $DELEGATED_STAKE_PUBKEY w                                                                         \
            account $KI_DESTINATION_PUBKEY w                                                                          \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $CLOCK_SYSVAR_PUBKEY                                                                              \
@@ -374,7 +370,6 @@ if should_run_test user_destake_entry_not_owned; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $DELEGATED_STAKE_PUBKEY w                                                                         \
            account $KI_DESTINATION_PUBKEY w                                                                          \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $CLOCK_SYSVAR_PUBKEY                                                                              \
@@ -434,7 +429,6 @@ function destake_14_0_0_raw ()
           account $TOKEN_PUBKEY w                                                                                    \
           account $DELEGATED_STAKE_PUBKEY w                                                                          \
           account $KI_DESTINATION                                                                                    \
-          account $RICH_USER1_PUBKEY                                                                                 \
           account $KI_MINT                                                                                           \
           account $AUTHORITY_PUBKEY                                                                                  \
           account $CLOCK_SYSVAR_PUBKEY                                                                               \
@@ -503,17 +497,17 @@ if should_run_test user_destake_bad_ki_accounts; then
     assert_fail user_destake_bad_ki_accounts_destination_not_writable                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b6'                     \
     `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0`
-    # Not the Ki mint (Error_InvalidAccount_First + 8, 1108)
+    # Not the Ki mint (Error_InvalidAccount_First + 7, 1107)
     assert_fail user_destake_bad_ki_accounts_wrong_mint                                                              \
-    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x454'                     \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x453'                     \
     `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$BID_MARKER_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0`
-    # Ki mint not writable (Error_InvalidAccountPermissions_First + 8, 1208)
+    # Ki mint not writable (Error_InvalidAccountPermissions_First + 7, 1207)
     assert_fail user_destake_bad_ki_accounts_mint_not_writable                                                       \
-    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b8'                     \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b7'                     \
     `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0`
-    # Not the Associated Token Account program (Error_InvalidAccount_First + 14, 1114)
+    # Not the Associated Token Account program (Error_InvalidAccount_First + 13, 1113)
     assert_fail user_destake_bad_ki_accounts_wrong_ata_program                                                       \
-    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x45a'                     \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x459'                     \
     `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPL_TOKEN_PROGRAM_PUBKEY u8 0 u8 0`
 fi
 

@@ -3,7 +3,9 @@
 
 static uint64_t user_harvest(const SolParameters *params)
 {
-    // Declare accounts, which checks the permissions and identity of all accounts
+    // Declare accounts, which checks the permissions and identity of all accounts.  There is deliberately no separate
+    // account for the owner of the Ki destination account: harvested Ki always goes to the token owner, who must sign.
+    // If it could go to anyone else, then an owner could be tricked into signing a harvest of their Ki to someone else.
     DECLARE_ACCOUNTS {
         DECLARE_ACCOUNT(0,   funding_account,                  ReadWrite,  Signer,     KnownAccount_NotKnown);
         // The entry's block, whose block_start_timestamp is the beginning of the entry's life span, over which its Ki
@@ -14,14 +16,13 @@ static uint64_t user_harvest(const SolParameters *params)
         DECLARE_ACCOUNT(4,   token_account,                    ReadOnly,   NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(5,   stake_account,                    ReadOnly,   NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(6,   ki_destination_account,           ReadWrite,  NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(7,   ki_destination_owner_account,     ReadOnly,   NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(8,   ki_mint_account,                  ReadWrite,  NotSigner,  KnownAccount_KiMint);
-        DECLARE_ACCOUNT(9,   authority_account,                ReadOnly,   NotSigner,  KnownAccount_Authority);
-        DECLARE_ACCOUNT(10,  system_program_account,           ReadOnly,   NotSigner,  KnownAccount_SystemProgram);
-        DECLARE_ACCOUNT(11,  spl_token_program_account,        ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
-        DECLARE_ACCOUNT(12,  spl_ata_program_account,          ReadOnly,   NotSigner,  KnownAccount_SPLATAProgram);
+        DECLARE_ACCOUNT(7,   ki_mint_account,                  ReadWrite,  NotSigner,  KnownAccount_KiMint);
+        DECLARE_ACCOUNT(8,   authority_account,                ReadOnly,   NotSigner,  KnownAccount_Authority);
+        DECLARE_ACCOUNT(9,   system_program_account,           ReadOnly,   NotSigner,  KnownAccount_SystemProgram);
+        DECLARE_ACCOUNT(10,  spl_token_program_account,        ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
+        DECLARE_ACCOUNT(11,  spl_ata_program_account,          ReadOnly,   NotSigner,  KnownAccount_SPLATAProgram);
     }
-    DECLARE_ACCOUNTS_NUMBER(13);
+    DECLARE_ACCOUNTS_NUMBER(12);
 
     // This instruction takes no data beyond the instruction code byte, so ensure that no data was supplied
     if (params->data_len != 1) {
@@ -68,9 +69,9 @@ static uint64_t user_harvest(const SolParameters *params)
         return SI_Error_InvalidAccount_First + 5;
     }
 
-    // Harvest Ki
-    harvest_ki(&stake, block, entry, ki_destination_account, ki_destination_owner_account->key,
-               funding_account->key, &clock, params->ka, params->ka_num);
+    // Harvest Ki, to the token owner
+    harvest_ki(&stake, block, entry, ki_destination_account, token_owner_account->key, funding_account->key,
+               &clock, params->ka, params->ka_num);
 
     return 0;
 }

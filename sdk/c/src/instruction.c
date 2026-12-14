@@ -560,7 +560,7 @@ SI_BuildError SI_build_buy(SI_Instruction *instruction, const SI_Entry *entry,
     instruction_entry_address(instruction, entry, &entry_address);
     instruction_associated_token(instruction, wallet, &(entry->mint_pubkey), &token);
 
-    // The funding account, which pays the purchase price
+    // The funding account, which pays the purchase price, and will own the token
     instruction_account(instruction, wallet, true, true);
     // The program state account, which identifies the admin
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_STATE_PUBKEY_ARRAY, false, false);
@@ -577,8 +577,6 @@ SI_BuildError SI_build_buy(SI_Instruction *instruction, const SI_Entry *entry,
     instruction_account(instruction, &(entry->mint_pubkey), false, false);
     // The wallet's associated token account for the entry's mint, which receives the token
     instruction_account(instruction, &token, false, true);
-    // The owner of that token account
-    instruction_account(instruction, wallet, false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_SELF_PROGRAM_PUBKEY_ARRAY, false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_SPL_TOKEN_PROGRAM_PUBKEY_ARRAY, false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_SPL_ASSOCIATED_TOKEN_ACCOUNT_PROGRAM_PUBKEY_ARRAY, false, false);
@@ -609,16 +607,14 @@ SI_BuildError SI_build_refund(SI_Instruction *instruction, const SI_Entry *entry
         instruction_associated_token(instruction, wallet, &(entry->mint_pubkey), &token_address);
     }
 
-    // The token owner, who must sign
-    instruction_account(instruction, wallet, true, false);
+    // The token owner, who must sign, and receives the refund
+    instruction_account(instruction, wallet, true, true);
     instruction_account(instruction, &(entry->block_pubkey), false, false);
     instruction_account(instruction, &entry_address, false, true);
     // The program authority, which holds the purchase price in escrow and pays the refund
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_AUTHORITY_PUBKEY_ARRAY, false, true);
     // The token account holding the entry's token
     instruction_account(instruction, &token_address, false, false);
-    // The account that receives the refund
-    instruction_account(instruction, wallet, false, true);
 
     instruction_code_only(instruction, SI_Instruction_Refund);
 
@@ -749,9 +745,8 @@ SI_BuildError SI_build_destake(SI_Instruction *instruction, const SI_Entry *entr
     // The token account holding the entry's token, which is thawed unless no_thaw
     instruction_account(instruction, &token, false, true);
     instruction_account(instruction, &(entry->owned.stake_account), false, true);
-    // The Ki destination account and its owner
+    // The Ki destination account, which the token owner owns
     instruction_account(instruction, &ki_destination, false, true);
-    instruction_account(instruction, wallet, false, false);
     instruction_account(instruction, &ki_mint, false, true);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_AUTHORITY_PUBKEY_ARRAY, false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_CLOCK_SYSVAR_PUBKEY_ARRAY, false, false);
@@ -820,9 +815,8 @@ SI_BuildError SI_build_harvest(SI_Instruction *instruction, const SI_Entry *entr
     // The token account holding the entry's token
     instruction_account(instruction, &token, false, false);
     instruction_account(instruction, &(entry->owned.stake_account), false, false);
-    // The Ki destination account and its owner
+    // The Ki destination account, which the token owner owns
     instruction_account(instruction, &ki_destination, false, true);
-    instruction_account(instruction, wallet, false, false);
     instruction_account(instruction, &ki_mint, false, true);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_AUTHORITY_PUBKEY_ARRAY, false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_SYSTEM_PROGRAM_PUBKEY_ARRAY, false, false);
@@ -850,16 +844,14 @@ SI_BuildError SI_build_level_up(SI_Instruction *instruction, const SI_Entry *ent
     // The entry's block, whose block_start_timestamp begins the entry's life span
     instruction_account(instruction, &(entry->block_pubkey), false, false);
     instruction_account(instruction, &entry_address, false, true);
-    // The token owner
-    instruction_account(instruction, wallet, true, false);
+    // The token owner, who also owns the Ki source account, and pays for it if it has to be created
+    instruction_account(instruction, wallet, true, true);
     // The token account holding the entry's token
     instruction_account(instruction, &token, false, false);
     // The entry's Metaplex metadata, which is updated to the new level
     instruction_account(instruction, &(entry->metaplex_metadata_pubkey), false, true);
     // The Ki source account, from which Ki is burned
     instruction_account(instruction, &ki_source, false, true);
-    // The owner of the Ki source account, which pays for it if it has to be created
-    instruction_account(instruction, wallet, true, true);
     instruction_account(instruction, &ki_mint, false, true);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_AUTHORITY_PUBKEY_ARRAY, false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_SPL_TOKEN_PROGRAM_PUBKEY_ARRAY, false, false);

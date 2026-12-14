@@ -12,7 +12,10 @@
 
 static uint64_t user_buy(const SolParameters *params)
 {
-    // Declare accounts, which checks the permissions and identity of all accounts
+    // Declare accounts, which checks the permissions and identity of all accounts.  There is deliberately no separate
+    // account for the owner of the token destination account: the funding account, which pays and must sign, is always
+    // the owner of what it buys.  If these could be different wallets, then someone could be tricked into paying for an
+    // entry that goes to someone else.  A buyer who wants another wallet to have the entry can transfer it afterwards.
     DECLARE_ACCOUNTS {
         DECLARE_ACCOUNT(0,   funding_account,                  ReadWrite,  Signer,     KnownAccount_NotKnown);
         DECLARE_ACCOUNT(1,   state_account,                    ReadOnly,   NotSigner,  KnownAccount_ProgramState);
@@ -24,13 +27,12 @@ static uint64_t user_buy(const SolParameters *params)
         DECLARE_ACCOUNT(7,   entry_token_account,              ReadWrite,  NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(8,   entry_mint_account,               ReadOnly,   NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(9,   token_destination_account,        ReadWrite,  NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(10,  token_destination_owner_account,  ReadOnly,   NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(11,  program_account,                  ReadOnly,   NotSigner,  KnownAccount_SelfProgram);
-        DECLARE_ACCOUNT(12,  spl_token_program_account,        ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
-        DECLARE_ACCOUNT(13,  spl_ata_program_account,          ReadOnly,   NotSigner,  KnownAccount_SPLATAProgram);
-        DECLARE_ACCOUNT(14,  system_program_account,           ReadOnly,   NotSigner,  KnownAccount_SystemProgram);
+        DECLARE_ACCOUNT(10,  program_account,                  ReadOnly,   NotSigner,  KnownAccount_SelfProgram);
+        DECLARE_ACCOUNT(11,  spl_token_program_account,        ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
+        DECLARE_ACCOUNT(12,  spl_ata_program_account,          ReadOnly,   NotSigner,  KnownAccount_SPLATAProgram);
+        DECLARE_ACCOUNT(13,  system_program_account,           ReadOnly,   NotSigner,  KnownAccount_SystemProgram);
     }
-    DECLARE_ACCOUNTS_NUMBER(15);
+    DECLARE_ACCOUNTS_NUMBER(14);
 
     // Ensure that the correct admin account was passed in
     if (!is_admin_account(state_account, admin_account->key)) {
@@ -187,10 +189,12 @@ static uint64_t user_buy(const SolParameters *params)
         authority->veiled_escrow_lamports += purchase_price_lamports;
     }
 
-    // Ensure that the token destination account exists
+    // Ensure that the token destination account exists, and is owned by the funding account.  If it is neither a token
+    // account that the funding account already owns, nor the address of the funding account's associated token account,
+    // then this aborts the transaction.
     create_associated_token_account_idempotent(token_destination_account, &(entry->mint_pubkey),
-                                               token_destination_owner_account->key, funding_account->key,
-                                               params->ka, params->ka_num);
+                                               funding_account->key, funding_account->key, params->ka,
+                                               params->ka_num);
 
     // Transfer the token to the token destination account
     transfer_entry_token(entry, token_destination_account, params->ka, params->ka_num);

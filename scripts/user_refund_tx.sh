@@ -1,6 +1,7 @@
 #!/bin/bash
 
-# Emits an encoded transaction that refunds an entry.  Assumes that the user account is the refund destination account.
+# Emits an encoded transaction that refunds an entry.  The refund goes to the user, who must own
+# the entry.
 
 # Load the definitions shared by these scripts
 . "$(dirname "$0")/common.sh" || exit
@@ -42,12 +43,12 @@ solxact encode                                                                  
         encoding c                                                                                                    \
         fee_payer $USER_PUBKEY                                                                                        \
         program $PROGRAM_PUBKEY                                                                                       \
-        account $USER_PUBKEY s                                                                                        \
+        // The token owner, who receives the refund //                                                                \
+        account $USER_PUBKEY ws                                                                                       \
         account $BLOCK_PUBKEY                                                                                         \
         account $ENTRY_PUBKEY w                                                                                       \
         account $AUTHORITY_PUBKEY w                                                                                   \
         // The token account that holds the token of the entry //                                                    \
         account $TOKEN_PUBKEY                                                                                         \
-        account $USER_PUBKEY w                                                                                        \
         // Instruction code 10 = Refund //                                                                            \
         u8 10

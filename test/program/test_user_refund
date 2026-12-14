@@ -12,12 +12,11 @@ if should_run_test user_refund_bad_block; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $STATE_PUBKEY                                                                                    \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -53,12 +52,11 @@ if should_run_test user_refund_incomplete_block; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -177,12 +175,11 @@ if should_run_test user_refund_bad_entry; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $STATE_PUBKEY w                                                                                  \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -206,12 +203,11 @@ if should_run_test user_refund_unowned_entry; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -235,12 +231,11 @@ if should_run_test user_refund_mismatched_block_entry; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $BAD_ENTRY_PUBKEY w                                                                               \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $BAD_TOKEN_DESTINATION_PUBKEY                                                                     \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -262,12 +257,11 @@ if should_run_test user_refund_still_unveilable; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -289,12 +283,11 @@ if should_run_test user_refund_not_unveilable; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -315,12 +308,11 @@ if should_run_test user_refund_not_unveilable; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -341,12 +333,11 @@ if should_run_test user_refund_unowned; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -368,12 +359,11 @@ if should_run_test user_refund_wrong_owner; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER2_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER2_PUBKEY s                                                                              \
+           account $RICH_USER2_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER2_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -395,12 +385,11 @@ if should_run_test user_refund_nonexistent_token_account; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -440,7 +429,35 @@ if should_run_test user_refund_empty_token_account; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER2_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER2_PUBKEY s                                                                              \
+           account $RICH_USER2_PUBKEY ws                                                                             \
+           account $BLOCK_PUBKEY                                                                                     \
+           account $ENTRY_PUBKEY w                                                                                   \
+           account $AUTHORITY_PUBKEY w                                                                               \
+           account $TOKEN_DESTINATION_PUBKEY                                                                         \
+           // Instruction code 10 = Refund //                                                                        \
+           u8 10"                                                                                                    \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user2.json                                                                       \
+        | solxact submit l 2>&1`
+fi
+
+
+# Attempt to send the refund to someone else.  A refund always goes to the token owner, so that an owner cannot be
+# tricked into signing a refund that is paid to someone else; there is no account for any other destination, and
+# supplying one is an error.  0x3ea = 1002 = Error_IncorrectNumberOfAccounts
+if should_run_test user_refund_other_destination; then
+    # Test with entry 9 2 0
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 9 u32 2 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
+    assert_fail user_refund_other_destination                                                                        \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ea'                     \
+    `echo "encoding c                                                                                                \
+           fee_payer $RICH_USER1_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
@@ -450,7 +467,7 @@ if should_run_test user_refund_empty_token_account; then
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
-        | solxact sign $LEDGER/rich_user2.json                                                                       \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
 fi
 
@@ -463,22 +480,28 @@ if should_run_test user_refund_success; then
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     # Token account that does not exist
     TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
+    BALANCE_BEFORE=`lamports_from_sol \`account_balance $RICH_USER1_PUBKEY\``
     assert user_refund_success                                                                                       \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
+    # The refund must have gone to the token owner, whose balance grows by far more than the transaction fee
+    BALANCE_AFTER=`lamports_from_sol \`account_balance $RICH_USER1_PUBKEY\``
+    if [ "0$BALANCE_AFTER" -le "0$BALANCE_BEFORE" ]; then
+        echo "FAIL: user_refund_success: token owner's balance did not grow: $BALANCE_BEFORE to $BALANCE_AFTER"
+        exit 1
+    fi
 fi
 
 
@@ -495,12 +518,11 @@ if should_run_test user_refund_already_refunded; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER1_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -581,12 +603,11 @@ if should_run_test user_refund_veiled_timeout; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER2_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER2_PUBKEY s                                                                              \
+           account $RICH_USER2_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER2_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \
@@ -612,12 +633,11 @@ if should_run_test user_refund_veiled_timeout; then
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER2_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
-           account $RICH_USER2_PUBKEY s                                                                              \
+           account $RICH_USER2_PUBKEY ws                                                                             \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
            account $AUTHORITY_PUBKEY w                                                                               \
            account $TOKEN_DESTINATION_PUBKEY                                                                         \
-           account $RICH_USER2_PUBKEY w                                                                              \
            // Instruction code 10 = Refund //                                                                        \
            u8 10"                                                                                                    \
         | solxact encode                                                                                             \

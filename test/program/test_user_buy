@@ -24,7 +24,6 @@ if should_run_test user_buy_wrong_admin; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
@@ -63,7 +62,6 @@ if should_run_test user_buy_short_data; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
@@ -101,7 +99,6 @@ if should_run_test user_buy_bad_block; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
@@ -406,7 +403,6 @@ if should_run_test user_buy_wrong_entry; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
@@ -447,7 +443,6 @@ if should_run_test user_buy_wrong_entry_2; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
@@ -489,7 +484,6 @@ if should_run_test user_buy_wrong_token; then
            account $TOKEN_PUBKEY1 w                                                                                  \
            account $MINT_PUBKEY                                                                                      \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
@@ -531,7 +525,6 @@ if should_run_test user_buy_wrong_mint; then
            account $TOKEN_PUBKEY w                                                                                   \
            account $MINT_PUBKEY1                                                                                     \
            account $TOKEN_DESTINATION_PUBKEY w                                                                       \
-           account $RICH_USER1_PUBKEY                                                                                \
            account $PROGRAM_PUBKEY                                                                                   \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
@@ -638,6 +631,45 @@ if should_run_test user_buy_veiled; then
         echo "FAIL: user_buy_veiled: authority account did not decrease in balance"
         exit 1
     fi
+fi
+
+
+# Destination token account of another wallet.  The buyer always owns what they buy, so someone cannot be tricked into
+# paying for an entry that goes to someone else.  Here rich_user1 pays, but the destination is the associated token
+# account of rich_user2.  The Associated Token Account program rejects it, since it is not that of rich_user1.
+if should_run_test user_buy_other_destination; then
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 8 u32 7 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
+    WHITELIST_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 9 pubkey $BLOCK_PUBKEY ]`
+    TOKEN_DESTINATION_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER2_PUBKEY`
+    assert_fail user_buy_other_destination                                                                           \
+    'Transaction simulation failed: Error processing Instruction 0: Provided seeds do not result in a valid address' \
+    `echo "encoding c                                                                                                \
+           fee_payer $RICH_USER1_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
+           account $RICH_USER1_PUBKEY ws                                                                             \
+           account $STATE_PUBKEY                                                                                     \
+           account $ADMIN_PUBKEY w                                                                                   \
+           account $AUTHORITY_PUBKEY w                                                                               \
+           account $BLOCK_PUBKEY w                                                                                   \
+           account $WHITELIST_PUBKEY w                                                                               \
+           account $ENTRY_PUBKEY w                                                                                   \
+           account $TOKEN_PUBKEY w                                                                                   \
+           account $MINT_PUBKEY                                                                                      \
+           account $TOKEN_DESTINATION_PUBKEY w                                                                       \
+           account $PROGRAM_PUBKEY                                                                                   \
+           account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
+           account $SPLATA_PROGRAM_PUBKEY                                                                            \
+           account $SYSTEM_PROGRAM_PUBKEY                                                                            \
+           // Instruction code 9 = Buy //                                                                            \
+           u8 9                                                                                                      \
+           u64 \`lamports_from_sol 10000\`"                                                                            \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
 fi
 
 

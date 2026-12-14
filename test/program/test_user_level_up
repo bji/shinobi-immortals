@@ -261,11 +261,10 @@ if should_run_test user_level_up_bad_entry; then
            program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $STATE_PUBKEY w                                                                                  \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $TOKEN_PUBKEY                                                                                     \
            account $ENTRY_METADATA_PUBKEY w                                                                          \
            account $KI_SOURCE_PUBKEY w                                                                               \
-           account $RICH_USER1_PUBKEY ws                                                                             \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
@@ -300,11 +299,10 @@ if should_run_test user_level_up_unowned_entry; then
            program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $TOKEN_PUBKEY                                                                                     \
            account $ENTRY_METADATA_PUBKEY w                                                                          \
            account $KI_SOURCE_PUBKEY w                                                                               \
-           account $RICH_USER1_PUBKEY ws                                                                             \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
@@ -339,11 +337,10 @@ if should_run_test user_level_up_unowned_token; then
            program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $TOKEN_PUBKEY                                                                                     \
            account $ENTRY_METADATA_PUBKEY w                                                                          \
            account $KI_SOURCE_PUBKEY w                                                                               \
-           account $RICH_USER1_PUBKEY ws                                                                             \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
@@ -383,11 +380,10 @@ if should_run_test user_level_up_incorrect_metadata; then
            program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $TOKEN_PUBKEY                                                                                     \
            account $BAD_ENTRY_METADATA_PUBKEY w                                                                      \
            account $KI_SOURCE_PUBKEY w                                                                               \
-           account $RICH_USER1_PUBKEY ws                                                                             \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
@@ -405,8 +401,8 @@ if should_run_test user_level_up_incorrect_metadata; then
 fi
 
 
-# Invalid Ki account: neither a Ki token account of the Ki source owner, nor the Ki source owner's associated Ki
-# token account (which LevelUp would create).  0x451 = 1105 = Error_InvalidAccount_First + 5
+# Invalid Ki account: neither a Ki token account of the token owner, nor the token owner's associated Ki token account
+# (which LevelUp would create).  0x451 = 1105 = Error_InvalidAccount_First + 5
 if should_run_test user_level_up_incorrect_ki; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
@@ -423,11 +419,10 @@ if should_run_test user_level_up_incorrect_ki; then
            program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $TOKEN_PUBKEY                                                                                     \
            account $ENTRY_METADATA_PUBKEY w                                                                          \
            account $STATE_PUBKEY w                                                                                  \
-           account $RICH_USER1_PUBKEY ws                                                                             \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
@@ -443,19 +438,21 @@ if should_run_test user_level_up_incorrect_ki; then
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
 
-    # Ki account not owned by user
+    # Someone else's Ki account: the token owner can only apply their own Ki, and the Ki that the entry has earned can
+    # only go to them, so that neither can be taken by tricking someone into signing a LevelUp.  rich_user2 signs too, as
+    # the fee payer, to show that even the consent of the Ki account's owner does not allow it.
+    KI_SOURCE_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER2_PUBKEY`
     assert_fail user_level_up_incorrect_ki_2                                                                         \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x451'                     \
     `echo "encoding c                                                                                                \
-           fee_payer $RICH_USER1_PUBKEY                                                                              \
+           fee_payer $RICH_USER2_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $TOKEN_PUBKEY                                                                                     \
            account $ENTRY_METADATA_PUBKEY w                                                                          \
-           account $RICH_USER2_PUBKEY w                                                                              \
-           account $RICH_USER1_PUBKEY ws                                                                             \
+           account $KI_SOURCE_PUBKEY w                                                                               \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
@@ -468,13 +465,13 @@ if should_run_test user_level_up_incorrect_ki; then
            u8 17 u64 1000"                                                                                           \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
-        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact sign $LEDGER/rich_user1.json $LEDGER/rich_user2.json                                               \
         | solxact submit l 2>&1`
 fi
 
 
-# Wrong program state account, which LevelUp reads the measured reward rate from.  0x45a = 1114 =
-# Error_InvalidAccount_First + 14
+# Wrong program state account, which LevelUp reads the measured reward rate from.  0x459 = 1113 =
+# Error_InvalidAccount_First + 13
 if should_run_test user_level_up_wrong_state; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
@@ -485,17 +482,16 @@ if should_run_test user_level_up_wrong_state; then
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     KI_SOURCE_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
     assert_fail user_level_up_wrong_state                                                                            \
-    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x45a'                     \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x459'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $TOKEN_PUBKEY                                                                                     \
            account $ENTRY_METADATA_PUBKEY w                                                                          \
            account $KI_SOURCE_PUBKEY w                                                                               \
-           account $RICH_USER1_PUBKEY ws                                                                             \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
@@ -868,10 +864,10 @@ fi
 
 # Levelling up a staked entry requires its stake account, since LevelUp harvests the Ki that the stake account has
 # earned before applying the contribution.  Supplying some other account fails.
-# 0x457 = 1111 = Error_InvalidAccount_First + 11
+# 0x456 = 1110 = Error_InvalidAccount_First + 10
 if should_run_test user_level_up_wrong_stake_account; then
     assert_fail user_level_up_wrong_stake_account                                                                    \
-    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x457'                     \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x456'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                              \
          $RICH_USER1_PUBKEY 16 0 0 1 none                                                                            \
         | solxact hash l                                                                                             \
@@ -925,15 +921,58 @@ if should_run_test user_level_up_harvests_first; then
 fi
 
 
-# LevelUp on a staked entry creates the Ki source account, as the Ki source owner's associated Ki token account, if it
-# does not exist yet, so that a user who has never held Ki can level up using only the Ki that the entry has earned.
-# Here the token owner, rich_user1, has the Ki go to (and be applied from) the associated Ki token account of a brand
-# new keypair, which has never held Ki and which pays for the account's creation.
+# LevelUp on a staked entry creates the Ki source account, as the token owner's associated Ki token account, if it does
+# not exist yet, so that a user who has never held Ki can level up using only the Ki that the entry has earned.  The
+# token owner, rich_user1, already has a Ki account from the tests above, so that is first emptied, by transferring its
+# Ki to rich_user2, and closed.  The Ki is transferred back afterwards, for the tests that follow.
 if should_run_test user_level_up_creates_ki_account; then
     TEST_NAME=user_level_up_creates_ki_account
-    make_funded_keypair $LEDGER/level_up_ki_owner.json 1 finalized
-    KI_OWNER_PUBKEY=`solxact pubkey $LEDGER/level_up_ki_owner.json`
-    NEW_KI_ACCOUNT=`get_splata_account $KI_MINT_PUBKEY $KI_OWNER_PUBKEY`
+    NEW_KI_ACCOUNT=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
+    HOLDING_KI_ACCOUNT=`get_splata_account $KI_MINT_PUBKEY $RICH_USER2_PUBKEY`
+    RICH_USER1_KI_BEFORE=`get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
+    # Make sure that rich_user2 has a Ki account to hold rich_user1's Ki
+    assert ${TEST_NAME}_setup_create                                                                                 \
+    `echo "encoding c                                                                                                \
+           fee_payer $RICH_USER1_PUBKEY                                                                              \
+           program $SPLATA_PROGRAM_PUBKEY                                                                            \
+           account $RICH_USER1_PUBKEY ws                                                                             \
+           account $HOLDING_KI_ACCOUNT w                                                                             \
+           account $RICH_USER2_PUBKEY                                                                                \
+           account $KI_MINT_PUBKEY                                                                                   \
+           account $SYSTEM_PROGRAM_PUBKEY                                                                            \
+           account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
+           // Associated Token Account instruction 1 = CreateIdempotent //                                           \
+           u8 1"                                                                                                     \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
+    assert ${TEST_NAME}_setup_empty                                                                                  \
+    `echo "encoding rust_borsh                                                                                       \
+           fee_payer $RICH_USER1_PUBKEY                                                                              \
+           program $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
+           account $NEW_KI_ACCOUNT w                                                                                 \
+           account $HOLDING_KI_ACCOUNT w                                                                             \
+           account $RICH_USER1_PUBKEY s                                                                              \
+           // SPL Token instruction 3 = Transfer //                                                                  \
+           u8 3 u64 $RICH_USER1_KI_BEFORE"                                                                           \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
+    assert ${TEST_NAME}_setup_close                                                                                  \
+    `echo "encoding rust_borsh                                                                                       \
+           fee_payer $RICH_USER1_PUBKEY                                                                              \
+           program $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
+           account $NEW_KI_ACCOUNT w                                                                                 \
+           account $RICH_USER1_PUBKEY w                                                                              \
+           account $RICH_USER1_PUBKEY s                                                                              \
+           // SPL Token instruction 9 = CloseAccount //                                                              \
+           u8 9"                                                                                                     \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
     # Precondition: the Ki source account does not exist
     if [ -n "`get_account_data $NEW_KI_ACCOUNT`" ]; then
         echo "FAIL: $TEST_NAME: precondition: $NEW_KI_ACCOUNT already exists"
@@ -965,7 +1004,6 @@ if should_run_test user_level_up_creates_ki_account; then
     # earlier in the current window
     sleep_until_next_level_credit_window
     BEFORE=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
-    RICH_USER1_KI_BEFORE=`get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 16 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
@@ -979,11 +1017,10 @@ if should_run_test user_level_up_creates_ki_account; then
            program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $ENTRY_PUBKEY w                                                                                   \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $TOKEN_PUBKEY                                                                                     \
            account $ENTRY_METADATA_PUBKEY w                                                                          \
            account $NEW_KI_ACCOUNT w                                                                                 \
-           account $KI_OWNER_PUBKEY ws                                                                               \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
@@ -996,7 +1033,7 @@ if should_run_test user_level_up_creates_ki_account; then
            u8 17 u64 1"                                                                                              \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
-        | solxact sign $LEDGER/rich_user1.json $LEDGER/level_up_ki_owner.json                                        \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     AFTER=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
     # The Ki source account now exists, holding what was harvested (at the baseline move, as apply_level_ki_and_check
@@ -1008,14 +1045,9 @@ if should_run_test user_level_up_creates_ki_account; then
         exit 1
     fi
     if [ "$BASELINE_AFTER" = "$BASELINE" ] ||
-       [ "`get_token_balance $KI_MINT_PUBKEY $KI_OWNER_PUBKEY`" != "$((HARVESTED - 10))" ]; then
-        echo "FAIL: $TEST_NAME: Ki source account holds `get_token_balance $KI_MINT_PUBKEY $KI_OWNER_PUBKEY`,"     \
+       [ "`get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`" != "$((HARVESTED - 10))" ]; then
+        echo "FAIL: $TEST_NAME: Ki source account holds `get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`,"     \
              "expected $HARVESTED harvested less 10 applied"
-        exit 1
-    fi
-    # rich_user1's own Ki account was not touched
-    if [ "`get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`" != "$RICH_USER1_KI_BEFORE" ]; then
-        echo "FAIL: $TEST_NAME: rich_user1's Ki balance changed"
         exit 1
     fi
     # And the contribution earned credits
@@ -1024,6 +1056,20 @@ if should_run_test user_level_up_creates_ki_account; then
         echo "FAIL: $TEST_NAME: the contribution earned no level credits"
         exit 1
     fi
+    # Give rich_user1 back the Ki that rich_user2 held
+    assert ${TEST_NAME}_return                                                                                       \
+    `echo "encoding rust_borsh                                                                                       \
+           fee_payer $RICH_USER2_PUBKEY                                                                              \
+           program $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
+           account $HOLDING_KI_ACCOUNT w                                                                             \
+           account $NEW_KI_ACCOUNT w                                                                                 \
+           account $RICH_USER2_PUBKEY s                                                                              \
+           // SPL Token instruction 3 = Transfer //                                                                  \
+           u8 3 u64 $RICH_USER1_KI_BEFORE"                                                                           \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user2.json                                                                       \
+        | solxact submit l 2>&1`
 fi
 
 
@@ -1117,11 +1163,10 @@ if should_run_test user_level_up_past_9; then
            program $PROGRAM_PUBKEY                                                                                   \
            account $BLOCK_PUBKEY                                                                                     \
            account $MAX_LEVEL_ENTRY_PUBKEY w                                                                         \
-           account $RICH_USER1_PUBKEY s                                                                              \
+           account $RICH_USER1_PUBKEY ws                                                                             \
            account $TOKEN_PUBKEY                                                                                     \
            account $ENTRY_METADATA_PUBKEY w                                                                          \
            account $KI_SOURCE_PUBKEY w                                                                               \
-           account $RICH_USER1_PUBKEY ws                                                                             \
            account $KI_MINT_PUBKEY w                                                                                 \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \

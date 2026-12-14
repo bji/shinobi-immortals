@@ -1752,7 +1752,7 @@ function make_withdraw_excess_instruction(account_type, account, wallet_address)
 function make_buy_instruction(entry, maximum_price_lamports, wallet_address, admin_address)
 {
     let accounts = [
-        // The funding account, which pays the purchase price
+        // The funding account, which pays the purchase price, and will own the token
         account_meta(wallet_address, true, true),
         // The program state account, which identifies the admin
         account_meta(g_program_state_address, false, false),
@@ -1774,8 +1774,6 @@ function make_buy_instruction(entry, maximum_price_lamports, wallet_address, adm
         // The wallet's associated token account for the entry's mint, which receives the token, and is created if
         // it does not exist yet
         account_meta(get_associated_token_address(wallet_address, entry.mint_address), false, true),
-        // The owner of that token account
-        account_meta(wallet_address, false, false),
         // This program
         account_meta(g_self_program_address, false, false),
         // The SPL Token program
@@ -1804,8 +1802,8 @@ function make_refund_instruction(entry, wallet_address, token_address)
     }
 
     let accounts = [
-        // The token owner, who must sign
-        account_meta(wallet_address, true, false),
+        // The token owner, who must sign, and receives the refund
+        account_meta(wallet_address, true, true),
         // The block
         account_meta(block_address_of(entry), false, false),
         // The entry
@@ -1813,9 +1811,7 @@ function make_refund_instruction(entry, wallet_address, token_address)
         // The program authority, which holds the purchase price in escrow and pays the refund
         account_meta(g_program_authority_address, false, true),
         // The token account holding the entry's token
-        account_meta(token_address, false, false),
-        // The account that receives the refund
-        account_meta(wallet_address, false, true)
+        account_meta(token_address, false, false)
     ];
 
     // The instruction data is just the instruction code
@@ -1952,10 +1948,8 @@ function make_destake_instruction(entry, wallet_address, no_ki_harvest, no_thaw)
         account_meta(get_associated_token_address(wallet_address, entry.mint_address), false, true),
         // The entry's stake account
         account_meta(entry.owned_stake_account, false, true),
-        // The Ki destination account, which receives harvested Ki
+        // The Ki destination account, which receives harvested Ki, and which the token owner owns
         account_meta(get_associated_token_address(wallet_address, g_ki_mint_address), false, true),
-        // The owner of the Ki destination account
-        account_meta(wallet_address, false, false),
         // The Ki mint
         account_meta(g_ki_mint_address, false, true),
         // The program authority
@@ -2025,10 +2019,8 @@ function make_harvest_instruction(entry, wallet_address)
         account_meta(get_associated_token_address(wallet_address, entry.mint_address), false, false),
         // The entry's stake account
         account_meta(entry.owned_stake_account, false, false),
-        // The Ki destination account, which receives harvested Ki
+        // The Ki destination account, which receives harvested Ki, and which the token owner owns
         account_meta(get_associated_token_address(wallet_address, g_ki_mint_address), false, true),
-        // The owner of the Ki destination account
-        account_meta(wallet_address, false, false),
         // The Ki mint
         account_meta(g_ki_mint_address, false, true),
         // The program authority
@@ -2058,16 +2050,14 @@ function make_level_up_instruction(entry, ki_to_apply, wallet_address)
         account_meta(block_address_of(entry), false, false),
         // The entry
         account_meta(entry_address_of(entry), false, true),
-        // The token owner
-        account_meta(wallet_address, true, false),
+        // The token owner, who also owns the Ki source account, and pays for it if it has to be created
+        account_meta(wallet_address, true, true),
         // The token account holding the entry's token
         account_meta(get_associated_token_address(wallet_address, entry.mint_address), false, false),
         // The entry's Metaplex metadata, which is updated to the new level
         account_meta(entry.metaplex_metadata_address, false, true),
         // The Ki source account, from which Ki is burned
         account_meta(get_associated_token_address(wallet_address, g_ki_mint_address), false, true),
-        // The owner of the Ki source account, which pays for that account if it has to be created
-        account_meta(wallet_address, true, true),
         // The Ki mint
         account_meta(g_ki_mint_address, false, true),
         // The program authority

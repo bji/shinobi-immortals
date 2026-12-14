@@ -9,10 +9,13 @@
 static uint64_t user_destake(const SolParameters *params)
 {
     // Declare accounts, which checks the permissions and identity of all accounts.  The accounts that are only used
-    // to harvest Ki (6, 7, 8 and 14) are declared here with no requirements, because they must not be able to cause a
+    // to harvest Ki (6, 7 and 13) are declared here with no requirements, because they must not be able to cause a
     // failure when no Ki is to be harvested; their requirements are checked below if Ki is to be harvested.  In the
-    // same way, the token account (4) is declared read-only and the entry mint account (15) with no requirements,
+    // same way, the token account (4) is declared read-only and the entry mint account (14) with no requirements,
     // because they only need more than that if the token account is to be thawed; that is checked below.
+    //
+    // There is deliberately no separate account for the owner of the Ki destination account: harvested Ki, like the
+    // stake account, always goes to the token owner, who must sign (see user_harvest.c for why).
     DECLARE_ACCOUNTS {
         DECLARE_ACCOUNT(0,   funding_account,                  ReadWrite,  Signer,     KnownAccount_NotKnown);
         DECLARE_ACCOUNT(1,   block_account,                    ReadOnly,   NotSigner,  KnownAccount_NotKnown);
@@ -21,17 +24,16 @@ static uint64_t user_destake(const SolParameters *params)
         DECLARE_ACCOUNT(4,   token_account,                    ReadOnly,   NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(5,   stake_account,                    ReadWrite,  NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(6,   ki_destination_account,           ReadOnly,   NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(7,   ki_destination_owner_account,     ReadOnly,   NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(8,   ki_mint_account,                  ReadOnly,   NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(9,   authority_account,                ReadOnly,   NotSigner,  KnownAccount_Authority);
-        DECLARE_ACCOUNT(10,  clock_sysvar_account,             ReadOnly,   NotSigner,  KnownAccount_ClockSysvar);
-        DECLARE_ACCOUNT(11,  system_program_account,           ReadOnly,   NotSigner,  KnownAccount_SystemProgram);
-        DECLARE_ACCOUNT(12,  stake_program_account,            ReadOnly,   NotSigner,  KnownAccount_StakeProgram);
-        DECLARE_ACCOUNT(13,  spl_token_program_account,        ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
-        DECLARE_ACCOUNT(14,  spl_ata_program_account,          ReadOnly,   NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(15,  entry_mint_account,               ReadOnly,   NotSigner,  KnownAccount_NotKnown);
+        DECLARE_ACCOUNT(7,   ki_mint_account,                  ReadOnly,   NotSigner,  KnownAccount_NotKnown);
+        DECLARE_ACCOUNT(8,   authority_account,                ReadOnly,   NotSigner,  KnownAccount_Authority);
+        DECLARE_ACCOUNT(9,   clock_sysvar_account,             ReadOnly,   NotSigner,  KnownAccount_ClockSysvar);
+        DECLARE_ACCOUNT(10,  system_program_account,           ReadOnly,   NotSigner,  KnownAccount_SystemProgram);
+        DECLARE_ACCOUNT(11,  stake_program_account,            ReadOnly,   NotSigner,  KnownAccount_StakeProgram);
+        DECLARE_ACCOUNT(12,  spl_token_program_account,        ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
+        DECLARE_ACCOUNT(13,  spl_ata_program_account,          ReadOnly,   NotSigner,  KnownAccount_NotKnown);
+        DECLARE_ACCOUNT(14,  entry_mint_account,               ReadOnly,   NotSigner,  KnownAccount_NotKnown);
     }
-    DECLARE_ACCOUNTS_NUMBER(16);
+    DECLARE_ACCOUNTS_NUMBER(15);
 
     // Make sure that the input data is the correct size
     if (params->data_len != sizeof(SI_DestakeData)) {
@@ -67,14 +69,14 @@ static uint64_t user_destake(const SolParameters *params)
         }
         // The Ki mint must be the Ki mint, and writable, since Ki is minted from it
         if (!check_known_account(ki_mint_account, KnownAccount_KiMint)) {
-            return SI_Error_InvalidAccount_First + 8;
+            return SI_Error_InvalidAccount_First + 7;
         }
         if (!ki_mint_account->is_writable) {
-            return SI_Error_InvalidAccountPermissions_First + 8;
+            return SI_Error_InvalidAccountPermissions_First + 7;
         }
         // The Associated Token Account program is used to create the Ki destination account if it doesn't exist
         if (!check_known_account(spl_ata_program_account, KnownAccount_SPLATAProgram)) {
-            return SI_Error_InvalidAccount_First + 14;
+            return SI_Error_InvalidAccount_First + 13;
         }
     }
 
@@ -120,7 +122,7 @@ static uint64_t user_destake(const SolParameters *params)
             return SI_Error_InvalidAccountPermissions_First + 4;
         }
         if (!SolPubkey_same(entry_mint_account->key, &(entry->mint_pubkey))) {
-            return SI_Error_InvalidAccount_First + 15;
+            return SI_Error_InvalidAccount_First + 14;
         }
     }
 
@@ -141,7 +143,7 @@ static uint64_t user_destake(const SolParameters *params)
         }
 
         // This also brings the count of epochs staked up to date
-        harvest_ki(&stake, block, entry, ki_destination_account, ki_destination_owner_account->key,
+        harvest_ki(&stake, block, entry, ki_destination_account, token_owner_account->key,
                    funding_account->key, &clock, params->ka, params->ka_num);
     }
     // Even without a harvest, count the epochs staked since they were last counted, if the stake account can be

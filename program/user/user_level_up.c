@@ -11,35 +11,38 @@
 
 static uint64_t user_level_up(const SolParameters *params)
 {
-    // Declare accounts, which checks the permissions and identity of all accounts
+    // Declare accounts, which checks the permissions and identity of all accounts.  There is deliberately no separate
+    // account for the owner of the Ki source account: the token owner, who must sign, can only apply their own Ki, and
+    // Ki that is harvested only goes to them.  If these could be different wallets, then someone could be tricked into
+    // signing away their Ki to level up someone else's entry, or an entry's owner into having its harvested Ki go to
+    // someone else.
     DECLARE_ACCOUNTS {
         // The entry's block.  If the entry is staked, its block_start_timestamp is the beginning of the entry's life
         // span, over which the Ki that is harvested is reduced.  It comes right before the entry, as in other
         // instructions that take both.
         DECLARE_ACCOUNT(0,   block_account,                    ReadOnly,   NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(1,   entry_account,                    ReadWrite,  NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(2,   token_owner_account,              ReadOnly,   Signer,     KnownAccount_NotKnown);
+        // The token owner pays for the creation of the Ki source account, if Ki is harvested into it and it does not
+        // exist yet (see below), so it must be writable
+        DECLARE_ACCOUNT(2,   token_owner_account,              ReadWrite,  Signer,     KnownAccount_NotKnown);
         DECLARE_ACCOUNT(3,   token_account,                    ReadOnly,   NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(4,   entry_metadata_account,           ReadWrite,  NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(5,   ki_source_account,                ReadWrite,  NotSigner,  KnownAccount_NotKnown);
-        // The Ki source owner pays for the creation of the Ki source account, if Ki is harvested into it and it does
-        // not exist yet (see below), so it must be writable
-        DECLARE_ACCOUNT(6,   ki_source_owner_account,          ReadWrite,  Signer,     KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(7,   ki_mint_account,                  ReadWrite,  NotSigner,  KnownAccount_KiMint);
-        DECLARE_ACCOUNT(8,   authority_account,                ReadOnly,   NotSigner,  KnownAccount_Authority);
-        DECLARE_ACCOUNT(9,   spl_token_program_account,        ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
-        DECLARE_ACCOUNT(10,  metaplex_program_account,         ReadOnly,   NotSigner,  KnownAccount_MetaplexProgram);
+        DECLARE_ACCOUNT(6,   ki_mint_account,                  ReadWrite,  NotSigner,  KnownAccount_KiMint);
+        DECLARE_ACCOUNT(7,   authority_account,                ReadOnly,   NotSigner,  KnownAccount_Authority);
+        DECLARE_ACCOUNT(8,   spl_token_program_account,        ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
+        DECLARE_ACCOUNT(9,   metaplex_program_account,         ReadOnly,   NotSigner,  KnownAccount_MetaplexProgram);
         // The entry's stake account if the entry is staked; any account otherwise, since it is then not used
-        DECLARE_ACCOUNT(11,  stake_account,                    ReadOnly,   NotSigner,  KnownAccount_NotKnown);
-        // These two are needed to create the Ki source account as the Ki source owner's associated Ki token account,
-        // if Ki is harvested into it and it does not exist yet
-        DECLARE_ACCOUNT(12,  system_program_account,           ReadOnly,   NotSigner,  KnownAccount_SystemProgram);
-        DECLARE_ACCOUNT(13,  spl_ata_program_account,          ReadOnly,   NotSigner,  KnownAccount_SPLATAProgram);
+        DECLARE_ACCOUNT(10,  stake_account,                    ReadOnly,   NotSigner,  KnownAccount_NotKnown);
+        // These two are needed to create the Ki source account as the token owner's associated Ki token account, if
+        // Ki is harvested into it and it does not exist yet
+        DECLARE_ACCOUNT(11,  system_program_account,           ReadOnly,   NotSigner,  KnownAccount_SystemProgram);
+        DECLARE_ACCOUNT(12,  spl_ata_program_account,          ReadOnly,   NotSigner,  KnownAccount_SPLATAProgram);
         // The program state, which holds the reward rate that calibrates the entry's level credit curve (see
         // MeasureRewardRate).  It is only read, so that level ups do not contend with one another for it.
-        DECLARE_ACCOUNT(14,  state_account,                    ReadOnly,   NotSigner,  KnownAccount_ProgramState);
+        DECLARE_ACCOUNT(13,  state_account,                    ReadOnly,   NotSigner,  KnownAccount_ProgramState);
     }
-    DECLARE_ACCOUNTS_NUMBER(15);
+    DECLARE_ACCOUNTS_NUMBER(14);
 
     // Ensure that the instruction data is the correct size
     if (params->data_len != sizeof(SI_LevelUpData)) {
@@ -105,42 +108,40 @@ static uint64_t user_level_up(const SolParameters *params)
     // entry's current level, so if the level changed first, rewards earned at the old level would be paid at the new
     // level's ki_factor.  Harvesting here means rewards are always paid at the level at which they were earned.
     //
-    // The harvested Ki goes to the Ki source account, which must be a Ki token account of the Ki source owner (who
-    // has signed), or else the Ki source owner's associated Ki token account, which is created (paid for by the Ki
-    // source owner) if Ki is harvested into it and it does not exist yet.  So a user who has never held Ki can level
-    // up a staked entry using only the Ki that it has earned, in a single LevelUp.  The token owner, who has also
-    // signed, thereby chooses where the Ki goes, just as with Harvest.  Since it is minted before the Ki to apply is
+    // The harvested Ki goes to the Ki source account, which must be a Ki token account of the token owner (who has
+    // signed), or else the token owner's associated Ki token account, which is created (paid for by the token owner)
+    // if Ki is harvested into it and it does not exist yet.  So a user who has never held Ki can level up a staked
+    // entry using only the Ki that it has earned, in a single LevelUp.  Since it is minted before the Ki to apply is
     // burned, freshly harvested Ki can be applied by this same instruction.  If no level change results, nothing is
     // lost: the Ki is harvested as Harvest would have.
     if (entry_state == SI_EntryState_OwnedAndStaked) {
         // Check to make sure that the stake account passed in is actually staked in the entry
         if (!SolPubkey_same(&(entry->owned.stake_account), stake_account->key)) {
-            return SI_Error_InvalidAccount_First + 11;
+            return SI_Error_InvalidAccount_First + 10;
         }
 
         // Decode the stake account
         Stake stake;
         if (!decode_stake_account(stake_account, &stake)) {
-            return SI_Error_InvalidAccount_First + 11;
+            return SI_Error_InvalidAccount_First + 10;
         }
 
-        // Check that the Ki source account is either already a Ki token account of the Ki source owner, or else the
-        // Ki source owner's associated Ki token account, which harvest_ki creates if it needs to and it does not
+        // Check that the Ki source account is either already a Ki token account of the token owner, or else the
+        // token owner's associated Ki token account, which harvest_ki creates if it needs to and it does not
         // exist.  Checking this here, rather than leaving it to harvest_ki, means that any other account is refused
         // with this program's own error, rather than with whatever error the Associated Token Account program would
         // give when asked to create an account at the wrong address.
-        if (!is_token_owner(ki_source_account, ki_source_owner_account->key, &(Constants.ki_mint_pubkey), 0,
-                            false)) {
+        if (!is_token_owner(ki_source_account, token_owner_account->key, &(Constants.ki_mint_pubkey), 0, false)) {
             SolPubkey associated_ki_account;
-            if (!compute_associated_token_address(ki_source_owner_account->key, &(Constants.ki_mint_pubkey),
+            if (!compute_associated_token_address(token_owner_account->key, &(Constants.ki_mint_pubkey),
                                                   &associated_ki_account) ||
                 !SolPubkey_same(ki_source_account->key, &associated_ki_account)) {
                 return SI_Error_InvalidAccount_First + 5;
             }
         }
 
-        harvest_ki(&stake, block, entry, ki_source_account, ki_source_owner_account->key,
-                   ki_source_owner_account->key, &clock, params->ka, params->ka_num);
+        harvest_ki(&stake, block, entry, ki_source_account, token_owner_account->key,
+                   token_owner_account->key, &clock, params->ka, params->ka_num);
     }
 
     // The annual reward rate, in basis points, that calibrates the level credit curve: the program state's reward
@@ -264,11 +265,11 @@ static uint64_t user_level_up(const SolParameters *params)
         ki_to_burn = UINT64_MAX;
     }
 
-    // Check to make sure that the ki source account passed in is really a ki account owned by the passed in owner.
+    // Check to make sure that the ki source account passed in is really a ki account owned by the token owner.
     // If the entry is staked and the account did not exist, harvest_ki created it if it harvested any Ki; if it
     // harvested none, the account still does not exist.  An account that does not exist holds no Ki, so that is
     // reported as insufficient Ki rather than as a bad account, since that is the actual problem.
-    if (!is_token_owner(ki_source_account, ki_source_owner_account->key, &(Constants.ki_mint_pubkey), 0, false)) {
+    if (!is_token_owner(ki_source_account, token_owner_account->key, &(Constants.ki_mint_pubkey), 0, false)) {
         if ((ki_source_account->data_len == 0) && is_system_program(ki_source_account->owner)) {
             return SI_Error_InsufficientFunds;
         }
@@ -276,13 +277,13 @@ static uint64_t user_level_up(const SolParameters *params)
     }
 
     // And check that it holds the Ki to burn
-    if (!is_token_owner(ki_source_account, ki_source_owner_account->key, &(Constants.ki_mint_pubkey), ki_to_burn,
+    if (!is_token_owner(ki_source_account, token_owner_account->key, &(Constants.ki_mint_pubkey), ki_to_burn,
                         false)) {
         return SI_Error_InsufficientFunds;
     }
 
     // Burn the Ki
-    burn_tokens(ki_source_account->key, ki_source_owner_account->key,
+    burn_tokens(ki_source_account->key, token_owner_account->key,
                 &(Constants.ki_mint_pubkey), ki_to_burn, params->ka, params->ka_num);
 
     entry->most_recent_ki_applied_window = window;

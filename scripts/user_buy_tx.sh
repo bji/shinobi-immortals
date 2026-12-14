@@ -37,6 +37,7 @@ solxact encode                                                                  
         encoding c                                                                                                    \
         fee_payer $USER_PUBKEY                                                                                        \
         program $PROGRAM_PUBKEY                                                                                       \
+        // The funding account, which pays the purchase price, and will own the token //                              \
         account $USER_PUBKEY ws                                                                                       \
         account $STATE_PUBKEY                                                                                        \
         account $ADMIN_PUBKEY w                                                                                       \
@@ -47,7 +48,6 @@ solxact encode                                                                  
         account $ENTRY_TOKEN_PUBKEY w                                                                                 \
         account $ENTRY_MINT_PUBKEY                                                                                    \
         account $TOKEN_DESTINATION_PUBKEY w                                                                           \
-        account $USER_PUBKEY                                                                                          \
         account $PROGRAM_PUBKEY                                                                                       \
         account $SPL_TOKEN_PROGRAM_PUBKEY                                                                             \
         account $SPLATA_PROGRAM_PUBKEY                                                                                \

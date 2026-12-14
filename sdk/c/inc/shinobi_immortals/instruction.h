@@ -294,9 +294,9 @@ typedef struct
     // The purpose of this flag is to make sure that a stake account can always be recovered by its owner.  Harvesting
     // Ki requires the Associated Token Account and SPL Token programs to create the Ki destination account and mint
     // Ki to it, and if either were ever to fail, a Destake that harvests would fail with it.  With this flag set,
-    // Destake does nothing with Ki at all: the Ki destination, Ki destination owner, Ki mint and Associated Token
-    // Account program accounts are neither checked nor used, and may be any accounts.  Skipping the harvest costs only
-    // the token owner, and only their own unharvested Ki.
+    // Destake does nothing with Ki at all: the Ki destination, Ki mint and Associated Token Account program accounts
+    // are neither checked nor used, and may be any accounts.  Skipping the harvest costs only the token owner, and only
+    // their own unharvested Ki.
     uint8_t no_ki_harvest;
 
     // If this is 0, then the token account that holds the entry's token, which was frozen by Stake, is thawed once the
