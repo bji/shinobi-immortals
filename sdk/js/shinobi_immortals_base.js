@@ -1905,14 +1905,12 @@ function make_stake_instruction(entry, stake_address, wallet_address, vote_addre
         account_meta(block_address_of(entry), false, false),
         // The entry
         account_meta(entry_address_of(entry), false, true),
-        // The token owner
+        // The token owner, which must also be the withdraw authority of the stake account
         account_meta(wallet_address, true, false),
         // The token account holding the entry's token, which is frozen for as long as the entry is staked
         account_meta(get_associated_token_address(wallet_address, entry.mint_address), false, true),
         // The stake account
         account_meta(stake_address, false, true),
-        // The withdraw authority of the stake account
-        account_meta(wallet_address, true, false),
         // The Shinobi Systems vote account
         account_meta(vote_address ?? g_shinobi_systems_vote_address, false, false),
         // The program authority, which becomes the stake account's authority

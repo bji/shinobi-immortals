@@ -47,11 +47,11 @@ solxact encode                                                                  
         program $PROGRAM_PUBKEY                                                                                       \
         account $BLOCK_PUBKEY                                                                                         \
         account $ENTRY_PUBKEY w                                                                                       \
+        // The token owner, which must also be the withdraw authority of the stake account //                         \
         account $USER_PUBKEY s                                                                                        \
         // The token account is writable because it is frozen for as long as the entry is staked //                   \
         account $TOKEN_PUBKEY w                                                                                       \
         account $STAKE_ACCOUNT_PUBKEY w                                                                               \
-        account $USER_PUBKEY s                                                                                        \
         account $SHINOBI_SYSTEMS_VOTE_PUBKEY                                                                          \
         account $AUTHORITY_PUBKEY                                                                                     \
         account $CLOCK_SYSVAR_PUBKEY                                                                                  \

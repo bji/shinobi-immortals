@@ -121,7 +121,6 @@ if should_run_test user_stake_bad_block; then
            account $RICH_USER1_PUBKEY s                                                                              \
            account $TOKEN_PUBKEY w                                                                                   \
            account $DELEGATED_STAKE_PUBKEY w                                                                         \
-           account $RICH_USER1_PUBKEY s                                                                              \
            account $VOTE_PUBKEY                                                                                      \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $CLOCK_SYSVAR_PUBKEY                                                                              \
@@ -155,7 +154,6 @@ if should_run_test user_stake_bad_entry; then
            account $RICH_USER1_PUBKEY s                                                                              \
            account $TOKEN_PUBKEY w                                                                                   \
            account $DELEGATED_STAKE_PUBKEY w                                                                         \
-           account $RICH_USER1_PUBKEY s                                                                              \
            account $VOTE_PUBKEY                                                                                      \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $CLOCK_SYSVAR_PUBKEY                                                                              \
@@ -189,7 +187,6 @@ if should_run_test user_stake_entry_not_owned; then
            account $RICH_USER1_PUBKEY s                                                                              \
            account $TOKEN_PUBKEY w                                                                                   \
            account $DELEGATED_STAKE_PUBKEY w                                                                         \
-           account $RICH_USER1_PUBKEY s                                                                              \
            account $VOTE_PUBKEY                                                                                      \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $CLOCK_SYSVAR_PUBKEY                                                                              \
@@ -218,7 +215,6 @@ if should_run_test user_stake_entry_not_owned; then
            account $RICH_USER1_PUBKEY s                                                                              \
            account $TOKEN_PUBKEY w                                                                                   \
            account $DELEGATED_STAKE_PUBKEY w                                                                         \
-           account $RICH_USER1_PUBKEY s                                                                              \
            account $VOTE_PUBKEY                                                                                      \
            account $AUTHORITY_PUBKEY                                                                                 \
            account $CLOCK_SYSVAR_PUBKEY                                                                              \
@@ -248,14 +244,51 @@ if should_run_test user_stake_bad_stake_account; then
 fi
 
 
-# Someone else's stake account
+# Someone else's stake account.  The token owner must be the withdraw authority of the stake account, so this fails as a
+# bad stake account.  0x450 = 1104 = Error_InvalidAccount_First + 4
 if should_run_test user_stake_other_stake_account; then
     assert_fail user_stake_other_stake_account                                                                       \
-    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x451'                     \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x450'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
          $RICH_USER1_PUBKEY 13 0 0 $DELEGATED_STAKE2_PUBKEY                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
+fi
+
+
+# Someone else's stake account, when the owner of that stake account has signed the transaction too.  This must fail:
+# Destake returns the stake account to the token owner, so if this were allowed, then the owner of an Immortal could
+# trick someone else into signing this transaction, and then Destake to take their stake account.  Here rich_user1 owns
+# the Immortal, and rich_user2, the withdraw authority of the stake account, signs as the fee payer.
+if should_run_test user_stake_other_stake_account_signed; then
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 13 u32 0 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
+    assert_fail user_stake_other_stake_account_signed                                                                \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x450'                     \
+    `echo "encoding c                                                                                                \
+           fee_payer $RICH_USER2_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
+           account $BLOCK_PUBKEY                                                                                     \
+           account $ENTRY_PUBKEY w                                                                                   \
+           account $RICH_USER1_PUBKEY s                                                                              \
+           account $TOKEN_PUBKEY w                                                                                   \
+           account $DELEGATED_STAKE2_PUBKEY w                                                                        \
+           account $VOTE_PUBKEY                                                                                      \
+           account $AUTHORITY_PUBKEY                                                                                 \
+           account $CLOCK_SYSVAR_PUBKEY                                                                              \
+           account $STAKE_PROGRAM_PUBKEY                                                                             \
+           account $STAKE_CONFIG_PUBKEY                                                                              \
+           account $STAKE_HISTORY_SYSVAR_PUBKEY                                                                      \
+           account $MINT_PUBKEY                                                                                      \
+           account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
+           // Instruction code 13 = Stake //                                                                         \
+           u8 13"                                                                                                    \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json $LEDGER/rich_user2.json                                               \
         | solxact submit l 2>&1`
 fi
 

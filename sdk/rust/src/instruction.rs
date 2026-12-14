@@ -615,13 +615,11 @@ pub fn stake(entry: &Entry, stake_account: &Address, wallet: &Address) -> Instru
     let accounts = alloc::vec![
         account(&entry.block_pubkey, false, false),
         account(&entry_address_of(entry), false, true),
-        // The token owner
+        // The token owner, which must also be the withdraw authority of the stake account
         account(wallet, true, false),
         // The token account holding the entry's token, which is frozen
         account(&pda::associated_token_address(wallet, &entry.mint_pubkey), false, true),
         account(stake_account, false, true),
-        // The withdraw authority of the stake account
-        account(wallet, true, false),
         account(&id::SHINOBI_SYSTEMS_VOTE, false, false),
         // The program authority, which becomes the stake account's authority
         account(&id::AUTHORITY, false, false),

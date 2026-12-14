@@ -706,13 +706,11 @@ SI_BuildError SI_build_stake(SI_Instruction *instruction, const SI_Entry *entry,
 
     instruction_account(instruction, &(entry->block_pubkey), false, false);
     instruction_account(instruction, &entry_address, false, true);
-    // The token owner
+    // The token owner, which must also be the withdraw authority of the stake account
     instruction_account(instruction, wallet, true, false);
     // The token account holding the entry's token, which is frozen
     instruction_account(instruction, &token, false, true);
     instruction_account(instruction, stake_account, false, true);
-    // The withdraw authority of the stake account
-    instruction_account(instruction, wallet, true, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_SHINOBI_SYSTEMS_VOTE_PUBKEY_ARRAY, false, false);
     // The program authority, which becomes the stake account's authority
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_AUTHORITY_PUBKEY_ARRAY, false, false);

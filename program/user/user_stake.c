@@ -6,24 +6,27 @@
 
 static uint64_t user_stake(const SolParameters *params)
 {
-    // Declare accounts, which checks the permissions and identity of all accounts
+    // Declare accounts, which checks the permissions and identity of all accounts.  There is deliberately no separate
+    // account for the withdraw authority of the stake account: the token owner must be the withdraw authority.  Destake
+    // and ReAuthorize return the stake account to the token owner, so if these could be different wallets, then the
+    // owner of an Immortal could trick someone else into staking their stake account to it, and then Destake to take
+    // that stake account for themselves.
     DECLARE_ACCOUNTS {
         DECLARE_ACCOUNT(0,  block_account,                 ReadOnly,  NotSigner,   KnownAccount_NotKnown);
         DECLARE_ACCOUNT(1,  entry_account,                 ReadWrite,  NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(2,  token_owner_account,           ReadOnly,   Signer,     KnownAccount_NotKnown);
         DECLARE_ACCOUNT(3,  token_account,                 ReadWrite,  NotSigner,  KnownAccount_NotKnown);
         DECLARE_ACCOUNT(4,  stake_account,                 ReadWrite,  NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(5,  withdraw_authority_account,    ReadOnly,   Signer,     KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(6,  shinobi_systems_vote_account,  ReadOnly,   NotSigner,  KnownAccount_ShinobiSystemsVote);
-        DECLARE_ACCOUNT(7,  authority_account,             ReadOnly,   NotSigner,  KnownAccount_Authority);
-        DECLARE_ACCOUNT(8,  clock_sysvar_account,          ReadOnly,   NotSigner,  KnownAccount_ClockSysvar);
-        DECLARE_ACCOUNT(9,  stake_program_account,         ReadOnly,   NotSigner,  KnownAccount_StakeProgram);
-        DECLARE_ACCOUNT(10, stake_config_account,          ReadOnly,   NotSigner,  KnownAccount_StakeConfig);
-        DECLARE_ACCOUNT(11, stake_history_sysvar_account,  ReadOnly,   NotSigner,  KnownAccount_StakeHistorySysvar);
-        DECLARE_ACCOUNT(12, entry_mint_account,            ReadOnly,   NotSigner,  KnownAccount_NotKnown);
-        DECLARE_ACCOUNT(13, spl_token_program_account,     ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
+        DECLARE_ACCOUNT(5,  shinobi_systems_vote_account,  ReadOnly,   NotSigner,  KnownAccount_ShinobiSystemsVote);
+        DECLARE_ACCOUNT(6,  authority_account,             ReadOnly,   NotSigner,  KnownAccount_Authority);
+        DECLARE_ACCOUNT(7,  clock_sysvar_account,          ReadOnly,   NotSigner,  KnownAccount_ClockSysvar);
+        DECLARE_ACCOUNT(8,  stake_program_account,         ReadOnly,   NotSigner,  KnownAccount_StakeProgram);
+        DECLARE_ACCOUNT(9,  stake_config_account,          ReadOnly,   NotSigner,  KnownAccount_StakeConfig);
+        DECLARE_ACCOUNT(10, stake_history_sysvar_account,  ReadOnly,   NotSigner,  KnownAccount_StakeHistorySysvar);
+        DECLARE_ACCOUNT(11, entry_mint_account,            ReadOnly,   NotSigner,  KnownAccount_NotKnown);
+        DECLARE_ACCOUNT(12, spl_token_program_account,     ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
     }
-    DECLARE_ACCOUNTS_NUMBER(14);
+    DECLARE_ACCOUNTS_NUMBER(13);
 
     // This instruction takes no data beyond the instruction code byte, so ensure that no data was supplied
     if (params->data_len != 1) {
@@ -69,9 +72,10 @@ static uint64_t user_stake(const SolParameters *params)
         return SI_Error_InvalidAccount_First + 4;
     }
 
-    // - Must have a withdraw authority equal to the provided withdraw authority
-    if (!SolPubkey_same(&(stake.meta.authorize.withdrawer), withdraw_authority_account->key)) {
-        return SI_Error_InvalidAccount_First + 5;
+    // - Must have the token owner as its withdraw authority, so that the wallet that the stake account is returned to
+    //   by Destake or ReAuthorize is the wallet that it came from (see above)
+    if (!SolPubkey_same(&(stake.meta.authorize.withdrawer), token_owner_account->key)) {
+        return SI_Error_InvalidAccount_First + 4;
     }
 
     // - Must not be locked.  Don't bother checking custodian, that feature just isn't supported here
@@ -87,7 +91,7 @@ static uint64_t user_stake(const SolParameters *params)
 
     // Check to make sure that the correct entry mint account was passed in; it is needed to freeze the token account
     if (!SolPubkey_same(entry_mint_account->key, &(entry->mint_pubkey))) {
-        return SI_Error_InvalidAccount_First + 12;
+        return SI_Error_InvalidAccount_First + 11;
     }
 
     // Freeze the token account that holds the entry's token.  From now until the stake account is returned to the
@@ -98,9 +102,10 @@ static uint64_t user_stake(const SolParameters *params)
     // deactivating and waiting to be re-delegated.
     freeze_token_account(token_account->key, entry_mint_account->key, params->ka, params->ka_num);
 
-    // Use stake account program to set all authorities to the authority
-    set_stake_authorities(stake_account->key, withdraw_authority_account->key, &(Constants.authority_pubkey),
-                          params->ka, params->ka_num);
+    // Use stake account program to set all authorities to the authority.  The token owner is the current withdraw
+    // authority, as checked above.
+    set_stake_authorities(stake_account->key, token_owner_account->key, &(Constants.authority_pubkey), params->ka,
+                          params->ka_num);
 
     // If the stake account is in an initialized state, or it's staked with a deactivation epoch (meaning it was
     // deactivated already), delegate it to Shinobi Systems.  If the deactivation is partially complete (which would
