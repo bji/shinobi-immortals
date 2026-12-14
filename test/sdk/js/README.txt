@@ -27,15 +27,18 @@ the program tests use:
                                ed25519; and program derived addresses, including every address derivation function
                                of the SDK, against "solxact pda".
 
-  test_program_consistency.js  The instruction codes, data types, WithdrawExcess account types, and whitelist limit
-                               against the program's C source, and that every instruction has a builder; the fixed
-                               addresses and bump seeds against those compiled into the program (build_program.sh);
-                               and the account data decoders against the program's structure layouts, by decoding
-                               structures made by layouts.c, which is compiled with the program's own headers.
+  test_program_consistency.js  The instruction codes, data types, WithdrawExcess account types, whitelist limit, and
+                               level credit constants against the program's C source, and that every instruction has a
+                               builder; the fixed addresses and bump seeds against those compiled into the program
+                               (build_program.sh); and the account data decoders against the program's structure
+                               layouts, by decoding structures made by layouts.c, which is compiled with the program's
+                               own headers.
 
-  test_calculations.js         The price, bid, effective stake, and Ki harvest calculations against the reference
-                               vectors that test/program/calculation_vectors.sh generates for the program's own
-                               calculation tests.
+  test_calculations.js         The price, bid, effective stake, Ki harvest, reward rate, and level credit calculations
+                               against the reference vectors that test/program/calculation_vectors.sh generates for
+                               the program's own calculation tests; and what compute_level_up says that a LevelUp
+                               would do, against what the program promises; and that compute_levelling_forecast is
+                               consistent with them.
 
   test_instructions.js         Every instruction builder, with its options, against the transaction that the
                                corresponding script in scripts/ makes, decoded by "solxact decode": the program, every

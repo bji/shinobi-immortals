@@ -1286,6 +1286,273 @@ function level_up_reward_bps(program_state)
 }
 
 
+// Level credits -------------------------------------------------------------------------------------------------------
+//
+// Ki applied to an entry earns it level credits, on a curve that flattens as more Ki is applied to the entry within one
+// level credit window, and that starts afresh in the next window.  See sdk/c/inc/shinobi_immortals/calc.h, which
+// documents all of this in full.  Credits are BigInts in tenths of a credit, as the program holds them (the
+// total_level_credits of an entry, for example), and Ki is whole Ki.
+
+// These are the constants of sdk/c/inc/shinobi_immortals/calc.h with SI_ before their names.  The length of a window:
+const LEVEL_CREDIT_WINDOW_SECONDS = 5n * 24n * 60n * 60n;
+// Windows in a 365 day year
+const LEVEL_CREDIT_WINDOWS_PER_YEAR = (365n * 24n * 60n * 60n) / LEVEL_CREDIT_WINDOW_SECONDS;
+// Sets the pace of levelling
+const LEVEL_CREDIT_SCALE = 47n;
+// The credits, in whole credits, needed to reach level index 1 (displayed level 2)
+const LEVEL_1_CREDITS = 1024n;
+
+// The highest level index (displayed level 9)
+const MAX_LEVEL = 8;
+
+
+// Mirrors SI_compute_level_credit_window in sdk/c/src/calc.c: returns as a BigInt the level credit window of a
+// contribution made at unix_timestamp, which is never before most_recent_window, the one last recorded for the entry
+function compute_level_credit_window(unix_timestamp, most_recent_window, window_seconds)
+{
+    let window = BigInt(unix_timestamp) / BigInt(window_seconds);
+    most_recent_window = BigInt(most_recent_window);
+
+    return (window < most_recent_window) ? most_recent_window : window;
+}
+
+
+// Mirrors SI_compute_level_requirement in sdk/c/src/calc.c: returns the total credits, in tenths of a credit, needed to
+// reach a level index (upgrades, from 0 to 8).  The program's level_1_credits is always LEVEL_1_CREDITS.
+function compute_level_requirement(level_1_credits, upgrades)
+{
+    let cost = BigInt(level_1_credits) * 10n;
+    let total = 0n;
+
+    for (let i = 0; i < upgrades; i += 1) {
+        total += cost;
+        cost += cost >> 1n;
+    }
+
+    return total;
+}
+
+
+// Mirrors SI_compute_level_credits in sdk/c/src/calc.c: returns the credits, in tenths of a credit, that window_ki Ki
+// applied in total within one window earns.  ki_factor is that of the entry's level index 0, whatever its current level,
+// and reward_bps is as returned by level_up_reward_bps.  The program's level_1_credits and windows_per_year are always
+// LEVEL_1_CREDITS and LEVEL_CREDIT_WINDOWS_PER_YEAR.  Returns null where the program reports overflow: if the values do
+// not fit in a u64, or if any of the others is zero.
+function compute_level_credits(level_1_credits, ki_factor, reward_bps, window_ki, windows_per_year)
+{
+    const U64_MAX = 18446744073709551615n;
+
+    level_1_credits = BigInt(level_1_credits);
+    window_ki = BigInt(window_ki);
+    windows_per_year = BigInt(windows_per_year);
+
+    let rate_term = BigInt(ki_factor) * BigInt(reward_bps);
+
+    if ((level_1_credits == 0n) || (rate_term == 0n) || (windows_per_year == 0n)) {
+        return null;
+    }
+
+    let scaled_windows = windows_per_year * LEVEL_CREDIT_SCALE;
+    let denominator = rate_term + (scaled_windows * window_ki);
+
+    if ((scaled_windows > U64_MAX) || (denominator > U64_MAX)) {
+        return null;
+    }
+
+    return (6n * LEVEL_CREDIT_SCALE * compute_level_requirement(level_1_credits, MAX_LEVEL) * window_ki) / denominator;
+}
+
+
+// Mirrors SI_compute_level_credits_ki_needed in sdk/c/src/calc.c: returns the least Ki that must be applied in total
+// within one window for compute_level_credits to reach target_credits, or null (where the program gives UINT64_MAX) if no
+// amount of Ki can.  The derivation is in calc.h; with BigInts its result can be rounded up directly.
+function compute_level_credits_ki_needed(level_1_credits, ki_factor, reward_bps, target_credits, windows_per_year)
+{
+    target_credits = BigInt(target_credits);
+
+    if (target_credits == 0n) {
+        return 0n;
+    }
+
+    let divisor = ((6n * LEVEL_CREDIT_SCALE * compute_level_requirement(level_1_credits, MAX_LEVEL)) -
+                   (BigInt(windows_per_year) * LEVEL_CREDIT_SCALE * target_credits));
+
+    if (divisor <= 0n) {
+        return null;
+    }
+
+    let ki = ((target_credits * BigInt(ki_factor) * BigInt(reward_bps)) + (divisor - 1n)) / divisor;
+
+    // As the program does, accept only an amount whose credits can be computed
+    return (compute_level_credits(level_1_credits, ki_factor, reward_bps, ki, windows_per_year) == null) ? null : ki;
+}
+
+
+// Mirrors the calculations of the LevelUp instruction (program/user/user_level_up.c): returns what applying up to
+// ki_to_apply whole Ki to entry at unix_timestamp would do, as { ki_burned : BigInt, credits : BigInt, level : number }:
+//   ki_burned -- the Ki that would be burned, which is never more than is needed to earn the credits, nor to reach the
+//                highest level
+//   credits   -- the credits that would be earned, in tenths of a credit.  If this is 0, LevelUp would fail, and burn
+//                nothing.
+//   level     -- the level index that the entry would then be at
+// program_state is as decoded by decode_program_state.  This does not check that the entry is in a state in which it can
+// be levelled up, nor that the Ki is available.  LevelUp first harvests the Ki of a staked entry, which can then be
+// applied too; this does not add it to ki_to_apply (see Entry.get_harvestable_ki in shinobi_immortals.js).
+function compute_level_up(entry, program_state, unix_timestamp, ki_to_apply)
+{
+    let nothing = { ki_burned : 0n, credits : 0n, level : entry.level };
+
+    let credits_needed = compute_level_requirement(LEVEL_1_CREDITS, MAX_LEVEL) - entry.total_level_credits;
+
+    ki_to_apply = BigInt(ki_to_apply);
+
+    if ((ki_to_apply <= 0n) || (entry.level >= MAX_LEVEL) || (credits_needed <= 0n)) {
+        return nothing;
+    }
+
+    let ki_factor = entry.level_metadata[0].ki_factor;
+    let reward_bps = level_up_reward_bps(program_state);
+
+    let credits_of = (ki) => compute_level_credits(LEVEL_1_CREDITS, ki_factor, reward_bps, ki,
+                                                   LEVEL_CREDIT_WINDOWS_PER_YEAR);
+    let ki_needed_for = (credits) => compute_level_credits_ki_needed(LEVEL_1_CREDITS, ki_factor, reward_bps, credits,
+                                                                     LEVEL_CREDIT_WINDOWS_PER_YEAR);
+
+    // The Ki already applied in the window, if any, has used up the start of the window's curve
+    let window = compute_level_credit_window(unix_timestamp, entry.most_recent_ki_applied_window,
+                                             LEVEL_CREDIT_WINDOW_SECONDS);
+    let previous_ki = (entry.most_recent_ki_applied_window == window) ? entry.ki_applied_this_window : 0n;
+    let old_credits = credits_of(previous_ki);
+
+    if (old_credits == null) {
+        return nothing;
+    }
+
+    // Never more Ki than is needed to reach the highest level
+    let new_ki = previous_ki + ki_to_apply;
+    let max_ki = ki_needed_for(old_credits + credits_needed);
+    if ((max_ki != null) && (new_ki > max_ki)) {
+        new_ki = max_ki;
+    }
+
+    let new_credits = credits_of(new_ki);
+
+    if ((new_credits == null) || (new_credits <= old_credits)) {
+        return nothing;
+    }
+
+    // Never more Ki than the least that earns the same credits
+    new_ki = ki_needed_for(new_credits);
+
+    let credits = new_credits - old_credits;
+
+    let level = entry.level;
+    while ((level < MAX_LEVEL) &&
+           ((entry.total_level_credits + credits) >= compute_level_requirement(LEVEL_1_CREDITS, level + 1))) {
+        level += 1;
+    }
+
+    return { ki_burned : new_ki - previous_ki, credits, level };
+}
+
+
+// Estimates how an entry would be levelled up over time by the Ki that a stake account earns, if at the end of every level
+// credit window, all of the Ki earned in it is harvested and applied to the entry.  That is the most effective use of the
+// Ki, since the credits that Ki earns diminish with how much of it is applied within a window.  The parameters are:
+//
+//   entry         -- the entry, at its current level and with its current credits.  It need not be staked.
+//   program_state -- as decoded by decode_program_state
+//   options       -- an object of:
+//     unix_timestamp        -- the time to start from
+//     block_start_timestamp -- that of the entry's block, when the entry's life span began
+//     stake_lamports        -- the stake, which is taken to be active already; its rewards are added to it, as they really are
+//     extra_percent         -- extra Ki, from elsewhere, to apply in each window, as a whole percentage of the Ki harvested in
+//                              it: 50 is 50 Ki more for every 100 harvested.  0 if not given.
+//     initial_ki            -- Ki that can be harvested already (see Entry.get_harvestable_ki in shinobi_immortals.js), which
+//                              is applied in the first window.  0 if not given.
+//     max_windows           -- the most windows to look ahead
+//
+// Returns an array of what would be true after each window's Ki is applied, until the highest level is reached, or
+// max_windows have passed.  The first element is the state at the start.  Each is:
+//   { unix_timestamp : number, level : number (the level index), total_level_credits : BigInt (in tenths of a credit),
+//     ki_harvested : BigInt, ki_extra : BigInt (the extra Ki supplied), ki_burned : BigInt }
+// where the Ki amounts are those of that window alone.
+//
+// This is an estimate: it takes the reward rate to stay as it is now, and rewards to be earned steadily, rather than at the
+// end of each epoch.
+function compute_levelling_forecast(entry, program_state, options)
+{
+    let stake = BigInt(options.stake_lamports);
+    let extra_percent = BigInt(options.extra_percent ?? 0);
+    let initial_ki = BigInt(options.initial_ki ?? 0n);
+    let now = BigInt(options.unix_timestamp);
+    let block_start = BigInt(options.block_start_timestamp);
+
+    // A copy of what compute_level_up uses of the entry, which is changed as the forecast goes on
+    let state = { level : entry.level,
+                  level_metadata : entry.level_metadata,
+                  total_level_credits : entry.total_level_credits,
+                  most_recent_ki_applied_window : entry.most_recent_ki_applied_window,
+                  ki_applied_this_window : entry.ki_applied_this_window };
+
+    let steps = [ { unix_timestamp : Number(now), level : state.level, total_level_credits : state.total_level_credits,
+                    ki_harvested : 0n, ki_extra : 0n, ki_burned : 0n } ];
+
+    let window = compute_level_credit_window(now, state.most_recent_ki_applied_window, LEVEL_CREDIT_WINDOW_SECONDS);
+
+    // Rewards too small to make a whole Ki are left to accumulate, as harvest_ki in program/util/util_ki.c does
+    let unharvested_lamports = 0n;
+
+    // Ki that was supplied but would have earned nothing, which is kept for the next window
+    let unused_ki = 0n;
+
+    for (let i = 0; (i < options.max_windows) && (state.level < MAX_LEVEL); i += 1) {
+        // The last second of the window
+        let window_end = ((window + 1n) * LEVEL_CREDIT_WINDOW_SECONDS) - 1n;
+
+        let earned = (stake * BigInt(program_state.reward_rate) * (window_end - now)) / (REWARD_RATE_ONE * 31536000n);
+        stake += earned;
+        unharvested_lamports += earned;
+        now = window_end;
+
+        let lifespan_days = (now > block_start) ? ((now - block_start) / 86400n) : 0n;
+        let ki_harvested = compute_retained_ki_harvest(
+            compute_effective_stake_earnings(unharvested_lamports, stake), state.level_metadata[state.level].ki_factor,
+            compute_ki_harvest_retention(entry.metadata_ki_harvest_reduction_per_day, lifespan_days));
+
+        if (ki_harvested > 0n) {
+            unharvested_lamports = 0n;
+        }
+
+        if (i == 0) {
+            ki_harvested += initial_ki;
+        }
+
+        let ki_extra = (ki_harvested * extra_percent) / 100n;
+        let ki = unused_ki + ki_harvested + ki_extra;
+
+        let { ki_burned, credits, level } = compute_level_up(state, program_state, now, ki);
+
+        if (credits > 0n) {
+            state.ki_applied_this_window = ki_burned +
+                ((state.most_recent_ki_applied_window == window) ? state.ki_applied_this_window : 0n);
+            state.most_recent_ki_applied_window = window;
+            state.total_level_credits += credits;
+            state.level = level;
+        }
+
+        unused_ki = ki - ki_burned;
+
+        steps.push({ unix_timestamp : Number(now), level : state.level, total_level_credits : state.total_level_credits,
+                     ki_harvested, ki_extra, ki_burned });
+
+        window += 1n;
+    }
+
+    return steps;
+}
+
+
 // Returns the excess of an account that holds lamports and is required to hold required_lamports (both BigInt): the
 // amount that the WithdrawExcess instruction would withdraw from it, which is zero if it holds no more than is
 // required
@@ -2554,6 +2821,17 @@ export {
     compute_updated_reward_rate,
     compute_reward_rate_bps,
     level_up_reward_bps,
+    LEVEL_CREDIT_WINDOW_SECONDS,
+    LEVEL_CREDIT_WINDOWS_PER_YEAR,
+    LEVEL_CREDIT_SCALE,
+    LEVEL_1_CREDITS,
+    MAX_LEVEL,
+    compute_level_credit_window,
+    compute_level_requirement,
+    compute_level_credits,
+    compute_level_credits_ki_needed,
+    compute_level_up,
+    compute_levelling_forecast,
     excess_of,
     make_initialize_instruction,
     make_set_admin_instruction,

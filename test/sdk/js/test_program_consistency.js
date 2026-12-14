@@ -88,6 +88,16 @@ let whitelist_match = source("sdk/c/inc/shinobi_immortals/instruction.h")
 results.check("MAX_WHITELIST_ADD_ENTRIES matches the program",
               (whitelist_match != null) && (Base.MAX_WHITELIST_ADD_ENTRIES == parseInt(whitelist_match[1])));
 
+// The level credit constants of the C SDK.  Each is defined as a product of unsigned long numbers, except for the windows
+// per year, which the C SDK derives from the window length as the Javascript SDK does.
+let calc_source = source("sdk/c/inc/shinobi_immortals/calc.h");
+for (let name of [ "LEVEL_CREDIT_WINDOW_SECONDS", "LEVEL_CREDIT_SCALE", "LEVEL_1_CREDITS" ]) {
+    let match = calc_source.match(new RegExp("#define\\s+SI_" + name + "\\s+\\(?((?:\\d+ul(?:\\s*\\*\\s*)?)+)\\)?\\s*\\n"));
+    let value = match?.[1].split("*").reduce((product, factor) => product * BigInt(factor.trim().replace("ul", "")), 1n);
+    results.check(name + " matches the program", (value != null) && (Base[name] === value),
+                  "the program has " + value + ", the SDK " + Base[name]);
+}
+
 
 // Fixed addresses ----------------------------------------------------------------------------------------------------
 
