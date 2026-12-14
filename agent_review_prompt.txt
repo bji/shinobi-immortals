@@ -3,4 +3,4 @@ https://github.com/bji/shinobi-immortals.  Given this source code, please be pre
 
 Please read agent_issue_responses.txt before completing your initial review.
 
-Do not view potentially cached files on github, including rendered file views.  Always look at the raw files to ensure that you are reading the most up-to-date versions.
+Do not view potentially cached files on github, including rendered file views.  Always look at the raw files to ensure that you are reading the most up-to-date versions.  Use cache-busting query parameters where necessary because github services cached files even when looking at raw files sometimes.
