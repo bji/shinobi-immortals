@@ -724,25 +724,19 @@ function sleep_until_next_level_credit_window ()
 # Prints the Ki token base units (ten per whole Ki) that a harvest should mint for earned lamports $1, current
 # delegated stake lamports $2, and ki_factor $3.  This independently mirrors harvest_ki() using dc's arbitrary
 # precision integers (see ki_reference in test/program/calculation_vectors.sh): the earnings are scaled by the effective
-# stake ratio K*(K+x)/(K*K+K*x+x*x), with K = 50 SOL and the stake x, both measured in units of 100 lamports, made ten
-# times larger for as long as x exceeds 2,000,000,000 units, as the program measures them; the effective lamports are
-# converted to whole Ki by multiplying whole SOL and remaining lamports by the factor separately; and the result is
-# multiplied by ten for the token's one decimal place.
+# stake ratio K/(K+x), with K = 230 SOL and the stake x, both in lamports; the effective lamports are converted to
+# whole Ki by multiplying whole SOL and remaining lamports by the factor separately; and the result is multiplied by
+# ten for the token's one decimal place.
 function expected_ki_mint ()
 {
     local EARNED=$1
     local STAKE=$2
     local FACTOR=$3
 
-    # x and K in units of 100 lamports, then in larger units while x is too large
-    local X=$((STAKE / 100))
-    local K=500000000
-    while [ $X -gt 2000000000 ]; do
-        X=$((X / 10))
-        K=$((K / 10))
-    done
+    # K in lamports
+    local K=230000000000
     # Effective earned lamports
-    local EFFECTIVE=`printf '%s\n' "$EARNED $K $K $X + * * $K $K * $K $X * + $X $X * + / p" | dc`
+    local EFFECTIVE=`printf '%s\n' "$EARNED $K * $K $STAKE + / p" | dc`
     # Whole Ki: whole SOL times factor, plus remaining lamports times factor divided by lamports per SOL; then ten
     # token base units per Ki
     printf '%s\n' "$EFFECTIVE 1000000000 / $FACTOR * $EFFECTIVE 1000000000 % $FACTOR * 1000000000 / + 10 * p" | dc
@@ -761,9 +755,9 @@ function setup ()
     # does not change how much Ki levelling takes, only how finely credits are counted.  The test program's short
     # window (above) gives so many windows per year that, with the production value, a window could earn at most 5
     # tenths of a credit, and the level-up tests could not tell one contribution's credits from another's.  This value,
-    # a multiple of 1024, satisfies all of test_user_level_up's needs (see there): contributions of up to about 2000 Ki
+    # a multiple of 1024, satisfies all of test_user_level_up's needs (see there): contributions of up to about 1600 Ki
     # each to an entry with ki_factor 9460 earn distinct credits; an entry with ki_factor 1 earns exactly the same
-    # credits for any contribution of 1 Ki or more; and an entry with ki_factor 4294967295 earns nothing for 1 to 5 Ki.
+    # credits for any contribution of 1 Ki or more; and an entry with ki_factor 4294967295 earns nothing for 1 to 4 Ki.
     export LEVEL_1_CREDITS=3072000
 
     # The number of seconds after the end of an auction during which only the winning bidder may settle the winning

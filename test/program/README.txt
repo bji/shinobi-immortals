@@ -26,13 +26,10 @@ do not fail the suite. XPASS fails the suite so fixed defects must have their
 expected-failure annotations reviewed. There are currently no expected defects;
 price floor rounding was fixed.
 
-Ki calculations scale earnings by effective total stake, using a 50 SOL
-asymptote K: effective(x) = K*x*(K+x)/(K*K+K*x+x*x).
-The curve input x and K are measured in units of 100 lamports, made ten times
-larger for as long as x exceeds 2,000,000,000 units, which keeps all
-calculations within uint64_t. K is exact in every unit, and x is rounded down
-by less than 0.0000001 SOL up to 200 SOL and by less than one part in 200
-million above that.
+Ki calculations scale earnings by effective total stake, using a 230 SOL
+asymptote K: effective(x) = K*x/(K+x).
+The curve input x is limited to UINT64_MAX - K lamports, so that K+x fits in
+uint64_t.
 The ratio is applied to earned lamports first. Effective earnings are then
 converted to whole Ki with ki_factor, preserving fractional SOL until after
 multiplication. Only the final mint uses ten token base units per whole Ki.
@@ -40,7 +37,7 @@ Operation 4 takes earned lamports in a and current stake lamports in b.
 Operation 16 converts effective lamports (a) with a uint32_t factor (b).
 Operation 17 checks the complete pipeline: earned lamports (a), current stake
 lamports (b), and ki_factor (c). Vectors include 500 epochs of earnings,
-50 effective SOL with UINT32_MAX factor, and full-range stake balances.
+230 effective SOL with UINT32_MAX factor, and full-range stake balances.
 Operation 18 computes the fraction of a harvest, as a fraction of UINT32_MAX,
 that an entry retains after a life span of b whole days with a per-day
 reduction of a (also a fraction of UINT32_MAX); the dc reference performs the same

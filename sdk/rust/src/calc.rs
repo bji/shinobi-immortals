@@ -18,7 +18,7 @@ pub const PRICE_CURVE_STEEPNESS: u64 = 1069;
 pub const MINIMUM_BID_INCREMENT_BPS: u64 = 500;
 
 /// The effective stake ceiling, in whole SOL (`EFFECTIVE_STAKE_CEILING_SOL`; see [`compute_effective_stake_earnings`])
-pub const EFFECTIVE_STAKE_CEILING_SOL: u64 = 50;
+pub const EFFECTIVE_STAKE_CEILING_SOL: u64 = 230;
 
 /// The whole level credits needed to reach level 1 (`SI_LEVEL_1_CREDITS`), the same for every entry; each later level
 /// needs 50% more than the one before.  [`crate::Entry::total_level_credits`] is in tenths of a credit.
@@ -144,39 +144,15 @@ pub fn compute_minimum_bid(initial_minimum_bid: u64, current_max_bid: u64) -> u6
 
 
 /// Returns the earnings that count towards Ki of a stake account holding `stake_lamports` that earned
-/// `earnings_lamports`: the earnings scaled by K(K + x) / (K(K + x) + x^2), for x the stake and K
+/// `earnings_lamports`: the earnings scaled by K / (K + x), for x the stake and K
 /// [`EFFECTIVE_STAKE_CEILING_SOL`], so that a stake account earns Ki as if it held at most about K SOL.
 pub fn compute_effective_stake_earnings(earnings_lamports: u64, stake_lamports: u64) -> u64 {
-    // The finest units (starting at 100 lamports) in which the calculation cannot overflow
-    let mut stake_units = stake_lamports / 100;
-    let mut ceiling_units = EFFECTIVE_STAKE_CEILING_SOL * (LAMPORTS_PER_SOL / 100);
-    while stake_units > 2_000_000_000 {
-        stake_units /= 10;
-        ceiling_units /= 10;
-    }
+    let ceiling_lamports = EFFECTIVE_STAKE_CEILING_SOL * LAMPORTS_PER_SOL;
 
-    let numerator = ceiling_units * (ceiling_units + stake_units);
-    let denominator = numerator + (stake_units * stake_units);
+    // Limit the stake so that K + x cannot overflow
+    let stake_lamports = stake_lamports.min(u64::MAX - ceiling_lamports);
 
-    // floor((earnings_lamports * numerator) / denominator), one bit at a time, without forming the product
-    let mut remainder: u64 = 0;
-    let mut result: u64 = 0;
-    for bit in (1..=64u32).rev() {
-        remainder = (remainder << 1).wrapping_add(if ((earnings_lamports >> (bit - 1)) & 1) != 0 { numerator }
-                                                  else { 0 });
-        let mut digit = 0;
-        if remainder >= denominator {
-            remainder -= denominator;
-            digit = 1;
-            if remainder >= denominator {
-                remainder -= denominator;
-                digit = 2;
-            }
-        }
-        result = (result << 1).wrapping_add(digit);
-    }
-
-    result
+    multiply_fraction(earnings_lamports, ceiling_lamports, ceiling_lamports + stake_lamports)
 }
 
 

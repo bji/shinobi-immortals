@@ -29,25 +29,33 @@ static_assert((SI_LEVEL_CREDIT_WINDOW_SECONDS > 0) && ((SI_SECONDS_PER_YEAR / SI
 
 // K, the effective stake ceiling, in whole SOL.  A stake account's earnings earn Ki as if the stake account held its
 // effective stake,
-//   effective(x) = (K * x * (K + x)) / ((K * K) + (K * x) + (x * x))
-// for a stake of x, which approaches K as x grows: a stake of 2K counts as about 0.857K, 10K as about 0.99K.  K is
-// also the stake that the level credit curve is calibrated against: contributing the Ki that K effective SOL produces
-// in a window, every window, levels fully in one year.  Both uses must always agree, which is why both are derived
-// from this one value.
+//   effective(x) = (K * x) / (K + x)
+// for a stake of x, which approaches K as x grows.  With K = 230 SOL, a stake of 50 SOL counts as about 41 SOL (82% of
+// it), 1,000 SOL as about 187 SOL, and 10,000 SOL as about 225 SOL.  So a larger stake always earns more Ki, but an
+// entry with 10,000 SOL staked earns only about 20% more than one with 1,000 SOL, and about 5.5 times as much as one
+// with 50 SOL.
 //
-// The constraints on its value are those of the calculations below:
-// - It must be a multiple of 10 SOL, and no more than 50 SOL, for SI_compute_effective_stake_earnings: K is exact in
-//   every unit that function uses, down to the coarsest (10 SOL), and its overflow bounds assume K <= 50 SOL.
-// - 2000 must be a multiple of it, so that SI_LEVEL_CREDIT_SCALE below is exact.
-#define SI_EFFECTIVE_STAKE_CEILING_SOL 50ul
-static_assert((SI_EFFECTIVE_STAKE_CEILING_SOL > 0) && ((SI_EFFECTIVE_STAKE_CEILING_SOL % 10) == 0) &&
-              (SI_EFFECTIVE_STAKE_CEILING_SOL <= 50) && ((2000ul % SI_EFFECTIVE_STAKE_CEILING_SOL) == 0),
-              "EFFECTIVE_STAKE_CEILING_SOL must be a multiple of 10, at most 50, and a divisor of 2000");
+// It must be small enough that K in lamports fits easily in a uint64_t (see SI_compute_effective_stake_earnings), and
+// that K whole SOL of effective earnings, at the largest possible ki_factor, fit in a uint64_t as Ki token base units
+// (ten per whole Ki).  1000 SOL is far within both limits.
+#define SI_EFFECTIVE_STAKE_CEILING_SOL 230ul
+static_assert((SI_EFFECTIVE_STAKE_CEILING_SOL > 0) && (SI_EFFECTIVE_STAKE_CEILING_SOL <= 1000),
+              "EFFECTIVE_STAKE_CEILING_SOL must be non-zero and at most 1000");
 
-// The factor that turns the level credit curve into exact integer form (see SI_compute_level_credits).  It is
-//   10000 / (5 * K):
-// 40 for K = 50 SOL.
-#define SI_LEVEL_CREDIT_SCALE (2000ul / SI_EFFECTIVE_STAKE_CEILING_SOL)
+// S, which sets the pace of levelling, as the factor that turns the level credit curve into exact integer form (see
+// SI_compute_level_credits).  Contributing the Ki that G effective SOL produces in a window, every window, levels an
+// entry fully in one year, where
+//   G = 10000 / (5 * S),
+// which is about 42.6 effective SOL for S = 47.  That was chosen so that a stake of 50 SOL (about 41 effective SOL),
+// contributing all of the Ki that it earns in every window, levels an entry fully in about 12 months, allowing for the
+// small increases of ki_factor with level that entries are expected to have.  A larger S levels faster.
+//
+// This is deliberately independent of SI_EFFECTIVE_STAKE_CEILING_SOL: the ceiling sets how much Ki large stakes earn,
+// and this sets how much Ki levelling takes.  It must be non-zero, and at most 200, which the overflow bounds of the
+// level credit calculations assume.
+#define SI_LEVEL_CREDIT_SCALE 47ul
+static_assert((SI_LEVEL_CREDIT_SCALE > 0) && (SI_LEVEL_CREDIT_SCALE <= 200),
+              "LEVEL_CREDIT_SCALE must be non-zero and at most 200");
 
 // The whole level credits needed to reach level index 1 (displayed level 2); each later level needs 50% more than the
 // one before.  This is the same for every entry, so that every entry's level credits mean the same thing.  It does not
@@ -114,17 +122,16 @@ uint64_t SI_compute_minimum_bid(uint64_t initial_minimum_bid, uint64_t current_m
 // Scale actual stake earnings in lamports by effective stake / actual stake,
 // returning effective stake earnings in lamports.
 // For a stake of x and K = SI_EFFECTIVE_STAKE_CEILING_SOL,
-//   effective(x) = ((K * x) * (K + x)) / ((K * K) + (K * x) + (x * x)).
+//   effective(x) = (K * x) / (K + x).
 // Cancelling x gives the multiplier
-//   (K * (K + x)) / ((K * K) + (K * x) + (x * x)),
-// also defined at zero.
+//   K / (K + x),
+// also defined at zero.  The result is rounded down to a whole lamport.
 uint64_t SI_compute_effective_stake_earnings(uint64_t earnings_lamports, uint64_t stake_lamports);
 
 // Convert bounded effective stake earnings to whole Ki, rounding only after multiplying fractional SOL by the
 // factor. The caller supplies earnings from SI_compute_effective_stake_earnings with actual earnings <= current stake.
-// The exact curve caps effective earnings below K (50 SOL). Rounding its stake input down adds less than one unit of
-// that calculation, which is at most 10 SOL (for enormous balances), so 60 SOL is a conservative bound for every valid
-// uint64_t stake balance.
+// The curve limits the effective earnings of every valid uint64_t stake balance to no more than K
+// (SI_EFFECTIVE_STAKE_CEILING_SOL, 230 SOL).
 uint64_t SI_compute_ki_harvest(uint64_t effective_earnings_lamports, uint32_t ki_factor);
 
 // The unit in which Ki harvest reductions and retentions are expressed: each is a fraction of UINT32_MAX, so this
@@ -177,9 +184,9 @@ uint64_t SI_compute_level_requirement(uint32_t level_1_credits, uint8_t upgrades
 
 //   P(k) = (6 * L * k) / (N * ((5 * B) + k)),
 // in tenths of a level credit.  L is the lifetime requirement, N windows per year, k the Ki contributed this window,
-// and B the Ki produced in one window by a K effective SOL stake account, where K is SI_EFFECTIVE_STAKE_CEILING_SOL (50
-// SOL):
-//   B = ki_factor * K * (R / N),
+// and B the Ki produced in one window by a stake account of G effective SOL, where G is the stake that levelling is
+// calibrated against (about 42.6 SOL; see SI_LEVEL_CREDIT_SCALE):
+//   B = ki_factor * G * (R / N),
 // where R = (reward_bps / 10000) is the expected annual reward rate.  Contributing B every window earns L/N per
 // window, i.e. levels fully in one year; the most that can be earned in a window, however much Ki is contributed, is
 //   ((6 * L) / N)
@@ -188,8 +195,8 @@ uint64_t SI_compute_level_requirement(uint32_t level_1_credits, uint8_t upgrades
 // Substituting B gives
 //   (5 * B) = (ki_factor * reward_bps) / (S * N),
 // where
-//   S = 10000 / (5 * K)
-// is SI_LEVEL_CREDIT_SCALE (40), and multiplying through by S * N gives an exact integer form with a single rounding:
+//   S = 10000 / (5 * G)
+// is SI_LEVEL_CREDIT_SCALE (47), and multiplying through by S * N gives an exact integer form with a single rounding:
 //   P(k) = (6 * S * L * k) / (ki_factor * reward_bps + (S * N * k))
 // windows_per_year is a parameter, rather than SI_LEVEL_CREDIT_WINDOWS_PER_YEAR being used directly, so that the
 // calculation tests can check the formula across a range of values.

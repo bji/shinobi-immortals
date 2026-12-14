@@ -83,7 +83,7 @@ static unsigned run_calculation(uint8_t operation, uint64_t a, uint64_t b, uint6
         break;
 
     case 16:
-        if ((a > 60000000000ul) || (b > UINT32_MAX)) {
+        if ((a > 230000000000ul) || (b > UINT32_MAX)) {
             return 4;
         }
         actual_result = SI_compute_ki_harvest(a, b);
@@ -106,7 +106,7 @@ static unsigned run_calculation(uint8_t operation, uint64_t a, uint64_t b, uint6
 
     case 19:
         // a is effective earnings in lamports, b the ki_factor, c the retention as a fraction of UINT32_MAX
-        if ((a > 60000000000ul) || (b > UINT32_MAX)) {
+        if ((a > 230000000000ul) || (b > UINT32_MAX)) {
             return 4;
         }
         actual_result = SI_compute_retained_ki_harvest(a, (uint32_t) b, c);

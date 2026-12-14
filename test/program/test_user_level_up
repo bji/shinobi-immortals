@@ -6,11 +6,11 @@
 # number of windows per year.  The test program's short window (LEVEL_CREDIT_WINDOW_SECONDS in test/program/common)
 # makes N very large (525600 for 60 second windows), so that is about 17,274 tenths, far below the 30,720,000 tenths
 # that level 1 requires: the entries never actually reach level 1 in these tests.  The entries differ only in their
-# ki_factor, which shapes the curve: P(k) = 240*L*k / (factor*bps + 40*N*k) tenths (see level_credit_reference below).
+# ki_factor, which shapes the curve: P(k) = 282*L*k / (factor*bps + 47*N*k) tenths (see level_credit_reference below).
 # The ki_factor for levels appears as an unsigned little-endian 32 bit value at offset 72 + (level * 316), after the
 # 16 random values (64 bytes).
-# 0xf4240000 is 9460 in little-endian.  With this factor a contribution of 1 Ki earns 14,153 tenths, and two successive
-# contributions in one window earn distinct credits as long as each is no more than about 2000 Ki.
+# 0xf4240000 is 9460 in little-endian.  With this factor a contribution of 1 Ki earns 14,544 tenths, and two successive
+# contributions in one window earn distinct credits as long as each is no more than about 1600 Ki.
 # Also set the names to the level.  This is used to ensure that metaplex metadata is being updated.  The first
 # character of the name is at 76 + (level * 316).
 # The last 4 bytes, at offset 2908, are ki_harvest_reduction_per_day, which is 0 (Ki harvests are never reduced).
@@ -31,8 +31,8 @@ METADATA_PIECE2=`echo "$METADATA" | base64 -d | dd bs=1 count=900 status=none sk
 METADATA_PIECE3=`echo "$METADATA" | base64 -d | dd bs=1 count=900 status=none skip=1800 | base64 | tr -d '\n'`
 METADATA_PIECE4=`echo "$METADATA" | base64 -d | dd bs=1           status=none skip=2700 | base64 | tr -d '\n'`
 # Entry 2 gets the same metadata except that its level 0 ki_factor, at offset 72, is 4294967295 (0xffffffff), the
-# largest possible.  That makes factor*bps (about 2.1 * 10^12) so large next to 240*L (about 3.6 * 10^11) that
-# contributions of 1 to 5 Ki earn not even a tenth of a credit, which is what the user_level_up_no_credits test needs.
+# largest possible.  That makes factor*bps (about 2.1 * 10^12) so large next to 282*L (about 4.3 * 10^11) that
+# contributions of 1 to 4 Ki earn not even a tenth of a credit, which is what the user_level_up_no_credits test needs.
 # Only those four bytes differ, so only the first piece differs.
 METADATA_NO_CREDITS=`(echo "$METADATA" | base64 -d | dd bs=1 count=72 status=none;                                  \
                       echo 0xffffffff | xxd -r | tr -d '\n';                                                         \
@@ -41,8 +41,8 @@ METADATA_NO_CREDITS_PIECE1=`echo "$METADATA_NO_CREDITS" | base64 -d | dd bs=1 co
                             | base64 | tr -d '\n'`
 # Entry 3 gets metadata whose level credit curve is flat from the very first Ki, so that applying more than 1 Ki earns
 # no more credits than applying 1 Ki does; this is what the user_level_up_excess_not_burned test needs.  The curve is
-# P(k) = 240*L*k / (factor*bps + 40*N*k) tenths of a credit (see level_credit_reference below).  With ki_factor 1 and
-# the reward rate of 490 basis points, factor*bps is 490, which is negligible next to 40*N*k (more than 21 million for
+# P(k) = 282*L*k / (factor*bps + 47*N*k) tenths of a credit (see level_credit_reference below).  With ki_factor 1 and
+# the reward rate of 490 basis points, factor*bps is 490, which is negligible next to 47*N*k (more than 24 million for
 # every k >= 1, with the test program's short window), so P(k) is 6*L/N rounded down for every k >= 1: 17,273 tenths
 # for every k, with the test program's LEVEL_1_CREDITS.  (Whether P(1) rounds down to the same value as P(k) for large
 # k depends on LEVEL_1_CREDITS; the value in test/program/common was chosen so that it does.)
@@ -549,8 +549,8 @@ fi
 # Independently compute P(k) in tenths of a level credit using dc. The metadata
 # contains whole first-upgrade credits, the fixed level-zero Ki factor, and the
 # expected annual reward rate in basis points. The contribution is in whole Ki.
-# P(k) = 6*L*k / (N*(5*B+k)) with B = factor*50*(bps/10000)/N Ki per window,
-# which simplifies to 240*L*k / (factor*bps + 40*N*k).  N is the number of level
+# P(k) = 6*L*k / (N*(5*B+k)) with B = factor*bps/(5*S*N) Ki per window and S = 47
+# (LEVEL_CREDIT_SCALE), which simplifies to 282*L*k / (factor*bps + 47*N*k).  N is the number of level
 # credit windows per year, which for the test build is 31536000 divided by the
 # test's LEVEL_CREDIT_WINDOW_SECONDS.
 function level_credit_reference ()
@@ -561,7 +561,7 @@ function level_credit_reference ()
         total=$(printf '%s\n' "$total $cost + p" | dc)
         cost=$(printf '%s\n' "$cost d 2 / + p" | dc)
     done
-    printf '%s\n' "$total 240 * $contribution * $factor $bps * 40 $windows * $contribution * + / p" | dc
+    printf '%s\n' "$total 282 * $contribution * $factor $bps * 47 $windows * $contribution * + / p" | dc
 }
 
 # Prints the annual reward rate, in basis points, that LevelUp uses: the program state's reward rate (a fraction of
@@ -574,7 +574,7 @@ function level_up_bps_reference ()
 
 # Independently compute the least window Ki total k for which P(k) (see level_credit_reference) is at least $4 tenths
 # of a credit, or "none" if no k reaches it.  This is how much Ki LevelUp actually burns: never more than the least
-# that earns the credits awarded.  With A = 240*L, C = factor*bps and D = 40*N, P(k) = floor(A*k / (C + D*k)), and
+# that earns the credits awarded.  With A = 282*L, C = factor*bps and D = 47*N, P(k) = floor(A*k / (C + D*k)), and
 # P(k) >= T exactly when k*(A - T*D) >= T*C.  So no k reaches T if A <= T*D, and otherwise the least k is
 # ceil(T*C / (A - T*D)).
 function level_credit_least_ki_reference ()
@@ -586,7 +586,7 @@ function level_credit_least_ki_reference ()
         cost=$(printf '%s\n' "$cost d 2 / + p" | dc)
     done
     # E = A - T*D; dc prints a negative number with a leading underscore
-    e=$(printf '%s\n' "$total 240 * $target 40 * $windows * - p" | dc)
+    e=$(printf '%s\n' "$total 282 * $target 47 * $windows * - p" | dc)
     if [ "$e" = "0" ] || [ "${e:0:1}" = "_" ] || [ "${e:0:1}" = "-" ]; then
         echo none
         return

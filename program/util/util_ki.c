@@ -122,8 +122,8 @@ static void harvest_ki(const Stake *stake, const SI_Block *block, SI_Entry *entr
     }
 
     // Apply the effective-stake curve to earned lamports.  The baseline comparison above guarantees earnings <= the
-    // current stake, bounding effective earnings to less than 60 SOL even at uint64_t limits (50 SOL ceiling plus a
-    // conservative allowance for stake-input rounding).
+    // current stake, bounding effective earnings to no more than SI_EFFECTIVE_STAKE_CEILING_SOL (230 SOL) even at
+    // uint64_t limits.
     uint64_t actual_earnings_lamports =
         stake->stake.delegation.stake - entry->owned.last_ki_harvest_stake_account_lamports;
     uint64_t effective_earnings_lamports =
@@ -153,8 +153,8 @@ static void harvest_ki(const Stake *stake, const SI_Block *block, SI_Entry *entr
                                                destination_account_owner_key, funding_key,
                                                transaction_accounts, transaction_accounts_len);
 
-    // Only the SPL Token boundary uses base units: ten base units equal one Ki.  Effective earnings < 60 SOL and a
-    // uint32_t factor bound whole Ki below 60 * UINT32_MAX; multiplying that by ten also fits comfortably in
+    // Only the SPL Token boundary uses base units: ten base units equal one Ki.  Effective earnings <= 230 SOL and
+    // a uint32_t factor bound whole Ki to 230 * UINT32_MAX; multiplying that by ten also fits comfortably in
     // uint64_t.
     uint64_t mint_amount = harvest_amount * 10;
     mint_tokens(&(Constants.ki_mint_pubkey), destination_account->key, mint_amount,

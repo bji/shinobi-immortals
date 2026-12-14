@@ -126,58 +126,27 @@ uint64_t SI_compute_minimum_bid(uint64_t initial_minimum_bid, uint64_t current_m
 
 uint64_t SI_compute_effective_stake_earnings(uint64_t earnings_lamports, uint64_t stake_lamports)
 {
-    // The multiplier depends only on the ratio x / K, so x and K may be in any unit, as long as both use the same
-    // one.  Use the finest unit in which the calculation below cannot overflow, so that rounding x down to a whole
-    // number of units has no meaningful effect.  Start with units of 100 lamports, in which K (50 SOL) is
-    // 500,000,000 units; then, for as long as x is more than 2,000,000,000 units, use units ten times larger for both.
-    // - Stakes of up to 200 SOL use units of 100 lamports, so x is rounded down by less than 0.0000001 SOL.
-    // - Larger stakes are rounded down by less than one unit out of at least 200,000,000, so by less than one part in
-    //   200 million.
-    // - Even UINT64_MAX lamports needs only 8 changes of unit, ending in units of 10 SOL, in which K is 5 units, so K
-    //   is always exact (SI_EFFECTIVE_STAKE_CEILING_SOL is a multiple of 10).
-    uint64_t stake_units = stake_lamports / 100ul;
-    uint64_t ceiling_units = SI_EFFECTIVE_STAKE_CEILING_SOL * (1000000000ul / 100ul);
-    while (stake_units > 2000000000ul) {
-        stake_units /= 10;
-        ceiling_units /= 10;
+    // K in lamports: 230,000,000,000
+    uint64_t ceiling_lamports = SI_EFFECTIVE_STAKE_CEILING_SOL * 1000000000ul;
+
+    // Limit the stake so that (K + x) cannot overflow.  This only affects stakes within K of UINT64_MAX lamports, which
+    // is far more SOL than exists.
+    if (stake_lamports > (UINT64_MAX - ceiling_lamports)) {
+        stake_lamports = UINT64_MAX - ceiling_lamports;
     }
 
-    // With x <= 2,000,000,000 and K <= 500,000,000 units, the numerator is at most 1.25 * 10^18 and the denominator
-    // at most 5.25 * 10^18.  The division below forms values up to (2 * denominator) + numerator, which is at most
-    // 1.175 * 10^19, below 2^64 (about 1.845 * 10^19).
-    uint64_t numerator = ceiling_units * (ceiling_units + stake_units);
-    uint64_t denominator = numerator + (stake_units * stake_units);
-
-    // Compute
-    //   floor((earnings_lamports * numerator) / denominator)
-    // without forming the product, which could overflow even though the final answer fits in uint64_t.  Process one
-    // input bit at a time. The remainder stays below denominator; each step is below ((2 * denominator) + numerator)
-    // and requires at most two subtractions.  Because numerator <= denominator, the final result fits in uint64_t.
-    uint64_t remainder = 0;
-    uint64_t result = 0;
-    for (unsigned bit = 64; bit > 0; --bit) {
-        remainder = (remainder << 1) + (((earnings_lamports >> (bit - 1)) & 1) ? numerator : 0);
-        uint64_t digit = 0;
-        if (remainder >= denominator) {
-            remainder -= denominator;
-            digit = 1;
-            if (remainder >= denominator) {
-                remainder -= denominator;
-                digit = 2;
-            }
-        }
-        result = (result << 1) + digit;
-    }
-
-    return result;
+    // floor((earnings * K) / (K + x)), without forming the product, which could overflow.  SI_multiply_fraction
+    // requires K <= (K + x) and (K + x) > 0, which are always true.  Since the earnings are no more than the stake, the
+    // result is no more than K.
+    return SI_multiply_fraction(earnings_lamports, ceiling_lamports, ceiling_lamports + stake_lamports);
 }
 
 uint64_t SI_compute_ki_harvest(uint64_t effective_earnings_lamports, uint32_t ki_factor)
 {
     // Avoid forming
     //   (effective_earnings_lamports * ki_factor):
-    // that product can overflow even for 50 SOL of earnings and a large uint32_t factor.  The whole-SOL product is
-    // below (60 * UINT32_MAX); the fractional product is below 1,000,000,000*UINT32_MAX. Both, and their sum after
+    // that product can overflow even for 5 SOL of earnings and a large uint32_t factor.  The whole-SOL product is
+    // at most (230 * UINT32_MAX); the fractional product is below 1,000,000,000*UINT32_MAX. Both, and their sum after
     // division, fit.
     uint64_t whole_sol = effective_earnings_lamports / 1000000000ul;
     uint64_t remaining_lamports = effective_earnings_lamports % 1000000000ul;
@@ -259,7 +228,7 @@ uint64_t SI_compute_level_credits(uint32_t level_1_credits, uint32_t ki_factor, 
     if (*overflow) {
         return 0;
     }
-    // A uint32_t first-level cost gives L < 2^42; with S <= 200 (K >= 10 SOL), (6 * S * L) < 2^53 also fits uint64_t.
+    // A uint32_t first-level cost gives L < 2^42; with S <= 200, (6 * S * L) < 2^53 also fits uint64_t.
     uint64_t scaled_total = 6 * SI_LEVEL_CREDIT_SCALE * SI_compute_level_requirement(level_1_credits, 8);
     // window_ki <= (S * N * window_ki) < denominator (N >= 1 and rate_term > 0), as SI_multiply_fraction requires.
     return SI_multiply_fraction(scaled_total, window_ki, denominator);

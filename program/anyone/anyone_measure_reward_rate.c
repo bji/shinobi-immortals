@@ -10,11 +10,11 @@
 // Measures the reward rate that a delegator to Shinobi Systems actually earns, and records it in the program state,
 // where LevelUp uses it to calibrate every entry's level credit curve (see user_level_up.c).
 //
-// The level credit curve is calibrated by the annual reward rate, so that contributing the Ki that a 50 effective SOL
-// stake account produces in a window levels an entry fully in about a year.  But real staking rewards change over
-// time (inflation falls each year, and the reward rate also moves with the fraction of SOL that is staked), so a rate
-// fixed when a block is created would drift further from the real one every year, and the block's entries would take
-// longer and longer to level.  This instruction keeps the rate up to date by measuring it.
+// The level credit curve is calibrated by the annual reward rate, so that contributing the Ki that a 50 SOL stake
+// account produces in a window, every window, levels an entry fully in about a year.  But real staking rewards change
+// over time (inflation falls each year, and the reward rate also moves with the fraction of SOL that is staked), so a
+// rate fixed when a block is created would drift further from the real one every year, and the block's entries would
+// take longer and longer to level.  This instruction keeps the rate up to date by measuring it.
 //
 // The measurement is made with the reference stake account, a small stake account that Initialize created and
 // delegated to Shinobi Systems, and that only the program controls.  Its delegated stake grows only by its staking

@@ -1154,22 +1154,19 @@ function compute_ki_harvest_retention(reduction_per_day, lifespan_days)
 
 
 // Mirrors SI_compute_effective_stake_earnings in sdk/c/src/calc.c, in BigInt lamports.  With
-// K = EFFECTIVE_STAKE_CEILING_SOL (50 SOL) and x the stake, earnings are scaled by K(K + x) / (K(K + x) + x^2).
-// The program computes x and K in units of 100 lamports, made ten times larger for as long as x is more than
-// 2,000,000,000 units, and computes the floor of the scaled earnings exactly; this does the same.
+// K = EFFECTIVE_STAKE_CEILING_SOL (230 SOL) and x the stake, earnings are scaled by K / (K + x), rounding down.  The
+// program limits x so that K + x fits in a u64; this does the same, so that the result is identical for every stake.
 function compute_effective_stake_earnings(earnings_lamports, stake_lamports)
 {
-    let stake_units = stake_lamports / 100n;
-    let ceiling_units = 50n * (1000000000n / 100n);
-    while (stake_units > 2000000000n) {
-        stake_units /= 10n;
-        ceiling_units /= 10n;
+    const U64_MAX = 18446744073709551615n;
+    // EFFECTIVE_STAKE_CEILING_SOL, in lamports
+    const CEILING_LAMPORTS = 230n * 1000000000n;
+
+    if (stake_lamports > (U64_MAX - CEILING_LAMPORTS)) {
+        stake_lamports = U64_MAX - CEILING_LAMPORTS;
     }
 
-    let numerator = ceiling_units * (ceiling_units + stake_units);
-    let denominator = numerator + (stake_units * stake_units);
-
-    return (earnings_lamports * numerator) / denominator;
+    return (earnings_lamports * CEILING_LAMPORTS) / (CEILING_LAMPORTS + stake_lamports);
 }
 
 
