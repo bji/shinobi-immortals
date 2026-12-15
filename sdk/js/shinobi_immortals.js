@@ -1259,6 +1259,13 @@ class Entry
             }
         }
 
+        // An entry loaded while veiled receives its daily Ki reduction when its metadata is written.  It can be
+        // written separately from the level metadata, so check it independently.
+        if (new_entry.metadata_ki_harvest_reduction_per_day != this.metadata_ki_harvest_reduction_per_day) {
+            this.metadata_ki_harvest_reduction_per_day = new_entry.metadata_ki_harvest_reduction_per_day;
+            changed = true;
+        }
+
         // Compare against the level metadata that the constructor parsed for new_entry, so that the byte offsets of the
         // level metadata are only in one place (the constructor)
         let new_level_metadata = new_entry.level_metadata;
