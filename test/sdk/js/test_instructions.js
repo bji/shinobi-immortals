@@ -9,6 +9,7 @@
 // address one set of permissions (the most that any use of it needs, and the fee payer always signs and is
 // writable), so the builder's accounts are compared after combining their permissions in the same way.
 
+const { execFileSync } = require("child_process");
 const { Base, Results, random_bytes, random_int, random_bigint, random_address, require_tools, run_script,
         solxact_decode, make_entry, transaction_permissions, to_json } = require("./common.js");
 
@@ -239,12 +240,98 @@ compare("ReAuthorize (stake account only, token account given)", "special_reauth
 
 // Every instruction is covered ---------------------------------------------------------------------------------------
 
+// System program instructions of durable nonce accounts ---------------------------------------------------------------
+//
+// There are no scripts for these, as the program does not use them; instead each is compared with the transaction
+// that "solxact encode" makes from the system program's instruction layout (bincode, with fixed size integers, and
+// a u32 enum index as the instruction code), as the system program's own instruction builders lay them out.
+
+// Compares the instruction that a builder made with the one in the transaction that "solxact encode" makes from args
+// (everything after the fee payer), with fee_payer as fee payer
+function compare_encoded(description, fee_payer, args, instruction)
+{
+    let decoded;
+    try {
+        decoded = solxact_decode(execFileSync("solxact", [ "encode", "encoding", "rust_bincode_fixedint",
+                                                           "fee_payer", fee_payer ].concat(args.map(String)),
+                                              { maxBuffer : 1 << 24 }));
+    }
+    catch (error) {
+        results.check(description, false, "solxact encode failed: " + error.message);
+        return;
+    }
+
+    let expected_instruction = decoded.instructions[0];
+    let expected = {
+        program : expected_instruction.program_id,
+        accounts : expected_instruction.addresses.map((a) => [ a.address, !!a.is_signed, !!a.is_read_write ]),
+        data : Base.bytes_to_hex(expected_instruction.data)
+    };
+    let actual = {
+        program : instruction.programAddress,
+        accounts : transaction_permissions(instruction, fee_payer),
+        data : Base.bytes_to_hex(instruction.data)
+    };
+
+    results.check(description + ": matches solxact encode", to_json(actual) == to_json(expected),
+                  "builder " + to_json(actual) + ", solxact " + to_json(expected));
+}
+
+const SYSTEM = Base.g_system_program_address;
+const RECENT_BLOCKHASHES = Base.g_recent_blockhashes_sysvar_address;
+const RENT = Base.g_rent_sysvar_address;
+const NONCE = Base.get_nonce_account_address(USER);
+const SEED = Base.NONCE_ACCOUNT_SEED;
+const LAMPORTS = random_bigint(64);
+
+compare_encoded("Transfer", USER,
+                [ "program", SYSTEM, "account", USER, "ws", "account", OTHER, "w",
+                  "enum", 2, "[", "u64", LAMPORTS, "]" ],
+                Base.make_transfer_instruction(USER, OTHER, LAMPORTS));
+
+compare_encoded("CreateAccountWithSeed", USER,
+                [ "program", SYSTEM, "account", USER, "ws", "account", NONCE, "w", "account", USER, "s",
+                  "enum", 3, "[", "pubkey", USER, "string", SEED, "u64", LAMPORTS, "u64", Base.NONCE_ACCOUNT_SIZE,
+                  "pubkey", SYSTEM, "]" ],
+                Base.make_create_account_with_seed_instruction(USER, USER, SEED, LAMPORTS, Base.NONCE_ACCOUNT_SIZE,
+                                                               SYSTEM));
+
+// With a funder that is not the base, and another owner and seed
+compare_encoded("CreateAccountWithSeed (other funder)", OTHER,
+                [ "program", SYSTEM, "account", OTHER, "ws",
+                  "account", Base.create_address_with_seed(USER, "other seed", STAKE), "w", "account", USER, "s",
+                  "enum", 3, "[", "pubkey", USER, "string", "other seed", "u64", 1, "u64", 200, "pubkey", STAKE, "]" ],
+                Base.make_create_account_with_seed_instruction(OTHER, USER, "other seed", 1, 200, STAKE));
+
+compare_encoded("AllocateWithSeed", USER,
+                [ "program", SYSTEM, "account", NONCE, "w", "account", USER, "s",
+                  "enum", 9, "[", "pubkey", USER, "string", SEED, "u64", Base.NONCE_ACCOUNT_SIZE, "pubkey", SYSTEM,
+                  "]" ],
+                Base.make_allocate_with_seed_instruction(USER, SEED, Base.NONCE_ACCOUNT_SIZE, SYSTEM));
+
+compare_encoded("InitializeNonceAccount", USER,
+                [ "program", SYSTEM, "account", NONCE, "w", "account", RECENT_BLOCKHASHES, "account", RENT,
+                  "enum", 6, "[", "pubkey", OTHER, "]" ],
+                Base.make_initialize_nonce_account_instruction(NONCE, OTHER));
+
+compare_encoded("AdvanceNonceAccount", USER,
+                [ "program", SYSTEM, "account", NONCE, "w", "account", RECENT_BLOCKHASHES, "account", USER, "s",
+                  "enum", 4 ],
+                Base.make_advance_nonce_account_instruction(NONCE, USER));
+
+compare_encoded("WithdrawNonceAccount", USER,
+                [ "program", SYSTEM, "account", NONCE, "w", "account", OTHER, "w", "account", RECENT_BLOCKHASHES,
+                  "account", RENT, "account", USER, "s", "enum", 5, "[", "u64", LAMPORTS, "]" ],
+                Base.make_withdraw_nonce_account_instruction(NONCE, USER, OTHER, LAMPORTS));
+
+
 // Each builder appears above; this makes sure that a newly added builder is not left untested
 const TESTED_BUILDERS = [
     "initialize", "set_admin", "create_block", "add_entries_to_block", "set_metadata_bytes", "unveil_entries",
     "add_whitelist_entries", "delete_whitelist", "withdraw_excess", "buy", "refund", "bid", "claim_losing", "stake",
     "destake", "thaw", "harvest", "level_up", "settle_winning_bid", "delegate", "update_epochs_staked",
-    "measure_reward_rate", "reauthorize"
+    "measure_reward_rate", "reauthorize", "transfer", "create_account_with_seed", "allocate_with_seed",
+    "initialize_nonce_account", "advance_nonce_account", "withdraw_nonce_account"
 ].map((name) => "make_" + name + "_instruction");
 for (let builder of Object.keys(Base).filter((k) => /^make_\w+_instruction$/.test(k))) {
     results.check(builder + " is tested", TESTED_BUILDERS.includes(builder));

@@ -10,6 +10,8 @@
 // - Functions that decode the data of the program's accounts
 // - Functions that mirror the program's calculations (prices, minimum bids, Ki harvests)
 // - Functions that build the program's instructions
+// - The address, decoding, and system program instructions of a wallet's durable nonce account, with which a
+//   transaction can be signed without the time limit of a recent blockhash
 //
 // This file has no dependencies.  Addresses are base58 strings, byte data is Uint8Array, and instructions are plain
 // objects in the form used by @solana/kit (see "Instructions" below), so that they can be used directly with that
@@ -2580,6 +2582,271 @@ function make_reauthorize_instruction(entry, admin_address, token_owner_address,
 }
 
 
+// Durable nonce accounts ----------------------------------------------------------------------------------------------
+//
+// A transaction normally names a recent blockhash, and can only be processed for 150 blocks after it (about 35
+// seconds at current block times).  That is too short for a person who signs offline: who carries the transaction to
+// another machine, examines it, signs it, and brings back the signature.  A durable nonce lifts the limit.  A nonce
+// account (an account of the system program) holds a "nonce" value; a transaction may name that value in place of a
+// recent blockhash, provided that its first instruction is the system program's AdvanceNonceAccount, signed by the
+// nonce account's authority.  Such a transaction can be processed at any time until the nonce account's value changes,
+// which processing it does; so it can be processed at most once, and signing another transaction with the same nonce
+// value voids the first one once either is processed.
+//
+// This is a feature of the Solana runtime; the Shinobi Immortals program knows nothing of it, and its instructions are
+// unchanged in a transaction that uses a nonce.
+//
+// Each wallet has at most one nonce account that the SDK uses, at an address derived from the wallet's address (with
+// the system program's CreateAccountWithSeed), so that it can always be found from the wallet's address alone, with
+// nothing to remember.  Creating an account at that address needs the wallet's signature, so nobody else can create it.
+// Its authority is the wallet itself, so the wallet, which signs every transaction as fee payer anyway, is the only
+// signer that a nonce transaction needs.
+//
+// The functions here only derive the address, decode the account, and build the system program instructions that
+// create, initialize, and close it; shinobi_immortals.js uses them (see the Wallet methods create_nonce, delete_nonce,
+// and fetch_nonce_account, and how transactions are signed).
+
+// The recent blockhashes sysvar, which the system program's nonce instructions require
+const g_recent_blockhashes_sysvar_address = "SysvarRecentB1ockHashes11111111111111111111";
+
+// The seed from which the address of a wallet's nonce account is derived (with the wallet's address as base, and the
+// system program as owner).  Changing it would make the SDK lose track of every existing nonce account.
+const NONCE_ACCOUNT_SEED = "shinobi-immortals-nonce";
+
+// The size of a nonce account's data: the version (u32), the state (u32), and for an initialized account, the
+// authority (32 bytes), the nonce value (32 bytes), and the lamports per signature at the time it was set (u64)
+const NONCE_ACCOUNT_SIZE = 80;
+
+// The versions of nonce account data.  Only nonce accounts of the current version can be used by transactions;
+// legacy ones must first be upgraded (by the system program's UpgradeNonceAccount).  Accounts that the system program
+// initializes now are always of the current version.
+const NONCE_VERSION_LEGACY = 0;
+const NONCE_VERSION_CURRENT = 1;
+
+// The states of nonce account data
+const NONCE_STATE_UNINITIALIZED = 0;
+const NONCE_STATE_INITIALIZED = 1;
+
+// The system program's instruction codes (the u32 enum discriminant of its bincode encoded instructions) that are
+// used here
+const SYSTEM_INSTRUCTION_TRANSFER = 2;
+const SYSTEM_INSTRUCTION_CREATE_ACCOUNT_WITH_SEED = 3;
+const SYSTEM_INSTRUCTION_ADVANCE_NONCE_ACCOUNT = 4;
+const SYSTEM_INSTRUCTION_WITHDRAW_NONCE_ACCOUNT = 5;
+const SYSTEM_INSTRUCTION_INITIALIZE_NONCE_ACCOUNT = 6;
+const SYSTEM_INSTRUCTION_ALLOCATE_WITH_SEED = 9;
+
+
+// Returns the address that the system program's CreateAccountWithSeed (and the other "with seed" instructions) gives
+// to an account made from base_address, seed (a string of at most 32 bytes of UTF-8), and owner_address: the SHA-256
+// hash of the base's address, the seed, and the owner's address.  This is the Solana runtime's
+// Pubkey::create_with_seed, which, like it, refuses an owner whose address ends with the marker that program derived
+// addresses are hashed with (which could otherwise give an address that collides with a program derived address).
+function create_address_with_seed(base_address, seed, owner_address)
+{
+    let seed_bytes = utf8_to_bytes(seed);
+    if (seed_bytes.length > MAX_SEED_LENGTH) {
+        throw new Error("Seed is longer than " + MAX_SEED_LENGTH + " bytes");
+    }
+
+    let owner_bytes = address_to_bytes(owner_address);
+    let marker = utf8_to_bytes("ProgramDerivedAddress");
+    let tail = owner_bytes.subarray(owner_bytes.length - marker.length);
+    if (tail.every((byte, i) => byte == marker[i])) {
+        throw new Error("Illegal owner for an address with seed: " + owner_address);
+    }
+
+    return base58_encode(sha256([ ...address_to_bytes(base_address), ...seed_bytes, ...owner_bytes ]));
+}
+
+
+// Returns the address of the nonce account of the wallet at wallet_address (see "Durable nonce accounts" above)
+function get_nonce_account_address(wallet_address)
+{
+    return create_address_with_seed(to_address(wallet_address), NONCE_ACCOUNT_SEED, g_system_program_address);
+}
+
+
+// Decodes the data (a Uint8Array) of a nonce account.  Returns null if it is not the size of a nonce account's data,
+// otherwise:
+//
+// {
+//     version : NONCE_VERSION_LEGACY or NONCE_VERSION_CURRENT (or another number, for a version unknown to this SDK),
+//     initialized : true if the nonce account is initialized; if not, none of the following fields are present,
+//     authority_address : the address of the account that must sign to use or close the nonce account,
+//     nonce : the nonce value, a base58 string, which a transaction names in place of a recent blockhash,
+//     lamports_per_signature : the fee per signature (a BigInt) when the nonce value was set
+// }
+function decode_nonce_account(data)
+{
+    if ((data == null) || (data.length != NONCE_ACCOUNT_SIZE)) {
+        return null;
+    }
+
+    let nonce_account = {
+        version : buffer_le_u32(data, 0),
+        initialized : (buffer_le_u32(data, 4) == NONCE_STATE_INITIALIZED)
+    };
+
+    if (nonce_account.initialized) {
+        nonce_account.authority_address = buffer_address(data, 8);
+        nonce_account.nonce = buffer_address(data, 40);
+        nonce_account.lamports_per_signature = buffer_le_u64(data, 72);
+    }
+
+    return nonce_account;
+}
+
+
+// Returns a system program instruction with the given accounts and data (an array of bytes)
+function make_system_instruction(accounts, data)
+{
+    return { programAddress : g_system_program_address, accounts : accounts, data : Uint8Array.from(data) };
+}
+
+
+// Returns the bincode encoding of a string, as the system program's instructions encode their seeds: its length in
+// bytes, as a u64, and then its UTF-8 bytes
+function bincode_string_bytes(str)
+{
+    let bytes = utf8_to_bytes(str);
+
+    return [ ...u64_to_le_bytes(bytes.length), ...bytes ];
+}
+
+
+// Returns the system program's Transfer instruction, which moves lamports (a BigInt, number, or decimal string) from
+// from_address (which must sign) to to_address
+function make_transfer_instruction(from_address, to_address, lamports)
+{
+    let accounts = [
+        // The account that pays, which must sign
+        account_meta(from_address, true, true),
+        // The account that receives
+        account_meta(to_address, false, true)
+    ];
+
+    return make_system_instruction(accounts, [ ...u32_to_le_bytes(SYSTEM_INSTRUCTION_TRANSFER),
+                                               ...u64_to_le_bytes(lamports) ]);
+}
+
+
+// Returns the system program's CreateAccountWithSeed instruction, which creates the account at the address that
+// create_address_with_seed(base_address, seed, owner_address) gives, holding lamports, with space bytes of data, and
+// owned by owner_address.  funding_address pays the lamports, and base_address must sign; both sign, and they may be
+// the same.  The account must not already hold any lamports.
+function make_create_account_with_seed_instruction(funding_address, base_address, seed, lamports, space, owner_address)
+{
+    let accounts = [
+        // The account that pays for the new account, which must sign
+        account_meta(funding_address, true, true),
+        // The new account
+        account_meta(create_address_with_seed(base_address, seed, owner_address), false, true),
+        // The base of the new account's address, which must sign
+        account_meta(base_address, true, false)
+    ];
+
+    // The data is the instruction code, the base's address, the seed, the lamports, the space, and the owner
+    let data = [ ...u32_to_le_bytes(SYSTEM_INSTRUCTION_CREATE_ACCOUNT_WITH_SEED),
+                 ...address_to_bytes(base_address),
+                 ...bincode_string_bytes(seed),
+                 ...u64_to_le_bytes(lamports),
+                 ...u64_to_le_bytes(space),
+                 ...address_to_bytes(owner_address) ];
+
+    return make_system_instruction(accounts, data);
+}
+
+
+// Returns the system program's AllocateWithSeed instruction, which gives the account at the address that
+// create_address_with_seed(base_address, seed, owner_address) gives space bytes of data, and owner_address as owner.
+// The account must belong to the system program and have no data; base_address must sign.  Unlike
+// CreateAccountWithSeed, this works for an account that already holds lamports.
+function make_allocate_with_seed_instruction(base_address, seed, space, owner_address)
+{
+    let accounts = [
+        // The account to allocate
+        account_meta(create_address_with_seed(base_address, seed, owner_address), false, true),
+        // The base of the account's address, which must sign
+        account_meta(base_address, true, false)
+    ];
+
+    // The data is the instruction code, the base's address, the seed, the space, and the owner
+    let data = [ ...u32_to_le_bytes(SYSTEM_INSTRUCTION_ALLOCATE_WITH_SEED),
+                 ...address_to_bytes(base_address),
+                 ...bincode_string_bytes(seed),
+                 ...u64_to_le_bytes(space),
+                 ...address_to_bytes(owner_address) ];
+
+    return make_system_instruction(accounts, data);
+}
+
+
+// Returns the system program's InitializeNonceAccount instruction, which makes the account at nonce_address (a
+// system program account with NONCE_ACCOUNT_SIZE bytes of uninitialized data, holding at least its rent exempt
+// minimum) a nonce account whose authority is authority_address, and sets its first nonce value
+function make_initialize_nonce_account_instruction(nonce_address, authority_address)
+{
+    let accounts = [
+        // The nonce account
+        account_meta(nonce_address, false, true),
+        // The recent blockhashes sysvar, from which the nonce value is made
+        account_meta(g_recent_blockhashes_sysvar_address, false, false),
+        // The rent sysvar, with which the account is checked to be rent exempt
+        account_meta(g_rent_sysvar_address, false, false)
+    ];
+
+    return make_system_instruction(accounts, [ ...u32_to_le_bytes(SYSTEM_INSTRUCTION_INITIALIZE_NONCE_ACCOUNT),
+                                               ...address_to_bytes(authority_address) ]);
+}
+
+
+// Returns the system program's AdvanceNonceAccount instruction, which a transaction that uses the nonce of the
+// account at nonce_address must have as its first instruction; authority_address, the nonce account's authority,
+// must sign.  shinobi_immortals.js has @solana/kit add this instruction (with @solana/kit's
+// setTransactionMessageLifetimeUsingDurableNonce), so this is only for projects that build their transactions
+// themselves.
+function make_advance_nonce_account_instruction(nonce_address, authority_address)
+{
+    let accounts = [
+        // The nonce account
+        account_meta(nonce_address, false, true),
+        // The recent blockhashes sysvar, from which the new nonce value is made
+        account_meta(g_recent_blockhashes_sysvar_address, false, false),
+        // The nonce account's authority, which must sign
+        account_meta(authority_address, true, false)
+    ];
+
+    return make_system_instruction(accounts, u32_to_le_bytes(SYSTEM_INSTRUCTION_ADVANCE_NONCE_ACCOUNT));
+}
+
+
+// Returns the system program's WithdrawNonceAccount instruction, which moves lamports (a BigInt, number, or decimal
+// string) from the nonce account at nonce_address to to_address; authority_address, the nonce account's authority,
+// must sign.  Withdrawing all of its lamports closes the nonce account; otherwise it must be left with at least its
+// rent exempt minimum.  The system program refuses to close a nonce account whose nonce value was set in the current
+// slot (as it is by a transaction that used it in that slot), so closing one just after using it can fail, and needs
+// only to be tried again a moment later.
+function make_withdraw_nonce_account_instruction(nonce_address, authority_address, to_address, lamports)
+{
+    let accounts = [
+        // The nonce account
+        account_meta(nonce_address, false, true),
+        // The account that receives the lamports
+        account_meta(to_address, false, true),
+        // The recent blockhashes sysvar
+        account_meta(g_recent_blockhashes_sysvar_address, false, false),
+        // The rent sysvar, with which what is left in the account is checked to be rent exempt
+        account_meta(g_rent_sysvar_address, false, false),
+        // The nonce account's authority, which must sign
+        account_meta(authority_address, true, false)
+    ];
+
+    return make_system_instruction(accounts, [ ...u32_to_le_bytes(SYSTEM_INSTRUCTION_WITHDRAW_NONCE_ACCOUNT),
+                                               ...u64_to_le_bytes(lamports) ]);
+}
+
+
 // Byte encoding and decoding -----------------------------------------------------------------------------------------
 
 
@@ -2857,6 +3124,20 @@ export {
     make_update_epochs_staked_instruction,
     make_measure_reward_rate_instruction,
     make_reauthorize_instruction,
+    g_recent_blockhashes_sysvar_address,
+    NONCE_ACCOUNT_SEED,
+    NONCE_ACCOUNT_SIZE,
+    NONCE_VERSION_LEGACY,
+    NONCE_VERSION_CURRENT,
+    create_address_with_seed,
+    get_nonce_account_address,
+    decode_nonce_account,
+    make_transfer_instruction,
+    make_create_account_with_seed_instruction,
+    make_allocate_with_seed_instruction,
+    make_initialize_nonce_account_instruction,
+    make_advance_nonce_account_instruction,
+    make_withdraw_nonce_account_instruction,
     buffer_le_u64,
     buffer_le_s64,
     buffer_le_u32,

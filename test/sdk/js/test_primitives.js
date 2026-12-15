@@ -14,14 +14,17 @@
 // compute each expected result with the Solana crates themselves.  They are made anew on every run, from the run's
 // seed: the same edge cases every time, and new random values.
 // - program derived addresses, and every address derivation function, against "solxact pda"
+// - addresses with seed (of the system program's CreateAccountWithSeed), and the address of a wallet's nonce account,
+//   against "solana create-address-with-seed"
 
 const crypto = require("crypto");
+const { execFileSync } = require("child_process");
 const { Base, Results, random_bytes, random_int, random_address, require_tools, reference_vectors,
         solxact_pda } = require("./common.js");
 
 const results = new Results("primitives");
 
-require_tools(results.name, [ "solxact", "cargo" ]);
+require_tools(results.name, [ "solxact", "cargo", "solana" ]);
 
 
 // SHA-256 ------------------------------------------------------------------------------------------------------------
@@ -270,6 +273,49 @@ for (let i = 0; i < 5; i++) {
         results.check(name + " matches solxact pda (" + i + ")", actual == expected[0], actual + " != " + expected[0]);
     }
 }
+
+
+// Addresses with seed ------------------------------------------------------------------------------------------------
+
+// Returns the address that "solana create-address-with-seed" gives for base_address, seed, and owner_address
+function solana_address_with_seed(base_address, seed, owner_address)
+{
+    // "--" ends the options, so that a seed that begins with "-" is not taken for one
+    return execFileSync("solana", [ "create-address-with-seed", "--from", base_address, "--", seed, owner_address ])
+        .toString().trim();
+}
+
+// Random bases, seeds (printable ASCII of every length up to 32 bytes, as a command line argument must be text), and
+// owners, including the system program, which owns nonce accounts; and a seed that begins with "-"
+mismatches = [ ];
+for (let i = 0; i < 12; i++) {
+    let base = random_address();
+    let seed = (i == 0) ? "-seed" :
+        Array.from({ length : random_int(33) }, () => String.fromCharCode(0x21 + random_int(94))).join("");
+    let owner = ((i % 2) == 0) ? Base.g_system_program_address : random_address();
+    let expected = solana_address_with_seed(base, seed, owner);
+    let actual = Base.create_address_with_seed(base, seed, owner);
+    if (actual != expected) {
+        mismatches.push(JSON.stringify(seed) + ": " + actual + " != " + expected);
+    }
+}
+results.check("create_address_with_seed matches solana create-address-with-seed", mismatches.length == 0,
+              mismatches.slice(0, 3).join(", "));
+
+address = random_address();
+results.check("get_nonce_account_address matches solana create-address-with-seed",
+              Base.get_nonce_account_address(address) ==
+              solana_address_with_seed(address, Base.NONCE_ACCOUNT_SEED, Base.g_system_program_address));
+
+results.check_throws("create_address_with_seed rejects a seed longer than 32 bytes",
+                     () => Base.create_address_with_seed(address, "x".repeat(33), Base.g_system_program_address),
+                     "longer than 32");
+// An owner whose address ends with "ProgramDerivedAddress" (21 bytes) is refused, as the runtime refuses it
+let pda_marker_owner = new Uint8Array(32);
+pda_marker_owner.set(Base.utf8_to_bytes("ProgramDerivedAddress"), 11);
+results.check_throws("create_address_with_seed rejects an owner ending with the program derived address marker",
+                     () => Base.create_address_with_seed(address, "s", Base.base58_encode(pda_marker_owner)),
+                     "Illegal owner");
 
 
 // Instruction helpers ------------------------------------------------------------------------------------------------

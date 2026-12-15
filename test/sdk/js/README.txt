@@ -7,8 +7,8 @@ Run them all with:
 
 or with "make test-sdk-js".  They take about 15 seconds, most of it generating the calculation vectors.
 
-They need node, bash, dc, a C compiler (cc), and solxact (https://github.com/bji/solxact), all of which the program
-tests (test/program) need too.  test_primitives.js also needs Rust's cargo, to build and run the reference programs
+They need node, bash, dc, a C compiler (cc), solxact (https://github.com/bji/solxact), and the solana command line
+tool, all of which the program tests (test/program) need too.  test_primitives.js also needs Rust's cargo, to build and run the reference programs
 of reference/ (see below); the first run builds them, which downloads the crates that reference/Cargo.lock pins if
 cargo does not already have them.  test_kit.js, test_rpc.js, and test_wallet.js also need @solana/kit from npm, pinned
 in package.json and package-lock.json; install it with "make sdk-js-packages" (in the top directory), which runs
@@ -24,8 +24,9 @@ the program tests use:
   test_primitives.js           SHA-256 and SHA-512 against Node's crypto module; base58 against Bitcoin's published
                                test vectors; the ed25519 curve check, and ed25519 signature verification, against
                                Solana's own (see reference/), and signature verification also against Node's
-                               ed25519; and program derived addresses, including every address derivation function
-                               of the SDK, against "solxact pda".
+                               ed25519; program derived addresses, including every address derivation function
+                               of the SDK, against "solxact pda"; and addresses with seed, including the address of
+                               a wallet's durable nonce account, against "solana create-address-with-seed".
 
   test_program_consistency.js  The instruction codes, data types, WithdrawExcess account types, whitelist limit, and
                                level credit constants against the program's C source, and that every instruction has a
@@ -42,7 +43,9 @@ the program tests use:
 
   test_instructions.js         Every instruction builder, with its options, against the transaction that the
                                corresponding script in scripts/ makes, decoded by "solxact decode": the program, every
-                               account and its permissions, and the data.
+                               account and its permissions, and the data.  The system program instructions of durable
+                               nonce accounts, for which there are no scripts, are compared with the transactions
+                               that "solxact encode" makes from the system program's instruction layouts.
 
   test_kit.js (npm)            That the SDK's instructions work directly with @solana/kit: each kind is put into
                                legacy and version 0 transactions by @solana/kit, and decoded back unchanged.
@@ -60,7 +63,14 @@ the program tests use:
                                transactions, and the wrong signer are refused; that a blockhash that expires before
                                signing aborts the signing and starts again with a new blockhash; and that with
                                WebCrypto disabled, a transaction signed through a callback signer is still checked
-                               and sent.
+                               and sent.  Durable nonces: that create_nonce and delete_nonce send exactly their
+                               builders' system program instructions (including create_nonce when lamports were
+                               already sent to the nonce account's address); that with a usable nonce account a
+                               transaction is made with its nonce (AdvanceNonceAccount first), and its callback is
+                               told so; that it is made with a blockhash instead when the nonce account is missing or
+                               unusable, set_use_nonce(false) was called, another transaction is using the nonce, or
+                               the nonce would make it too large; and that a nonce value that changes before signing
+                               or sending has the transaction built and signed again.
 
 Each test prints "PASS: <test>: <n> checks", or "FAIL: <test>: <check>: <detail>" for each check that fails.  Set
 VERBOSE=1 to see every check.  The tests use random inputs from a seeded generator; a failing run prints its seed,

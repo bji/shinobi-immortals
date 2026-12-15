@@ -9,7 +9,8 @@
 //
 // Transactions are signed by @solana/kit signers (see "Signing" in the Wallet class).  create_callback_signer makes a
 // signer from a function that obtains a signature in any way at all, such as by showing the transaction to a person
-// who signs it with their own tools.
+// who signs it with their own tools.  A wallet that has a durable nonce account (see "Durable nonce" in the Wallet
+// class) has its transactions made with its nonce, so that they never expire, rather than with a recent blockhash.
 //
 // Nothing in this file needs Ed25519 support in the Javascript runtime's WebCrypto (crypto.subtle): signatures are
 // verified by shinobi_immortals_base.js's own ed25519_verify.  Only @solana/kit's key pair signers (such as those of
@@ -29,6 +30,7 @@ import {
     pipe,
     setTransactionMessageFeePayerSigner,
     setTransactionMessageLifetimeUsingBlockhash,
+    setTransactionMessageLifetimeUsingDurableNonce,
     signTransactionMessageWithSigners,
     SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE
 } from "@solana/kit";
@@ -82,7 +84,17 @@ import {
     make_stake_instruction,
     make_thaw_instruction,
     make_update_epochs_staked_instruction,
-    make_withdraw_excess_instruction
+    make_withdraw_excess_instruction,
+    NONCE_ACCOUNT_SEED,
+    NONCE_ACCOUNT_SIZE,
+    NONCE_VERSION_CURRENT,
+    get_nonce_account_address,
+    decode_nonce_account,
+    make_transfer_instruction,
+    make_create_account_with_seed_instruction,
+    make_allocate_with_seed_instruction,
+    make_initialize_nonce_account_instruction,
+    make_withdraw_nonce_account_instruction
 } from "./shinobi_immortals_base.js";
 
 // The group of "special Immortals": vanity pieces that the admin makes, rather than ones that are made for users, which
@@ -92,6 +104,16 @@ const SPECIAL_GROUP_NUMBER = 0;
 
 const BLOCKS_AT_ONCE = 3;
 const ENTRIES_AT_ONCE = 20;
+
+// The most bytes that a transaction may have on the wire (the size of an IPv6 packet's payload, less headers)
+const MAX_TRANSACTION_SIZE = 1232;
+
+// The addresses of the nonce accounts that a transaction of this process is using: from when the transaction is built
+// with the nonce until it is sent or abandoned.  A nonce value can be used by only one transaction, so while one
+// transaction is waiting to be signed with a wallet's nonce, any other transaction of the same wallet is made with a
+// recent blockhash instead.  This is shared by every Wallet, because a client may make more than one Wallet for the
+// same wallet address (for example, one for each command it is running).
+const g_nonce_accounts_in_use = new Set();
 
 
 function delay(delay_ms)
@@ -1484,8 +1506,13 @@ class Wallet
 
         this.set_wallet_address(wallet_address);
 
-        // While a transaction is being signed, how often to check whether its blockhash has expired
+        // While a transaction is being signed, how often to check whether its blockhash has expired, or whether the
+        // nonce value that it uses has changed
         this.expiry_check_interval_ms = 5000;
+
+        // Whether transactions are made with the wallet's nonce account, when it has one that can be used (see
+        // "Durable nonce" below)
+        this.use_nonce = true;
 
         // Fetch SOL balance only twice every 5 seconds
         // this.last_balance_fetch_time = 0;
@@ -1884,6 +1911,164 @@ class Wallet
         return (program_state == null) ? null : program_state.admin_address;
     }
 
+    // Durable nonce --------------------------------------------------------------------------------------------------
+    //
+    // A wallet may have a durable nonce account (see "Durable nonce accounts" in shinobi_immortals_base.js), at an
+    // address derived from the wallet's address, which create_nonce creates and delete_nonce closes.  While it has
+    // one, the transactions of the methods under "Signing" below are made with its nonce rather than with a recent
+    // blockhash, and so never expire: a person may take as long as they need to sign one.  This is for those who sign
+    // offline; a wallet that signs at once (such as a browser wallet) gains nothing from it, and set_use_nonce(false)
+    // turns it off.
+    //
+    // A transaction made with a nonce can be processed at any time until the nonce value changes, which it does when
+    // any transaction made with the nonce is processed.  So a signed transaction that is never sent (for example,
+    // because the person signed it, but then cancelled instead of giving back the signature) stays valid until the
+    // next transaction made with the nonce is processed, which voids it.  delete_nonce voids it too.
+
+    // Returns the address of the wallet's nonce account (whether or not there is an account there), or null if there
+    // is no wallet
+    get_nonce_account_address()
+    {
+        let wallet_address = this.get_wallet_address();
+
+        return (wallet_address == null) ? null : get_nonce_account_address(wallet_address);
+    }
+
+    // Returns the wallet's nonce account, or null if there is no account at its address (or no wallet):
+    //
+    // {
+    //     address : the nonce account's address,
+    //     lamports : the lamports that it holds, as a BigInt; delete_nonce returns all of them to the wallet,
+    //     usable : true if transactions can be made with it: it is an initialized nonce account of the current
+    //              version, whose authority is the wallet,
+    //     initialized, version, authority_address, nonce, lamports_per_signature : as decode_nonce_account (in
+    //              shinobi_immortals_base.js) gives them; initialized is false, and the others are absent, for an
+    //              account that is not an initialized nonce account
+    // }
+    async fetch_nonce_account()
+    {
+        let wallet_address = this.get_wallet_address();
+        if (wallet_address == null) {
+            return null;
+        }
+
+        let address = get_nonce_account_address(wallet_address);
+
+        let account = await this.cluster.rpc_connections.run((rpc_connection) => {
+            return rpc_connection.get_account(address);
+        }, "fetch nonce account");
+
+        return describe_nonce_account(address, account, wallet_address);
+    }
+
+    // Sets whether transactions are made with the wallet's nonce account when it has a usable one (the default), or
+    // always with a recent blockhash
+    set_use_nonce(use_nonce)
+    {
+        this.use_nonce = !!use_nonce;
+    }
+
+    // Returns whether transactions are made with the wallet's nonce account when it has a usable one
+    get_use_nonce()
+    {
+        return this.use_nonce;
+    }
+
+    // Creates the wallet's nonce account, with the wallet as its authority, paying the account's rent exempt minimum
+    // (which delete_nonce returns).  This is the system program's CreateAccountWithSeed and InitializeNonceAccount, in
+    // one transaction.  Throws an error if the wallet already has a nonce account.
+    //
+    // Anybody may send lamports to any address, including that of the nonce account before it is created, which would
+    // make CreateAccountWithSeed fail; in that case the account is instead given the rest of its rent exempt minimum
+    // (if it needs any), and then its data (with AllocateWithSeed, which the wallet must sign), and initialized.  The
+    // lamports that were sent are the wallet's once it closes the nonce account.
+    //
+    // This transaction is always made with a recent blockhash.
+    async create_nonce(signer)
+    {
+        let wallet_address = this.get_wallet_address();
+        if (wallet_address == null) {
+            throw new Error("No wallet");
+        }
+
+        let address = get_nonce_account_address(wallet_address);
+
+        let account = await this.cluster.rpc_connections.run((rpc_connection) => {
+            return rpc_connection.get_account(address);
+        }, "fetch nonce account");
+
+        let rent_exempt_minimum = await this.cluster.rpc_connections.run((rpc_connection) => {
+            return rpc_connection.get_minimum_balance_for_rent_exemption(NONCE_ACCOUNT_SIZE);
+        }, "get rent exempt minimum");
+
+        let instructions = [ ];
+
+        if ((account == null) || (account.lamports == 0n)) {
+            // The usual case: there is no account, so create it
+            instructions.push(make_create_account_with_seed_instruction(wallet_address, wallet_address,
+                                                                        NONCE_ACCOUNT_SEED, rent_exempt_minimum,
+                                                                        NONCE_ACCOUNT_SIZE, g_system_program_address));
+        }
+        else {
+            if (account.owner != g_system_program_address) {
+                throw new Error("The nonce account's address " + address + " holds an account of another program");
+            }
+            let nonce_account = decode_nonce_account(account.data);
+            if ((nonce_account != null) && nonce_account.initialized) {
+                throw new Error("The wallet already has a nonce account: " + address);
+            }
+            if ((account.data.length != 0) && (nonce_account == null)) {
+                throw new Error("The nonce account's address " + address + " holds an account that is not a " +
+                                "nonce account");
+            }
+            // Lamports were sent to the address: top it up to its rent exempt minimum, and give it its data unless it
+            // already has it (which only the wallet could have done)
+            if (account.lamports < rent_exempt_minimum) {
+                instructions.push(make_transfer_instruction(wallet_address, address,
+                                                            rent_exempt_minimum - account.lamports));
+            }
+            if (account.data.length == 0) {
+                instructions.push(make_allocate_with_seed_instruction(wallet_address, NONCE_ACCOUNT_SEED,
+                                                                      NONCE_ACCOUNT_SIZE, g_system_program_address));
+            }
+        }
+
+        instructions.push(make_initialize_nonce_account_instruction(address, wallet_address));
+
+        return this.complete_tx(() => instructions, signer, { allow_nonce : false });
+    }
+
+    // Closes the wallet's nonce account, returning all of its lamports to the wallet (the system program's
+    // WithdrawNonceAccount).  After this, the wallet's transactions are made with a recent blockhash, and any signed
+    // transaction made with the nonce that was not processed can no longer be.  Throws an error if the wallet has no
+    // nonce account, or one that it cannot close, or if a transaction of this process that uses the nonce is waiting
+    // to be signed.  The system program refuses to close a nonce account in the same slot as a transaction that used
+    // it; if that happens, try again a moment later.
+    //
+    // This transaction is always made with a recent blockhash.
+    async delete_nonce(signer)
+    {
+        let nonce_account = await this.fetch_nonce_account();
+
+        if (nonce_account == null) {
+            throw new Error("The wallet has no nonce account");
+        }
+
+        if (!nonce_account.initialized || (nonce_account.authority_address != this.get_wallet_address())) {
+            throw new Error("The account at the wallet's nonce account address " + nonce_account.address +
+                            " is not a nonce account of the wallet, so it cannot be closed");
+        }
+
+        if (g_nonce_accounts_in_use.has(nonce_account.address)) {
+            throw new Error("A transaction that uses the nonce account is waiting to be signed");
+        }
+
+        return this.complete_tx((wallet_address) => {
+            return make_withdraw_nonce_account_instruction(nonce_account.address, wallet_address, wallet_address,
+                                                           nonce_account.lamports);
+        }, signer, { allow_nonce : false });
+    }
+
     // Signing --------------------------------------------------------------------------------------------------------
     //
     // Each of the following builds a transaction holding one instruction of the program, has it signed by signer,
@@ -1898,11 +2083,23 @@ class Wallet
     // not change it), and if every signature in it is valid.  So what is sent is always exactly what the signer was
     // shown, and was signed by the signer's key.
     //
-    // A transaction can only be processed until its blockhash expires, about a minute after it is built.  If the
-    // blockhash expires before the transaction is signed, signing is aborted (the signer is given an AbortSignal,
-    // which is then aborted), and the transaction is built again with a new blockhash and given to the signer again.
-    // A signer that takes a long time to sign (such as one that waits for a person) should stop waiting when its
-    // AbortSignal is aborted.
+    // A transaction made with a recent blockhash can only be processed until its blockhash expires, 150 blocks after
+    // it (about 35 seconds at current block times).  If the blockhash expires before the transaction is signed,
+    // signing is aborted (the signer is given an AbortSignal, which is then aborted), and the transaction is built
+    // again with a new blockhash and given to the signer again.  A signer that takes a long time to sign (such as one
+    // that waits for a person) should stop waiting when its AbortSignal is aborted.
+    //
+    // If the wallet has a usable nonce account (see "Durable nonce" above), the transaction is instead made with its
+    // nonce, and has the system program's AdvanceNonceAccount before the program's instruction.  It does not expire,
+    // so signing is only aborted (and the transaction built again, with the new nonce value) if the nonce value
+    // changes before it is signed, as it does if another transaction made with the nonce is processed first.  The
+    // nonce value is checked again just before the transaction is sent.  A transaction is made with a recent blockhash
+    // after all if set_use_nonce(false) was called, if another transaction of this process is using the nonce, or if
+    // the nonce's instruction would make the transaction too large.
+    //
+    // A signer can tell which kind of transaction it was given from the transaction's lifetimeConstraint (which
+    // create_callback_signer passes on to its callback): { blockhash, lastValidBlockHeight }, or { nonce,
+    // nonceAccountAddress }.
 
     async buy_entry(entry, maximum_price_lamports, signer)
     {
@@ -2077,9 +2274,12 @@ class Wallet
         return admin_address;
     }
 
-    // Builds a transaction holding the single instruction returned by instruction_maker_func(wallet_address), has
-    // signer sign it, and sends it, returning its signature.  See "Signing" above.
-    async complete_tx(instruction_maker_func, signer)
+    // Builds a transaction holding the instruction (or array of instructions) returned by
+    // instruction_maker_func(wallet_address), has signer sign it, and sends it, returning its signature.  See
+    // "Signing" above.  options, if given, is { allow_nonce }: if allow_nonce is false, the transaction is made with a
+    // recent blockhash even if the wallet has a usable nonce account (as those that create and close the nonce account
+    // must be).
+    async complete_tx(instruction_maker_func, signer, options)
     {
         let wallet_address_holder = this.wallet_address_holder;
         let wallet_address = wallet_address_holder.wallet_address;
@@ -2089,63 +2289,137 @@ class Wallet
 
         check_signer(signer, wallet_address);
 
-        let instruction = await instruction_maker_func(wallet_address);
+        let allow_nonce = (options == null) || (options.allow_nonce !== false);
 
-        // Build, sign, and send the transaction; repeated with a new blockhash whenever the blockhash expires before
-        // the transaction is signed
-        while (true) {
-            let lifetime = await this.cluster.rpc_connections.run((rpc_connection) => {
-                return rpc_connection.get_latest_blockhash();
-            }, "fetch latest blockhash");
+        let instructions = [ ].concat(await instruction_maker_func(wallet_address));
 
-            if (wallet_address_holder != this.wallet_address_holder) {
-                throw new Error("Wallet change");
+        // Claim the wallet's nonce account for this transaction, unless the nonce is not to be used, or another
+        // transaction of this process already has it.  Whether the account exists, and can be used, is found out
+        // below, each time the transaction is built.
+        let nonce_address = null;
+        if (allow_nonce && this.use_nonce) {
+            let address = get_nonce_account_address(wallet_address);
+            if (!g_nonce_accounts_in_use.has(address)) {
+                g_nonce_accounts_in_use.add(address);
+                nonce_address = address;
             }
+        }
 
-            // A legacy transaction, which every tool can decode, with the wallet's signer as fee payer
-            let message = pipe(
-                createTransactionMessage({ version : "legacy" }),
-                (m) => setTransactionMessageFeePayerSigner(signer, m),
-                (m) => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
-                (m) => appendTransactionMessageInstruction(instruction, m));
+        try {
+            // Build, sign, and send the transaction; repeated with a new blockhash (or nonce value) whenever the
+            // blockhash expires (or the nonce value changes) before the transaction is signed
+            while (true) {
+                let built = await this.build_tx(instructions, signer, wallet_address, nonce_address);
 
-            // The bytes that are signed; the signed transaction must hold exactly these
-            let message_bytes = compileTransaction(message).messageBytes;
+                if (wallet_address_holder != this.wallet_address_holder) {
+                    throw new Error("Wallet change");
+                }
 
-            // Have the transaction signed, aborting the signing if the blockhash expires first
-            let expiry = this.watch_for_expiry(lifetime.lastValidBlockHeight);
-            let signed;
-            try {
-                signed = await signTransactionMessageWithSigners(message, { abortSignal : expiry.signal });
-            }
-            catch (error) {
-                if (expiry.expired) {
+                // The bytes that are signed; the signed transaction must hold exactly these
+                let message_bytes = compileTransaction(built.message).messageBytes;
+
+                // Have the transaction signed, aborting the signing if the blockhash expires, or the nonce value
+                // changes, first
+                let watcher = (built.nonce == null) ? this.watch_for_expiry(built.last_valid_block_height) :
+                    this.watch_for_nonce_change(nonce_address, built.nonce);
+                let signed;
+                try {
+                    signed = await signTransactionMessageWithSigners(built.message,
+                                                                     { abortSignal : watcher.signal });
+                }
+                catch (error) {
+                    if (watcher.expired) {
+                        continue;
+                    }
+                    throw error;
+                }
+                finally {
+                    watcher.stop();
+                }
+
+                // A signer that does not stop when aborted may still sign after the blockhash has expired (or the
+                // nonce value has changed); such a transaction would be rejected, so build it again
+                if (watcher.expired) {
                     continue;
                 }
-                throw error;
-            }
-            finally {
-                expiry.stop();
-            }
 
-            // A signer that does not stop when aborted may still sign after the blockhash has expired; such a
-            // transaction would be rejected, so build it again
-            if (expiry.expired) {
-                continue;
+                if (wallet_address_holder != this.wallet_address_holder) {
+                    throw new Error("Wallet change");
+                }
+
+                if (!bytes_equal(signed.messageBytes, message_bytes)) {
+                    throw new Error("The signer changed the transaction; it was not sent");
+                }
+
+                verify_transaction_signatures(signed);
+
+                // The nonce value may have changed since it was last checked, for example by a transaction made with
+                // the nonce somewhere else; the transaction would then be rejected, so build it again
+                if (built.nonce != null) {
+                    let nonce_account = await this.fetch_nonce_account_of(wallet_address, nonce_address);
+                    if ((nonce_account == null) || !nonce_account.usable || (nonce_account.nonce != built.nonce)) {
+                        continue;
+                    }
+                }
+
+                return await this.send_transaction(getBase64EncodedWireTransaction(signed));
             }
-
-            if (wallet_address_holder != this.wallet_address_holder) {
-                throw new Error("Wallet change");
-            }
-
-            if (!bytes_equal(signed.messageBytes, message_bytes)) {
-                throw new Error("The signer changed the transaction; it was not sent");
-            }
-
-            verify_transaction_signatures(signed);
-
-            return this.send_transaction(getBase64EncodedWireTransaction(signed));
         }
+        finally {
+            if (nonce_address != null) {
+                g_nonce_accounts_in_use.delete(nonce_address);
+            }
+        }
+    }
+
+    // Returns { message, nonce, last_valid_block_height }: message is a @solana/kit transaction message holding
+    // instructions, with the wallet's signer as fee payer.  If nonce_address is not null, and the nonce account there
+    // is usable, the message is made with its nonce (with AdvanceNonceAccount as its first instruction), and nonce is
+    // its nonce value; otherwise, or if the nonce's instruction would make the transaction too large, the message is
+    // made with a recent blockhash, nonce is null, and last_valid_block_height is the last block height at which the
+    // transaction can be processed.
+    async build_tx(instructions, signer, wallet_address, nonce_address)
+    {
+        // A legacy transaction, which every tool can decode, with the wallet's signer as fee payer
+        let make_message = (set_lifetime) => pipe(
+            createTransactionMessage({ version : "legacy" }),
+            (m) => setTransactionMessageFeePayerSigner(signer, m),
+            (m) => set_lifetime(m),
+            (m) => instructions.reduce((message, instruction) => appendTransactionMessageInstruction(instruction,
+                                                                                                     message), m));
+
+        if (nonce_address != null) {
+            let nonce_account = await this.fetch_nonce_account_of(wallet_address, nonce_address);
+
+            if ((nonce_account != null) && nonce_account.usable) {
+                let message = make_message((m) => setTransactionMessageLifetimeUsingDurableNonce(
+                    { nonce : nonce_account.nonce,
+                      nonceAccountAddress : to_kit_address(nonce_address),
+                      nonceAuthorityAddress : to_kit_address(wallet_address) }, m));
+
+                if (transaction_size(compileTransaction(message)) <= MAX_TRANSACTION_SIZE) {
+                    return { message : message, nonce : nonce_account.nonce, last_valid_block_height : null };
+                }
+            }
+        }
+
+        let lifetime = await this.cluster.rpc_connections.run((rpc_connection) => {
+            return rpc_connection.get_latest_blockhash();
+        }, "fetch latest blockhash");
+
+        return { message : make_message((m) => setTransactionMessageLifetimeUsingBlockhash(lifetime, m)),
+                 nonce : null,
+                 last_valid_block_height : lifetime.lastValidBlockHeight };
+    }
+
+    // Returns the nonce account at nonce_address of the wallet at wallet_address, as fetch_nonce_account does
+    async fetch_nonce_account_of(wallet_address, nonce_address)
+    {
+        let account = await this.cluster.rpc_connections.run((rpc_connection) => {
+            return rpc_connection.get_account(nonce_address);
+        }, "fetch nonce account");
+
+        return describe_nonce_account(nonce_address, account, wallet_address);
     }
 
     // Returns { signal, expired, stop }: signal is an AbortSignal that is aborted, and expired becomes true, once the
@@ -2154,17 +2428,39 @@ class Wallet
     // stop() stops checking.
     watch_for_expiry(last_valid_block_height)
     {
+        return this.watch(async (rpc_connection) => {
+            let block_height = await rpc_connection.get_block_height();
+            return block_height > BigInt(last_valid_block_height);
+        }, "The transaction's blockhash expired before it was signed");
+    }
+
+    // Returns { signal, expired, stop }, as watch_for_expiry does, but which is aborted once the nonce account at
+    // nonce_address no longer holds the nonce value nonce (when a transaction made with that value can no longer be
+    // processed)
+    watch_for_nonce_change(nonce_address, nonce)
+    {
+        return this.watch(async (rpc_connection) => {
+            let account = await rpc_connection.get_account(nonce_address);
+            let nonce_account = (account == null) ? null : decode_nonce_account(account.data);
+            return (nonce_account == null) || !nonce_account.initialized || (nonce_account.nonce != nonce);
+        }, "The nonce account's nonce value changed before the transaction was signed");
+    }
+
+    // Returns { signal, expired, stop }: signal is an AbortSignal that is aborted (with an Error of abort_message),
+    // and expired becomes true, once is_expired(rpc_connection) returns true.  It is called every
+    // expiry_check_interval_ms milliseconds; a call that throws is ignored (it is called again at the next interval).
+    // stop() stops calling it.
+    watch(is_expired, abort_message)
+    {
         let controller = new AbortController();
         let watcher = { signal : controller.signal, expired : false };
 
         let timer = setInterval(async () => {
             try {
-                let block_height = await this.cluster.rpc_connections.run_once((rpc_connection) => {
-                    return rpc_connection.get_block_height();
-                }, "fetch block height");
-                if ((block_height > BigInt(last_valid_block_height)) && !watcher.expired) {
+                let expired = await this.cluster.rpc_connections.run_once(is_expired, "check transaction lifetime");
+                if (expired && !watcher.expired) {
                     watcher.expired = true;
-                    controller.abort(new Error("The transaction's blockhash expired before it was signed"));
+                    controller.abort(new Error(abort_message));
                 }
             }
             catch (error) {
@@ -2230,6 +2526,39 @@ function check_signer(signer, wallet_address)
 }
 
 
+// Returns the wallet's nonce account at address as Wallet's fetch_nonce_account describes it, given the account there
+// (as RpcConnection's get_account returns it, or null if there is none) and the wallet's address
+function describe_nonce_account(address, account, wallet_address)
+{
+    if (account == null) {
+        return null;
+    }
+
+    let decoded = (account.owner == g_system_program_address) ? decode_nonce_account(account.data) : null;
+
+    let nonce_account = { address : address, lamports : account.lamports, initialized : false };
+
+    if (decoded != null) {
+        Object.assign(nonce_account, decoded);
+    }
+
+    nonce_account.usable = nonce_account.initialized && (nonce_account.version == NONCE_VERSION_CURRENT) &&
+        (nonce_account.authority_address == wallet_address);
+
+    return nonce_account;
+}
+
+
+// Returns the size in bytes of a @solana/kit Transaction on the wire: the number of signatures (a compact u16, which
+// is one byte for fewer than 128), the signatures (64 bytes each), and the message
+function transaction_size(transaction)
+{
+    let signature_count = Object.keys(transaction.signatures).length;
+
+    return ((signature_count < 128) ? 1 : 2) + (64 * signature_count) + transaction.messageBytes.length;
+}
+
+
 // Returns true if the two arrays of bytes are equal
 function bytes_equal(a, b)
 {
@@ -2269,11 +2598,30 @@ function verify_transaction_signatures(transaction)
 }
 
 
+// Returns the lifetime of a @solana/kit Transaction, in the form that create_callback_signer gives its callback
+function describe_lifetime(transaction)
+{
+    let constraint = transaction.lifetimeConstraint;
+
+    if (constraint == null) {
+        return null;
+    }
+
+    if (constraint.nonce != null) {
+        return Object.freeze({ kind : "nonce", nonce : constraint.nonce,
+                               nonce_account_address : constraint.nonceAccountAddress });
+    }
+
+    return Object.freeze({ kind : "blockhash", blockhash : constraint.blockhash,
+                           last_valid_block_height : BigInt(constraint.lastValidBlockHeight) });
+}
+
+
 // Returns a @solana/kit TransactionPartialSigner for address, which obtains each signature from callback, which may
 // obtain it in any way: for example, by showing the transaction to a person, who checks it and signs it with their
 // own tools, and then gives back its signature.  callback is called once for each transaction to be signed as:
 //
-//     async callback(transaction_base64, abort_signal)
+//     async callback(transaction_base64, abort_signal, lifetime)
 //
 // transaction_base64 is the transaction, as a base64 encoded wire transaction, with an empty (all zero) signature
 // for each of its signers.  Any tool that decodes Solana transactions can show it; for example, with solxact
@@ -2285,6 +2633,23 @@ function verify_transaction_signatures(transaction)
 // abort_signal is an AbortSignal (or undefined) which is aborted if the signature is no longer wanted, for example
 // because the transaction expired before it was signed.  The callback should then stop waiting, and throw (such as
 // abort_signal.reason).
+//
+// lifetime says how long the transaction can be processed, so that the callback can tell the person whether they
+// must hurry.  It is one of:
+//
+//     { kind : "blockhash", blockhash, last_valid_block_height }
+//         The transaction is made with a recent blockhash (a base58 string), and can only be processed until the
+//         cluster's block height passes last_valid_block_height (a BigInt): about 35 seconds after it was built, at
+//         current block times.
+//
+//     { kind : "nonce", nonce, nonce_account_address }
+//         The transaction is made with the nonce value nonce (a base58 string) of the durable nonce account at
+//         nonce_account_address, and has no time limit: it can be processed until that account's nonce value
+//         changes.
+//
+//     null
+//         The transaction's lifetime is not known (it was not made by @solana/kit's compileTransaction, which
+//         Wallet always uses).
 //
 // callback returns the signature by address of the transaction: a base58 string (as "solxact signature" prints it),
 // or 64 bytes.  To decline to sign, it throws.  The signature is checked, and an invalid one throws an error.
@@ -2306,7 +2671,8 @@ function create_callback_signer(address, callback)
                     abort_signal.throwIfAborted();
                 }
 
-                let returned = await callback(getBase64EncodedWireTransaction(transaction), abort_signal);
+                let returned = await callback(getBase64EncodedWireTransaction(transaction), abort_signal,
+                                              describe_lifetime(transaction));
 
                 let signature = (typeof(returned) == "string") ? base58_decode(returned.trim()) :
                     Uint8Array.from(returned);

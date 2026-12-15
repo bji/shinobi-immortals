@@ -300,7 +300,21 @@ function sample_instructions()
         [ "Delegate", other, Base.make_delegate_instruction(staked_entry) ],
         [ "UpdateEpochsStaked", other, Base.make_update_epochs_staked_instruction(staked_entry) ],
         [ "MeasureRewardRate", other, Base.make_measure_reward_rate_instruction(true) ],
-        [ "ReAuthorize", user, Base.make_reauthorize_instruction(staked_entry, admin, user, other, true) ]
+        [ "ReAuthorize", user, Base.make_reauthorize_instruction(staked_entry, admin, user, other, true) ],
+        // System program instructions of durable nonce accounts
+        [ "Transfer", user, Base.make_transfer_instruction(user, other, 12345) ],
+        [ "CreateAccountWithSeed", user,
+          Base.make_create_account_with_seed_instruction(user, user, Base.NONCE_ACCOUNT_SEED, 1447680,
+                                                         Base.NONCE_ACCOUNT_SIZE, Base.g_system_program_address) ],
+        [ "AllocateWithSeed", user,
+          Base.make_allocate_with_seed_instruction(user, Base.NONCE_ACCOUNT_SEED, Base.NONCE_ACCOUNT_SIZE,
+                                                   Base.g_system_program_address) ],
+        [ "InitializeNonceAccount", user,
+          Base.make_initialize_nonce_account_instruction(Base.get_nonce_account_address(user), user) ],
+        [ "AdvanceNonceAccount", user,
+          Base.make_advance_nonce_account_instruction(Base.get_nonce_account_address(user), user) ],
+        [ "WithdrawNonceAccount", user,
+          Base.make_withdraw_nonce_account_instruction(Base.get_nonce_account_address(user), user, user, 1447680) ]
     ].map(([ name, signer, instruction ]) => ({ name, signer, instruction }));
 }
 
