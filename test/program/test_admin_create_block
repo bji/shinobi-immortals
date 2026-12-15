@@ -201,6 +201,162 @@ if should_run_test admin_create_block_zero_entries; then
 fi
 
 
+# Must have no more than SI_MAX_BLOCK_ENTRIES (1000) entries, since an entry's index must fit in the 3 digits of
+# its token's name
+if should_run_test admin_create_block_too_many_entries; then
+    # Test with block 0 0
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 0 u32 0 ]`
+    assert_fail admin_create_block_too_many_entries                                                                  \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x514'                     \
+    `echo "encoding c                                                                                                \
+           fee_payer $ADMIN_PUBKEY                                                                                   \
+           program $PROGRAM_PUBKEY                                                                                   \
+           account $STATE_PUBKEY                                                                                    \
+           account $ADMIN_PUBKEY s                                                                                   \
+           account $ADMIN_PUBKEY ws                                                                                  \
+           account $BLOCK_PUBKEY w                                                                                   \
+           account $SYSTEM_PROGRAM_PUBKEY                                                                            \
+           account $SYSTEM_PROGRAM_PUBKEY                                                                            \
+           // Instruction code 2 = CreateBlock //                                                                    \
+           u8 2                                                                                                      \
+           // Block Configuration, whose fields are ordered so that it has no padding //                             \
+           struct [                                                                                                  \
+           // Group Number //                                                                                        \
+           u32 0                                                                                                     \
+           // Block Number //                                                                                        \
+           u32 0                                                                                                     \
+           // Veiled Start Price Lamports //                                                                         \
+           u64 \`lamports_from_sol 1000\`                                                                            \
+           // Minimum Price Lamports //                                                                              \
+           u64 \`lamports_from_sol 1\`                                                                               \
+           // Final Start Price Lamports //                                                                          \
+           u64 \`lamports_from_sol 1000\`                                                                            \
+           // Veiled Phase Duration //                                                                               \
+           u32 $((24*60*60))                                                                                         \
+           // Unveil Period Duration //                                                                              \
+           u32 $((24*60*60))                                                                                         \
+           // Auction Duration (0: no auction) //                                                                    \
+           u32 0                                                                                                     \
+           // Final Sale Duration //                                                                                 \
+           u32 $((24*60*60))                                                                                         \
+           // Whitelist Duration //                                                                                  \
+           u32 0                                                                                                     \
+           // Total Entry Count (bad -- must be at most 1000) //                                                     \
+           u16 1001                                                                                                  \
+           // Total Veiled Count //                                                                                  \
+           u16 5                                                                                                     \
+           ]"                                                                                                        \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+fi
+
+
+# The group number must be less than SI_MAX_GROUPS (1000), since it must fit in the 3 digits of the names of the block's
+# entries' tokens.  0x51d = 1309 = Error_InvalidData_First + 9
+if should_run_test admin_create_block_bad_group_number; then
+    # Test with block 1000 0, which would be named as if it were block 0 0
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 1000 u32 0 ]`
+    assert_fail admin_create_block_bad_group_number                                                                  \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x51d'                     \
+    `echo "encoding c                                                                                                \
+           fee_payer $ADMIN_PUBKEY                                                                                   \
+           program $PROGRAM_PUBKEY                                                                                   \
+           account $STATE_PUBKEY                                                                                    \
+           account $ADMIN_PUBKEY s                                                                                   \
+           account $ADMIN_PUBKEY ws                                                                                  \
+           account $BLOCK_PUBKEY w                                                                                   \
+           account $SYSTEM_PROGRAM_PUBKEY                                                                            \
+           account $SYSTEM_PROGRAM_PUBKEY                                                                            \
+           // Instruction code 2 = CreateBlock //                                                                    \
+           u8 2                                                                                                      \
+           // Block Configuration, whose fields are ordered so that it has no padding //                             \
+           struct [                                                                                                  \
+           // Group Number (bad -- must be less than 1000) //                                                         \
+           u32 1000                                                                                                  \
+           // Block Number //                                                                                        \
+           u32 0                                                                                                     \
+           // Veiled Start Price Lamports //                                                                         \
+           u64 \`lamports_from_sol 1000\`                                                                            \
+           // Minimum Price Lamports //                                                                              \
+           u64 \`lamports_from_sol 1\`                                                                               \
+           // Final Start Price Lamports //                                                                          \
+           u64 \`lamports_from_sol 1000\`                                                                            \
+           // Veiled Phase Duration //                                                                               \
+           u32 $((24*60*60))                                                                                         \
+           // Unveil Period Duration //                                                                              \
+           u32 $((24*60*60))                                                                                         \
+           // Auction Duration (0: no auction) //                                                                    \
+           u32 0                                                                                                     \
+           // Final Sale Duration //                                                                                 \
+           u32 $((24*60*60))                                                                                         \
+           // Whitelist Duration //                                                                                  \
+           u32 0                                                                                                     \
+           // Total Entry Count //                                                                                   \
+           u16 10                                                                                                    \
+           // Total Veiled Count //                                                                                  \
+           u16 5                                                                                                     \
+           ]"                                                                                                        \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+fi
+
+
+# The block number must be less than SI_MAX_BLOCKS_PER_GROUP (10000), since it must fit in the 4 digits of the names of
+# the block's entries' tokens.  0x51e = 1310 = Error_InvalidData_First + 10
+if should_run_test admin_create_block_bad_block_number; then
+    # Test with block 0 10000, which would be named as if it were block 0 0
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 0 u32 10000 ]`
+    assert_fail admin_create_block_bad_block_number                                                                  \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x51e'                     \
+    `echo "encoding c                                                                                                \
+           fee_payer $ADMIN_PUBKEY                                                                                   \
+           program $PROGRAM_PUBKEY                                                                                   \
+           account $STATE_PUBKEY                                                                                    \
+           account $ADMIN_PUBKEY s                                                                                   \
+           account $ADMIN_PUBKEY ws                                                                                  \
+           account $BLOCK_PUBKEY w                                                                                   \
+           account $SYSTEM_PROGRAM_PUBKEY                                                                            \
+           account $SYSTEM_PROGRAM_PUBKEY                                                                            \
+           // Instruction code 2 = CreateBlock //                                                                    \
+           u8 2                                                                                                      \
+           // Block Configuration, whose fields are ordered so that it has no padding //                             \
+           struct [                                                                                                  \
+           // Group Number //                                                                                        \
+           u32 0                                                                                                     \
+           // Block Number (bad -- must be less than 10000) //                                                       \
+           u32 10000                                                                                                 \
+           // Veiled Start Price Lamports //                                                                         \
+           u64 \`lamports_from_sol 1000\`                                                                            \
+           // Minimum Price Lamports //                                                                              \
+           u64 \`lamports_from_sol 1\`                                                                               \
+           // Final Start Price Lamports //                                                                          \
+           u64 \`lamports_from_sol 1000\`                                                                            \
+           // Veiled Phase Duration //                                                                               \
+           u32 $((24*60*60))                                                                                         \
+           // Unveil Period Duration //                                                                              \
+           u32 $((24*60*60))                                                                                         \
+           // Auction Duration (0: no auction) //                                                                    \
+           u32 0                                                                                                     \
+           // Final Sale Duration //                                                                                 \
+           u32 $((24*60*60))                                                                                         \
+           // Whitelist Duration //                                                                                  \
+           u32 0                                                                                                     \
+           // Total Entry Count //                                                                                   \
+           u16 10                                                                                                    \
+           // Total Veiled Count //                                                                                  \
+           u16 5                                                                                                     \
+           ]"                                                                                                        \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+fi
+
+
 if should_run_test admin_create_block_bad_veiled_count; then
     # Test with block 0 0
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 0 u32 0 ]`

@@ -11,10 +11,10 @@
 // size, largest first.
 typedef struct
 {
-    // Identification of the group number of this block
+    // Identification of the group number of this block.  Must be less than SI_MAX_GROUPS.
     uint32_t group_number;
 
-    // Identification of the block number of this block within its group.
+    // Identification of the block number of this block within its group.  Must be less than SI_MAX_BLOCKS_PER_GROUP.
     uint32_t block_number;
 
     // If total_veiled_count > 0, this is the cost in lamports of each veiled entry at the time that the veiled phase
@@ -77,7 +77,7 @@ typedef struct
     // that the whitelist period has not ended.
     uint32_t whitelist_duration;
 
-    // Total number of entries in this block.  Must be greater than 0.
+    // Total number of entries in this block.  Must be from 1 to SI_MAX_BLOCK_ENTRIES.
     uint16_t total_entry_count;
 
     // Number of veiled entries which may be purchased; when all are purchased, the block can be unveiled.  Must be
@@ -85,6 +85,17 @@ typedef struct
     uint16_t total_veiled_count;
 
 } SI_BlockConfiguration;
+
+
+// The number of groups, and of blocks in each group, and of entries in each block, that there can be: group numbers
+// are 0 to 999, block numbers 0 to 9999, and entry numbers 0 to 999.  Each entry's token is named "Shinobi
+// GGG-BBBB-EEE", with the group number in 3 digits and the block number in 4, so a larger number would not fit, and
+// two blocks' entries would get the same names.  CreateBlock fails with SI_Error_InvalidData_First + 9 for a group
+// number that is too large, + 10 for a block number that is too large, and + 0 (the error of a bad total_entry_count)
+// if a block is too large.
+#define SI_MAX_GROUPS 1000
+#define SI_MAX_BLOCKS_PER_GROUP 10000
+#define SI_MAX_BLOCK_ENTRIES 1000
 
 
 // This is the format of data stored in a block account

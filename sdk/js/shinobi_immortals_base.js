@@ -1654,14 +1654,23 @@ function make_set_admin_instruction(superuser_address, new_admin_address)
 // accounts that are created, and must also sign; if it is not given, the admin pays.
 
 
+// The number of groups that there can be (SI_MAX_GROUPS), and of blocks in each group (SI_MAX_BLOCKS_PER_GROUP), and
+// of entries in each block (SI_MAX_ENTRIES_PER_BLOCK) of sdk/c/inc/shinobi_immortals/block.h: group numbers are 0 to
+// 999, block numbers 0 to 9999, and entry numbers 0 to 999, since each entry's token is named "Shinobi GGG-BBBB-EEE",
+// with them in 3 and 4 digits.  CreateBlock fails for larger numbers.
+const MAX_GROUPS = 1000;
+const MAX_BLOCKS_PER_GROUP = 10000;
+const MAX_BLOCK_ENTRIES = 1000;
+
+
 // Accounts and data here must match those of scripts/admin_create_block_tx.sh.  Creates a block.  config holds the
 // block's configuration, with the fields of SI_BlockConfiguration in sdk/c/inc/shinobi_immortals/block.h (see there for
 // their meanings):
 //
 // {
-//     group_number : the group number of the block,
-//     block_number : the block number of the block within its group,
-//     total_entry_count : the number of entries in the block,
+//     group_number : the group number of the block, less than MAX_GROUPS,
+//     block_number : the block number of the block within its group, less than MAX_BLOCKS_PER_GROUP,
+//     total_entry_count : the number of entries in the block, from 1 to MAX_BLOCK_ENTRIES,
 //     total_veiled_count : the number of entries which may be bought veiled,
 //     veiled_phase_duration : seconds,
 //     veiled_start_price_lamports : lamports,
@@ -3102,6 +3111,9 @@ export {
     excess_of,
     make_initialize_instruction,
     make_set_admin_instruction,
+    MAX_GROUPS,
+    MAX_BLOCKS_PER_GROUP,
+    MAX_BLOCK_ENTRIES,
     make_create_block_instruction,
     make_add_entries_to_block_instruction,
     make_set_metadata_bytes_instruction,

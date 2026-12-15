@@ -44,9 +44,20 @@ static uint64_t admin_create_block(const SolParameters *params)
 
     const SI_BlockConfiguration *config = &(data->config);
 
-    // Sanitize inputs
-    if (config->total_entry_count == 0) {
+    // Sanitize inputs.  A block must have at least one entry, and at most SI_MAX_BLOCK_ENTRIES, since an entry's index
+    // is written in 3 digits in the name of its token (see create_entry_metaplex_metadata); a larger index would not
+    // fit, and two entries would get the same name.
+    if ((config->total_entry_count == 0) || (config->total_entry_count > SI_MAX_BLOCK_ENTRIES)) {
         return SI_Error_InvalidData_First + 0;
+    }
+    // Likewise the group and block numbers are written in 3 and 4 digits in the names of the block's entries' tokens,
+    // so they must fit in those.  (The block account's address is derived from the full u32 values, so a larger number
+    // would still make a separate block; but its entries' token names would be the same as another block's.)
+    if (config->group_number >= SI_MAX_GROUPS) {
+        return SI_Error_InvalidData_First + 9;
+    }
+    if (config->block_number >= SI_MAX_BLOCKS_PER_GROUP) {
+        return SI_Error_InvalidData_First + 10;
     }
     // There cannot be more veiled entries than entries.  This is checked regardless of the veiled phase duration.
     if (config->total_veiled_count > config->total_entry_count) {

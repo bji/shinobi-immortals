@@ -146,9 +146,9 @@ pub struct Authority {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct BlockConfiguration {
-    /// The block's group
+    /// The block's group, less than [`MAX_GROUPS`]
     pub group_number: u32,
-    /// The block's number within its group
+    /// The block's number within its group, less than [`MAX_BLOCKS_PER_GROUP`]
     pub block_number: u32,
     /// The price of a veiled entry at the start of the veiled phase
     pub veiled_start_price_lamports: u64,
@@ -170,7 +170,7 @@ pub struct BlockConfiguration {
     /// Seconds after the completion of the block during which only whitelisted accounts may buy, or 0 if the block
     /// has no whitelist period
     pub whitelist_duration: u32,
-    /// The number of entries in the block
+    /// The number of entries in the block, from 1 to [`MAX_BLOCK_ENTRIES`]
     pub total_entry_count: u16,
     /// The number of entries that may be bought veiled (before unveiling)
     pub total_veiled_count: u16,
@@ -296,6 +296,22 @@ impl LevelMetadata {
         core::str::from_utf8(c_string(&self.uri)).ok()
     }
 }
+
+
+/// The number of groups that there can be, numbered 0 to 999 (`SI_MAX_GROUPS` in
+/// `sdk/c/inc/shinobi_immortals/block.h`).  Each entry's token is named "Shinobi GGG-BBBB-EEE", with the group number
+/// in 3 digits; CreateBlock fails for a larger group number.
+pub const MAX_GROUPS: u32 = 1000;
+
+/// The number of blocks that a group can have, numbered 0 to 9999 (`SI_MAX_BLOCKS_PER_GROUP` in
+/// `sdk/c/inc/shinobi_immortals/block.h`).  The block number is in 4 digits of each entry's token name; CreateBlock
+/// fails for a larger block number.
+pub const MAX_BLOCKS_PER_GROUP: u32 = 10000;
+
+/// The most entries that a block can have (`SI_MAX_BLOCK_ENTRIES` in `sdk/c/inc/shinobi_immortals/block.h`).  Each
+/// entry's token is named "Shinobi GGG-BBBB-EEE", with the entry index (counting from 0) in 3 digits, so a block can
+/// have entries 000 through 999; CreateBlock fails for a block with more.
+pub const MAX_BLOCK_ENTRIES: u16 = 1000;
 
 
 /// The number of levels of an entry, 0 through 8 ([`Entry::level`] indexes [`EntryMetadata::level_metadata`])
