@@ -21,11 +21,11 @@ if [ -z "$TEST_SEED" ]; then
 fi
 echo "Running sdk js tests with TEST_SEED=$TEST_SEED"
 
-# The tests that need packages from npm (test_kit, test_rpc, and test_wallet) skip themselves if those are not
-# installed
+# The tests that need packages from npm (test_kit, test_rpc, test_wallet, and test_client_data) skip themselves if
+# those are not installed
 FAILED=
 for TEST in test_primitives test_program_consistency test_calculations test_instructions test_kit test_rpc \
-            test_wallet; do
+            test_wallet test_client_data; do
     node "$TEST_DIR/$TEST.js" || FAILED="$FAILED $TEST"
 done
 

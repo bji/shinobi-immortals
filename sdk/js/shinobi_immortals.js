@@ -131,8 +131,11 @@ function account_data_bytes(data)
 
 
 // Returns an account that the RPC server returned with base64 encoding, as { lamports : BigInt, data : Uint8Array,
-// owner : string, executable : boolean }, or null if there was no account
-function normalize_account(account)
+// owner : string, executable : boolean, slot : BigInt }, or null if there was no account.  slot is the slot that the
+// RPC server read the account at (its response's context.slot), so that copies of an account read at different times,
+// or from different sources (such as CachingRpcConnections' published data), can be told apart: the one with the
+// higher slot is newer.
+function normalize_account(account, slot)
 {
     if (account == null) {
         return null;
@@ -141,7 +144,8 @@ function normalize_account(account)
     return { lamports : BigInt(account.lamports),
              data : account_data_bytes(account.data),
              owner : account.owner,
-             executable : account.executable };
+             executable : account.executable,
+             slot : BigInt(slot) };
 }
 
 
@@ -194,8 +198,9 @@ class RpcConnection
         return this.execute(() => this.rpc.getGenesisHash().send(), 1024);
     }
 
-    // Returns the account at address, as normalize_account returns it, or null if there is none.  data_slice, if
-    // given, is { offset, length }: only those bytes of the account's data are returned.
+    // Returns the account at address, as normalize_account returns it (with the slot it was read at), or null if
+    // there is none.  data_slice, if given, is { offset, length }: only those bytes of the account's data are
+    // returned.
     async get_account(address, data_slice)
     {
         let config = { encoding : "base64", commitment : "confirmed" };
@@ -203,17 +208,17 @@ class RpcConnection
             config.dataSlice = data_slice;
         }
         let result = await this.execute(() => this.rpc.getAccountInfo(to_kit_address(address), config).send(), 10 * 1024);
-        return normalize_account(result.value);
+        return normalize_account(result.value, result.context.slot);
     }
 
-    // Returns the accounts at addresses, in the same order, each as get_account returns it
+    // Returns the accounts at addresses, in the same order, each as get_account returns it (all with the same slot)
     async get_multiple_accounts(addresses)
     {
         let result = await this.execute(() => this.rpc.getMultipleAccounts(addresses.map((a) => to_kit_address(a)),
                                                                            { encoding : "base64",
                                                                              commitment : "confirmed" }).send(),
                                         addresses.length * 10 * 1024);
-        return result.value.map(normalize_account);
+        return result.value.map((account) => normalize_account(account, result.context.slot));
     }
 
     // Returns the account at address as the RPC server parses it ("jsonParsed" encoding): { lamports : BigInt, data },
@@ -589,6 +594,301 @@ class RpcConnections
 }
 
 
+// CachingRpcConnections is an RpcConnections that answers reads of accounts, and the clock, from data put into it
+// (such as the Shinobi Immortals web sites' published data), and everything else from RPC.  It wraps a real
+// RpcConnections, and has the methods and properties of RpcConnections that the SDK uses (run, run_once, loop,
+// shutdown, update, array, genesis_hash), so that it can be given to Cluster.create in its place: every read that the
+// SDK makes then goes through it, and only it decides whether the answer comes from its data or from RPC.
+//
+// What it answers itself, in run and run_once (see CachedRpcConnection):
+//   - get_account (with or without a data slice) and get_multiple_accounts, for accounts it holds.  Every account it
+//     holds has the slot it was read at, and newer data wins: a record put into it replaces what it holds only if its
+//     slot is higher, and so does an account that it reads from RPC.  It holds only accounts put into it (by
+//     put_accounts): an account that it reads from RPC and does not hold is not kept, since nothing would keep it up
+//     to date.  get_multiple_accounts answers those it holds, and reads the rest from RPC in one call.
+//   - get_epoch_info and get_block_time, from the clock given to set_clock, moved forward by the time since it was
+//     read (see set_clock).
+// Everything else goes to a real connection: searches (getProgramAccounts, getTokenAccountsByOwner), parsed reads,
+// balances, blockhashes, sending transactions, and reads of accounts it does not hold.
+//
+// run_fresh(func) is like run, but every read goes to RPC; what it reads of the accounts it holds still updates them.
+// It is for reads that must be current, such as what a transaction depends on.
+class CachingRpcConnections
+{
+    static create(rpc_connections)
+    {
+        return new CachingRpcConnections(rpc_connections);
+    }
+
+    // rpc_connections is the real RpcConnections, which must have been updated (RpcConnections.update) already
+    constructor(rpc_connections)
+    {
+        this.rpc_connections = rpc_connections;
+
+        // The accounts held, by address: { lamports : BigInt, data : Uint8Array, owner : string,
+        // executable : boolean, slot : BigInt }
+        this.accounts = new Map();
+
+        // The clock given to set_clock, and the offset from this machine's clock to its source's, in milliseconds
+        this.clock = null;
+        this.clock_offset_ms = 0;
+
+        // The slot that get_epoch_info last answered, and its time: { slot : BigInt, unix_timestamp : BigInt }, so that
+        // get_block_time of that slot (which is what callers ask next) gives the time that goes with it
+        this.last_answered = null;
+    }
+
+    // The real connections, for the code that looks at them (Cluster.create does)
+    get array()
+    {
+        return this.rpc_connections.array;
+    }
+
+    get genesis_hash()
+    {
+        return this.rpc_connections.genesis_hash;
+    }
+
+    get is_shutdown()
+    {
+        return this.rpc_connections.is_shutdown;
+    }
+
+    async update(rpc_endpoint_descriptors)
+    {
+        return this.rpc_connections.update(rpc_endpoint_descriptors);
+    }
+
+    // As RpcConnections.run, with func given a connection that answers from the cache where it can
+    async run(func, error_prefix)
+    {
+        return this.rpc_connections.run((c) => func(this.wrap(c, false)), error_prefix);
+    }
+
+    // As RpcConnections.run_once, with func given a connection that answers from the cache where it can
+    async run_once(func, error_prefix)
+    {
+        return this.rpc_connections.run_once((c) => func(this.wrap(c, false)), error_prefix);
+    }
+
+    // As RpcConnections.run, with func given a connection that reads everything from RPC (updating the accounts held)
+    async run_fresh(func, error_prefix)
+    {
+        return this.rpc_connections.run((c) => func(this.wrap(c, true)), error_prefix);
+    }
+
+    loop(func, interval_milliseconds)
+    {
+        return this.rpc_connections.loop(func, interval_milliseconds);
+    }
+
+    shutdown()
+    {
+        this.rpc_connections.shutdown();
+    }
+
+    // Puts accounts into the cache.  records is an array of { address, slot, account }: address a base58 string, slot
+    // (a Number or BigInt) the slot the account was read at, and account { lamports, data, owner, executable }
+    // (lamports a Number or BigInt, data a Uint8Array, owner a base58 string), or null for a removed record (the
+    // account is no longer in the published data), which makes the cache forget the account.  An account replaces
+    // the one held only if its slot is higher.  Returns the addresses whose accounts changed.
+    put_accounts(records)
+    {
+        let changed = [ ];
+        for (let record of records) {
+            if (record.account == null) {
+                if (this.accounts.delete(record.address)) {
+                    changed.push(record.address);
+                }
+                continue;
+            }
+            let account = { lamports : BigInt(record.account.lamports),
+                            data : record.account.data,
+                            owner : record.account.owner,
+                            executable : !!record.account.executable,
+                            slot : BigInt(record.slot) };
+            if (this.keep(record.address, account, true)) {
+                changed.push(record.address);
+            }
+        }
+        return changed;
+    }
+
+    // Makes the cache forget the accounts at addresses, so that reads of them go to RPC
+    remove_accounts(addresses)
+    {
+        for (let address of addresses) {
+            this.accounts.delete(address);
+        }
+    }
+
+    // Returns the account held at address, as get_account would return it, or null if none is held
+    get_held_account(address)
+    {
+        let account = this.accounts.get(address);
+        return (account == null) ? null : copy_account(account);
+    }
+
+    // Gives the cache the clock that it answers get_epoch_info and get_block_time with, until set_clock is called
+    // again: clock is { slot, unix_timestamp, epoch, slot_index, slots_in_epoch, read_ms, slot_ms } (Numbers), as the
+    // published manifest's clock is: read_ms is when it was read, by its source's clock, and slot_ms the length of a
+    // slot.  offset_ms is what to add to this machine's Date.now() to get its source's time (for example the Date
+    // header of the response that the clock came in, less the time the response arrived), so that a wrong clock here
+    // does not move the cluster's clock; 0 if not known.  null for clock goes back to reading the clock from RPC.
+    set_clock(clock, offset_ms)
+    {
+        this.clock = clock;
+        this.clock_offset_ms = offset_ms ?? 0;
+        this.last_answered = null;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Private implementation details follows -------------------------------------------------------------------------
+    // ----------------------------------------------------------------------------------------------------------------
+
+    wrap(rpc_connection, fresh)
+    {
+        let cached = new CachedRpcConnection(this, rpc_connection, fresh);
+        // Every method that CachedRpcConnection does not have is the real connection's
+        return new Proxy(cached, {
+            get(target, property)
+            {
+                if (property in target) {
+                    return target[property];
+                }
+                let value = rpc_connection[property];
+                return (typeof(value) == "function") ? value.bind(rpc_connection) : value;
+            }
+        });
+    }
+
+    // Holds account (with its slot) at address if its slot is higher than that of the one held.  If always is false,
+    // only an address already held is updated: accounts read from RPC are not kept unless they are of the data put in.
+    // Returns whether it was kept.
+    keep(address, account, always)
+    {
+        let held = this.accounts.get(address);
+        if ((held == null) ? !always : (account.slot <= held.slot)) {
+            return false;
+        }
+        this.accounts.set(address, account);
+        return true;
+    }
+
+    // The clock moved forward to now: { epoch, absoluteSlot, slotIndex, slotsInEpoch, unix_timestamp }, BigInts
+    current_clock()
+    {
+        let clock = this.clock;
+        let elapsed_ms = Math.max(0, (Date.now() + this.clock_offset_ms) - clock.read_ms);
+        let slots = Math.floor(elapsed_ms / clock.slot_ms);
+        let slot_index = clock.slot_index + slots;
+        let epoch = clock.epoch;
+        while (slot_index >= clock.slots_in_epoch) {
+            slot_index -= clock.slots_in_epoch;
+            epoch += 1;
+        }
+        return { epoch : BigInt(epoch),
+                 absoluteSlot : BigInt(clock.slot + slots),
+                 slotIndex : BigInt(slot_index),
+                 slotsInEpoch : BigInt(clock.slots_in_epoch),
+                 unix_timestamp : BigInt(clock.unix_timestamp + Math.floor(elapsed_ms / 1000)) };
+    }
+}
+
+
+// Returns a copy of an account held by CachingRpcConnections, with only the bytes of data_slice ({ offset, length }) if
+// it is given, as RpcConnection.get_account would
+function copy_account(account, data_slice)
+{
+    // Uint8Array's slice copies; Node's Buffer (which the data may be) has a slice that does not, so it is not used
+    let data = (data_slice == null) ? Uint8Array.prototype.slice.call(account.data) :
+        Uint8Array.prototype.slice.call(account.data, data_slice.offset, data_slice.offset + data_slice.length);
+    return { lamports : account.lamports, data : data, owner : account.owner, executable : account.executable,
+             slot : account.slot };
+}
+
+
+// The connection that CachingRpcConnections gives to the functions that it runs: the reads it answers from the cache
+// are here, and every other method is the real connection's (see CachingRpcConnections.wrap)
+class CachedRpcConnection
+{
+    constructor(cache, rpc_connection, fresh)
+    {
+        this.cache = cache;
+        this.rpc_connection = rpc_connection;
+        this.fresh = fresh;
+    }
+
+    async get_account(address, data_slice)
+    {
+        if (!this.fresh) {
+            let held = this.cache.accounts.get(address);
+            if (held != null) {
+                return copy_account(held, data_slice);
+            }
+        }
+        let account = await this.rpc_connection.get_account(address, data_slice);
+        // Only a whole account can be kept
+        if ((account != null) && (data_slice == null)) {
+            this.cache.keep(address, account, false);
+        }
+        return account;
+    }
+
+    async get_multiple_accounts(addresses)
+    {
+        let results = new Array(addresses.length).fill(null);
+        let missing = [ ];
+        for (let i = 0; i < addresses.length; i++) {
+            let held = this.fresh ? null : this.cache.accounts.get(addresses[i]);
+            if (held != null) {
+                results[i] = copy_account(held);
+            }
+            else {
+                missing.push(i);
+            }
+        }
+        if (missing.length > 0) {
+            let read = await this.rpc_connection.get_multiple_accounts(missing.map((i) => addresses[i]));
+            for (let j = 0; j < missing.length; j++) {
+                results[missing[j]] = read[j];
+                if (read[j] != null) {
+                    this.cache.keep(addresses[missing[j]], read[j], false);
+                }
+            }
+        }
+        return results;
+    }
+
+    async get_epoch_info()
+    {
+        if (this.fresh || (this.cache.clock == null)) {
+            return this.rpc_connection.get_epoch_info();
+        }
+        let clock = this.cache.current_clock();
+        this.cache.last_answered = { slot : clock.absoluteSlot, unix_timestamp : clock.unix_timestamp };
+        return { epoch : clock.epoch, absoluteSlot : clock.absoluteSlot, slotIndex : clock.slotIndex,
+                 slotsInEpoch : clock.slotsInEpoch };
+    }
+
+    async get_block_time(slot)
+    {
+        let clock = this.cache.clock;
+        if (!this.fresh && (clock != null)) {
+            slot = BigInt(slot);
+            let last = this.cache.last_answered;
+            if ((last != null) && (last.slot == slot)) {
+                return last.unix_timestamp;
+            }
+            if (slot == BigInt(clock.slot)) {
+                return BigInt(clock.unix_timestamp);
+            }
+        }
+        return this.rpc_connection.get_block_time(slot);
+    }
+}
+
+
 class Cluster
 {
     // If default_slot_duration_seconds is null, a default is used.  If slots_per_epoch is null, a default is used.
@@ -597,15 +897,22 @@ class Cluster
     // Shinobi Systems.  If it is null or not given, it is the real one, which is right for mainnet only: on every other
     // cluster some other validator's vote account stands in for it, and must be given here, or else staking (and
     // everything else that needs the vote account) fails, and staked entries seem to earn no Ki.
+    //
+    // options, if given, is an object of:
+    //   update_loops : false to not run the Cluster's own update loops: the clock every 5 seconds (update_clock) and
+    //                  every block and entry every 60 seconds (update_blocks).  The Cluster is then fed from outside:
+    //                  with blocks and entries by apply_block, and with the clock by calling update_clock whenever the
+    //                  clock source changes (as a page that reads published data does when a new manifest arrives,
+    //                  through CachingRpcConnections).  Default true.
     static create(rpc_connections, default_slot_duration_seconds, slots_per_epoch, callbacks,
-                  shinobi_systems_vote_address)
+                  shinobi_systems_vote_address, options)
     {
         return new Cluster(rpc_connections, default_slot_duration_seconds, slots_per_epoch, callbacks,
-                           shinobi_systems_vote_address);
+                           shinobi_systems_vote_address, options);
     }
 
     constructor(rpc_connections, default_slot_duration_seconds, slots_per_epoch, callbacks,
-                shinobi_systems_vote_address)
+                shinobi_systems_vote_address, options)
     {
         this.rpc_connections = rpc_connections;
 
@@ -653,11 +960,16 @@ class Cluster
         // Keep track of validator names: { name, timeout }
         this.validator_names = new Map();
 
-        // Loop a clock update on the rpc_connections every 5 seconds
-        this.rpc_connections.loop(() => { return this.update_clock(); }, 5 * 1000);
+        // Validator names given by set_validator_names, by vote account: { name, ... }
+        this.published_validator_names = new Map();
 
-        // Loop an update of all entries on the rpc_connections every 60 seconds
-        this.rpc_connections.loop(() => { return this.update_blocks(0, 0); }, 60 * 1000);
+        if ((options == null) || (options.update_loops !== false)) {
+            // Loop a clock update on the rpc_connections every 5 seconds
+            this.rpc_connections.loop(() => { return this.update_clock(); }, 5 * 1000);
+
+            // Loop an update of all entries on the rpc_connections every 60 seconds
+            this.rpc_connections.loop(() => { return this.update_blocks(0, 0); }, 60 * 1000);
+        }
     }
 
     /**
@@ -852,6 +1164,75 @@ class Cluster
         }, "get rent exempt minimum");
     }
 
+    // Makes or updates a block, and some or all of its entries, from their account data, as the update loops do from
+    // what they read: for a Cluster fed from outside (see the update_loops option of create), such as with the
+    // accounts of one chunk of a block's published data.  block_data is the block account's data (a Uint8Array);
+    // entries is [ { address, data } ], the addresses and data of any of its entries, in any order.  The same
+    // callbacks are made as by the update loops: on_new_entry for an entry not held before, and on_entry_changed for
+    // one that changed, and for every entry held of the block if the block changed.  The Cluster then holds only the
+    // entries that it has been given, in the order it was given them (not in entry order).  A block whose entries have
+    // not all been added is ignored, as the update loops ignore it.  Returns the Block, or null if it was ignored.
+    apply_block(block_address, block_data, entries)
+    {
+        let block = this.blocks.get(block_address);
+        let block_changed = false;
+
+        if (block == null) {
+            block = new Block(this, block_address, block_data);
+            if (block.added_entries_count < block.total_entry_count) {
+                return null;
+            }
+            this.blocks.set(block_address, block);
+        }
+        else {
+            block_changed = block.update(block_data);
+        }
+
+        // The entries that changed, or are new, to call back about once each
+        let changed = new Set();
+        let added = [ ];
+
+        for (let { address, data } of (entries ?? [ ])) {
+            let entry = this.entries.get(address);
+            if (entry == null) {
+                entry = new Entry(block, address, data);
+                this.entries.set(address, entry);
+                this.entry_addresses.push(address);
+                added.push(entry);
+            }
+            else if (entry.update(data)) {
+                changed.add(entry);
+            }
+        }
+
+        // A change to the block changes every entry of it (their state depends on it)
+        if (block_changed) {
+            for (let entry of this.entries.values()) {
+                if ((entry.block == block) && !added.includes(entry)) {
+                    changed.add(entry);
+                }
+            }
+        }
+
+        for (let entry of added) {
+            this.call_back("on_new_entry", entry);
+        }
+        for (let entry of changed) {
+            this.call_back("on_entry_changed", entry);
+        }
+
+        return block;
+    }
+
+    // Gives the Cluster published validator names: names is a Map from vote account address to { name, ... } (for
+    // example also an icon URL), such as a page makes from the published validator names file.  get_validator_name
+    // returns these names before it tries RPC, so that a page reading published data needs no RPC for them.  Each
+    // call replaces the names of the last.
+    set_validator_names(names)
+    {
+        this.published_validator_names = new Map(names);
+    }
+
     // Causes an entry to be immediately refreshed.  If this causes the Entry to change, asynchronously a callback
     // into the callbacks' on_entry_changed function will be made.
     async refresh_entry(entry)
@@ -879,6 +1260,19 @@ class Cluster
     }
 
     // Private implementation follows ---------------------------------------------------------------------------------
+
+    // Calls the callback of the given name, if there is one, with the argument, soon (not from within the caller), and
+    // only if the Cluster is not shut down by then
+    call_back(name, argument)
+    {
+        if ((this.callbacks != null) && (this.callbacks[name] != null)) {
+            setTimeout(() => {
+                if (!this.is_shutdown) {
+                    this.callbacks[name](argument);
+                }
+            }, 0);
+        }
+    }
 
     async update_clock()
     {
@@ -1021,6 +1415,12 @@ class Cluster
 
     async get_validator_name(vote_account)
     {
+        // A published name, if there is one, needs no RPC
+        let published = this.published_validator_names.get(vote_account);
+        if ((published != null) && (published.name != null)) {
+            return published.name;
+        }
+
         let validator_name_entry = this.validator_names.get(vote_account);
 
         let now = Date.now();
@@ -1088,6 +1488,8 @@ class Cluster
 
 class Block
 {
+    // data is the block account's data (a Uint8Array), or its decoded fields, as decode_block or decode_summary of
+    // shinobi_immortals_base.js gives them.  (entries is the Cluster that holds the block.)
     constructor(entries, address, data)
     {
         this.entries = entries;
@@ -1095,7 +1497,7 @@ class Block
         // Decode the block's fields (see decode_block in shinobi_immortals_base.js); block_start_timestamp is the time
         // at which the block was completed (0 until then), which is also the beginning of the life span of each of
         // its entries, over which their Ki harvests are reduced
-        Object.assign(this, decode_block(data));
+        Object.assign(this, (data instanceof Uint8Array) ? decode_block(data) : data);
     }
 
     update(data)
@@ -1181,12 +1583,18 @@ const EntryState = Object.freeze(
 
 class Entry
 {
+    // data is the entry account's data (a Uint8Array), or its decoded fields, as decode_entry or decode_summary of
+    // shinobi_immortals_base.js gives them.  An Entry made from a summary's fields (from_summary is true) has only
+    // the fields that the summary holds, and its current level's metadata only: get_entry_state, get_price,
+    // get_auction_minimum_bid_lamports, get_auction_end_unix_timestamp and get_unveil_deadline work on it, from the
+    // clock, but get_harvestable_ki, get_metaplex_metadata_uri and transactions need an Entry made from its account.
+    // Its address may be null, since a summary does not hold it.
     constructor(block, address, data)
     {
         this.block = block;
         this.address = address;
         // Decode the entry's fields (see decode_entry in shinobi_immortals_base.js)
-        Object.assign(this, decode_entry(data));
+        Object.assign(this, (data instanceof Uint8Array) ? decode_entry(data) : data);
     }
 
     update(data)
@@ -1266,6 +1674,15 @@ class Entry
             changed = true;
         }
 
+        // An Entry made from a summary also has its stake account's delegated stake, and its current level's metadata
+        // copied onto itself (see read_summary in shinobi_immortals_base.js)
+        for (const field of [ "stake_lamports", "name", "title", "form", "uri_contents_sha256" ]) {
+            if (new_entry[field] != this[field]) {
+                this[field] = new_entry[field];
+                changed = true;
+            }
+        }
+
         // Compare against the level metadata that the constructor parsed for new_entry, so that the byte offsets of the
         // level metadata are only in one place (the constructor)
         let new_level_metadata = new_entry.level_metadata;
@@ -1273,13 +1690,21 @@ class Entry
         let level_metadata_changed = false;
 
         for (let i = 0; i < 9; i += 1) {
-            if ((new_level_metadata[i].form != this.level_metadata[i].form) ||
-                (new_level_metadata[i].skill != this.level_metadata[i].skill) ||
-                (new_level_metadata[i].ki_factor != this.level_metadata[i].ki_factor) ||
-                (new_level_metadata[i].name != this.level_metadata[i].name) ||
-                (new_level_metadata[i].title != this.level_metadata[i].title) ||
-                (new_level_metadata[i].uri != this.level_metadata[i].uri) ||
-                (new_level_metadata[i].uri_contents_sha256 != this.level_metadata[i].uri_contents_sha256)) {
+            let a = new_level_metadata[i];
+            let b = this.level_metadata[i];
+            // A summary's entry has only its current level's metadata, and the others are null
+            if ((a == null) || (b == null)) {
+                if ((a == null) != (b == null)) {
+                    level_metadata_changed = true;
+                }
+            }
+            else if ((a.form != b.form) ||
+                     (a.skill != b.skill) ||
+                     (a.ki_factor != b.ki_factor) ||
+                     (a.name != b.name) ||
+                     (a.title != b.title) ||
+                     (a.uri != b.uri) ||
+                     (a.uri_contents_sha256 != b.uri_contents_sha256)) {
                 level_metadata_changed = true;
             }
         }
@@ -2704,6 +3129,7 @@ function create_callback_signer(address, callback)
 export {
     SPECIAL_GROUP_NUMBER,
     RpcConnections,
+    CachingRpcConnections,
     Cluster,
     Block,
     EntryState,

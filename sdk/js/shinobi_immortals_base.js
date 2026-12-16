@@ -1091,6 +1091,559 @@ function decode_entry(data)
 }
 
 
+// The summary of all entries -----------------------------------------------------------------------------------------
+//
+// The summary holds, for every complete block, the block's fields, and for each of its entries the fields that a page
+// needs to show the entry in a list or grid: its state, prices, level, stake, and its current level's name, title,
+// form, and off-chain JSON SHA-256.  It is what the Shinobi Immortals web sites draw lists and grids from, so that
+// they need not read every entry account.  Its format is not the program's: it is defined by the Shinobi Immortals
+// clients' design (shinobi-immortals-clients, www/design.txt section 15, "Summaries"), and the publisher there writes
+// the same bytes from Rust (admin/publisher/src/format.rs).  A change to it must be made to both.
+//
+// A summary is full, holding every block and entry, or incremental, holding only the records that differ from those
+// of a full summary (its "full slot" names that full summary).  Every number is little-endian:
+//
+//   Header, 40 bytes:  "SISM", u16 format version (1), u8 kind (1 full, 2 incremental), u8 0, u64 slot,
+//                      i64 unix timestamp, u64 full slot (0 in a full summary), u32 block count, 4 bytes of 0
+//   Block, 80 bytes:   u32 group_number, u32 block_number, u16 total_entry_count, u16 total_veiled_count,
+//                      u16 added_entries_count, u16 veiled_sold_count, i64 block_start_timestamp,
+//                      i64 veiled_phase_end_timestamp, u32 veiled_phase_duration, u32 unveil_period_duration,
+//                      u32 auction_duration, u32 final_sale_duration, u64 veiled_start_price_lamports,
+//                      u64 minimum_price_lamports, u64 non_auction_start_price_lamports, u16 count of the entry
+//                      records that follow, 6 bytes of 0
+//   Entry, 168 bytes and the name and title:
+//                      u16 entry_index, u8 level, u8 has_auction, u8 refund_awarded, u8 reauthorized, 2 bytes of 0,
+//                      u32 form, u32 duration, i64 unveil_timestamp, u64 purchase_price_lamports,
+//                      u64 minimum_price_lamports, u64 non_auction_start_price_lamports,
+//                      u64 auction_highest_bid_lamports, u64 total_level_credits, u64 stake_lamports (the delegated
+//                      stake of its stake account), 32 bytes unveil_sha256, 32 bytes owned_stake_account,
+//                      32 bytes uri_contents_sha256, u8 name length, the name's UTF-8 bytes, u8 title length, the
+//                      title's UTF-8 bytes
+//
+// For an entry that is not yet unveiled, form, uri_contents_sha256, name, and title are all 0 or empty: its metadata
+// is not final until it is unveiled, and is not to be shown.
+
+const SUMMARY_MAGIC = "SISM";
+const SUMMARY_FORMAT_VERSION = 1;
+const SUMMARY_KIND_FULL = 1;
+const SUMMARY_KIND_INCREMENTAL = 2;
+const SUMMARY_HEADER_SIZE = 40;
+const SUMMARY_BLOCK_SIZE = 80;
+const SUMMARY_ENTRY_FIXED_SIZE = 168;
+
+// The unveil_sha256 of an unveiled entry
+const UNVEILED_SHA256 = "0000000000000000000000000000000000000000000000000000000000000000";
+
+
+// Builds bytes little-endian, growing as needed
+class SummaryWriter
+{
+    constructor()
+    {
+        this.bytes = new Uint8Array(4096);
+        this.view = new DataView(this.bytes.buffer);
+        this.length = 0;
+    }
+
+    reserve(count)
+    {
+        if ((this.length + count) <= this.bytes.length) {
+            return;
+        }
+        let bigger = new Uint8Array(Math.max(this.bytes.length * 2, this.length + count));
+        bigger.set(this.bytes.subarray(0, this.length));
+        this.bytes = bigger;
+        this.view = new DataView(bigger.buffer);
+    }
+
+    u8(value)
+    {
+        this.reserve(1);
+        this.view.setUint8(this.length, Number(value));
+        this.length += 1;
+    }
+
+    u16(value)
+    {
+        this.reserve(2);
+        this.view.setUint16(this.length, Number(value), true);
+        this.length += 2;
+    }
+
+    u32(value)
+    {
+        this.reserve(4);
+        this.view.setUint32(this.length, Number(value), true);
+        this.length += 4;
+    }
+
+    u64(value)
+    {
+        this.reserve(8);
+        this.view.setBigUint64(this.length, BigInt(value), true);
+        this.length += 8;
+    }
+
+    i64(value)
+    {
+        this.reserve(8);
+        this.view.setBigInt64(this.length, BigInt(value), true);
+        this.length += 8;
+    }
+
+    raw(bytes)
+    {
+        this.reserve(bytes.length);
+        this.bytes.set(bytes, this.length);
+        this.length += bytes.length;
+    }
+
+    zeros(count)
+    {
+        this.reserve(count);
+        this.length += count;
+    }
+
+    // At most 255 bytes, preceded by their count
+    short_bytes(bytes)
+    {
+        bytes = bytes.subarray(0, Math.min(bytes.length, 255));
+        this.u8(bytes.length);
+        this.raw(bytes);
+    }
+
+    result()
+    {
+        return this.bytes.slice(0, this.length);
+    }
+}
+
+
+// Reads bytes little-endian, throwing if they run out
+class SummaryReader
+{
+    constructor(bytes)
+    {
+        this.bytes = bytes;
+        this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        this.offset = 0;
+    }
+
+    take(count)
+    {
+        if ((this.offset + count) > this.bytes.length) {
+            throw new Error("Summary ends early");
+        }
+        let start = this.offset;
+        this.offset += count;
+        return start;
+    }
+
+    u8()
+    {
+        return this.view.getUint8(this.take(1));
+    }
+
+    u16()
+    {
+        return this.view.getUint16(this.take(2), true);
+    }
+
+    u32()
+    {
+        return this.view.getUint32(this.take(4), true);
+    }
+
+    u64()
+    {
+        return this.view.getBigUint64(this.take(8), true);
+    }
+
+    i64()
+    {
+        return this.view.getBigInt64(this.take(8), true);
+    }
+
+    raw(count)
+    {
+        let start = this.take(count);
+        return this.bytes.subarray(start, start + count);
+    }
+
+    short_bytes()
+    {
+        return this.raw(this.u8());
+    }
+}
+
+
+// The UTF-8 bytes of a name or title as decode_entry gives it (decode_entry adds a NUL to a string that fills its
+// whole field, which is not part of it)
+function summary_string_bytes(str)
+{
+    return utf8_to_bytes(((str == null) ? "" : str).replace(/\0+$/, ""));
+}
+
+
+// The encoded record of a block (as decode_block gives it), with entry_count as its count of entry records
+function encode_summary_block(block, entry_count)
+{
+    let w = new SummaryWriter();
+    w.u32(block.group_number);
+    w.u32(block.block_number);
+    w.u16(block.total_entry_count);
+    w.u16(block.total_veiled_count);
+    w.u16(block.added_entries_count);
+    w.u16(block.veiled_sold_count);
+    w.i64(block.block_start_timestamp);
+    w.i64(block.veiled_phase_end_timestamp);
+    w.u32(block.veiled_phase_duration);
+    w.u32(block.unveil_period_duration);
+    w.u32(block.auction_duration);
+    w.u32(block.final_sale_duration);
+    w.u64(block.veiled_start_price_lamports);
+    w.u64(block.minimum_price_lamports);
+    w.u64(block.non_auction_start_price_lamports);
+    w.u16(entry_count);
+    w.zeros(6);
+    return w.result();
+}
+
+
+// The encoded record of an entry (as decode_entry gives it), whose stake account has stake_lamports delegated
+function encode_summary_entry(entry, stake_lamports)
+{
+    let unveiled = (entry.unveil_sha256 == UNVEILED_SHA256);
+    let level = unveiled ? entry.level_metadata[entry.level] : null;
+
+    let w = new SummaryWriter();
+    w.u16(entry.entry_index);
+    w.u8(entry.level);
+    w.u8(entry.has_auction);
+    w.u8(entry.refund_awarded);
+    w.u8(entry.reauthorized);
+    w.zeros(2);
+    w.u32((level == null) ? 0 : level.form);
+    w.u32(entry.duration);
+    w.i64(entry.unveil_timestamp);
+    w.u64(entry.purchase_price_lamports);
+    w.u64(entry.minimum_price_lamports);
+    w.u64(entry.non_auction_start_price_lamports);
+    w.u64(entry.auction_highest_bid_lamports);
+    w.u64(entry.total_level_credits);
+    w.u64((stake_lamports == null) ? 0n : stake_lamports);
+    w.raw(sha256_to_bytes(entry.unveil_sha256));
+    w.raw(address_to_bytes(entry.owned_stake_account));
+    w.raw((level == null) ? new Uint8Array(32) : sha256_to_bytes(level.uri_contents_sha256));
+    w.short_bytes((level == null) ? new Uint8Array(0) : summary_string_bytes(level.name));
+    w.short_bytes((level == null) ? new Uint8Array(0) : summary_string_bytes(level.title));
+    return w.result();
+}
+
+
+function encode_summary_header(writer, kind, slot, unix_timestamp, full_slot, block_count)
+{
+    writer.raw(utf8_to_bytes(SUMMARY_MAGIC));
+    writer.u16(SUMMARY_FORMAT_VERSION);
+    writer.u8(kind);
+    writer.u8(0);
+    writer.u64(slot);
+    writer.i64(unix_timestamp);
+    writer.u64(full_slot);
+    writer.u32(block_count);
+    writer.zeros(4);
+}
+
+
+// The encoded records of blocks (see make_summary), as [ { key, block_record, entry_records : [ { key, record } ] } ],
+// keyed "group-block" and "group-block-entry"
+function summary_records(blocks)
+{
+    return blocks.map((b) => {
+        let block_key = b.block.group_number + "-" + b.block.block_number;
+        return {
+            key : block_key,
+            block : b.block,
+            block_record : encode_summary_block(b.block, 0),
+            entry_records : b.entries.map((e) => ({ key : block_key + "-" + e.entry.entry_index,
+                                                    record : encode_summary_entry(e.entry, e.stake_lamports) }))
+        };
+    });
+}
+
+
+function bytes_equal_summary(a, b)
+{
+    if ((a == null) || (b == null) || (a.length != b.length)) {
+        return false;
+    }
+    for (let i = 0; i < a.length; i++) {
+        if (a[i] != b[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+// Returns the bytes of a full summary of blocks, an array of complete blocks in the order of block discovery, each
+// { block, entries }: block as decode_block gives it (or a Block of shinobi_immortals.js), and entries all of its
+// entries in entry order, each { entry, stake_lamports }, entry as decode_entry gives it (or an Entry), and
+// stake_lamports (a BigInt) the delegated stake of its stake account, or 0 if it has none.  slot and unix_timestamp
+// are those of the reading that the summary is made from; they may be 0 if not known.
+function make_summary(blocks, slot, unix_timestamp)
+{
+    let w = new SummaryWriter();
+    encode_summary_header(w, SUMMARY_KIND_FULL, slot ?? 0, unix_timestamp ?? 0, 0, blocks.length);
+    for (let b of blocks) {
+        w.raw(encode_summary_block(b.block, b.entries.length));
+        for (let e of b.entries) {
+            w.raw(encode_summary_entry(e.entry, e.stake_lamports));
+        }
+    }
+    return w.result();
+}
+
+
+// Returns the bytes of an incremental summary of blocks (as make_summary takes them) against the full summary
+// full_bytes, or null if no record differs from the full summary's.  The incremental holds every record that differs
+// from the full summary's, and also every record that is in previous_incremental_bytes (the incremental published last
+// against the same full summary, if any): once a record has differed from the full summary, it stays in every later
+// incremental, even if it changes back, so that a reader holding the changed record from the earlier incremental is
+// given the newer one.  A block's record is in the incremental if it differs or any of its entries' does.  Throws if
+// blocks holds a block that the full summary does not (a new block needs a new full summary), or if
+// previous_incremental_bytes is not an incremental of full_bytes.
+function make_summary_incremental(full_bytes, previous_incremental_bytes, blocks, slot, unix_timestamp)
+{
+    let full = read_summary(full_bytes);
+    if (full.kind != SUMMARY_KIND_FULL) {
+        throw new Error("Not a full summary");
+    }
+
+    // The keys of the records that must be in the incremental whatever they hold now
+    let sticky = new Set();
+    if (previous_incremental_bytes != null) {
+        let previous = read_summary(previous_incremental_bytes);
+        if ((previous.kind != SUMMARY_KIND_INCREMENTAL) || (previous.full_slot != full.slot)) {
+            throw new Error("The previous incremental is not one of the full summary");
+        }
+        for (let section of previous.sections) {
+            sticky.add(section.key);
+            for (let e of section.entry_records) {
+                sticky.add(e.key);
+            }
+        }
+    }
+
+    let full_records = new Map();
+    for (let section of full.sections) {
+        full_records.set(section.key, section.block_record);
+        for (let e of section.entry_records) {
+            full_records.set(e.key, e.record);
+        }
+    }
+
+    let w = new SummaryWriter();
+    let block_count = 0;
+    let body = new SummaryWriter();
+
+    for (let section of summary_records(blocks)) {
+        if (!full_records.has(section.key)) {
+            throw new Error("Block " + section.key + " is not in the full summary");
+        }
+        let changed_entries = section.entry_records.filter((e) => sticky.has(e.key) ||
+                                                                  !bytes_equal_summary(full_records.get(e.key),
+                                                                                       e.record));
+        let block_changed = sticky.has(section.key) || !bytes_equal_summary(full_records.get(section.key),
+                                                                            section.block_record);
+        if (!block_changed && (changed_entries.length == 0)) {
+            continue;
+        }
+        block_count += 1;
+        body.raw(encode_summary_block(section.block, changed_entries.length));
+        for (let e of changed_entries) {
+            body.raw(e.record);
+        }
+    }
+
+    if (block_count == 0) {
+        return null;
+    }
+
+    encode_summary_header(w, SUMMARY_KIND_INCREMENTAL, slot ?? 0, unix_timestamp ?? 0, full.slot, block_count);
+    w.raw(body.result());
+    return w.result();
+}
+
+
+// Reads a summary into its header fields and its records, both encoded (as summary_records gives them) and decoded
+function read_summary(bytes)
+{
+    if (!(bytes instanceof Uint8Array)) {
+        bytes = new Uint8Array(bytes);
+    }
+    let r = new SummaryReader(bytes);
+    if (new TextDecoder().decode(r.raw(4)) != SUMMARY_MAGIC) {
+        throw new Error("Not a summary");
+    }
+    let version = r.u16();
+    if (version != SUMMARY_FORMAT_VERSION) {
+        throw new Error("Unsupported summary format version " + version);
+    }
+    let kind = r.u8();
+    if ((kind != SUMMARY_KIND_FULL) && (kind != SUMMARY_KIND_INCREMENTAL)) {
+        throw new Error("Unknown summary kind " + kind);
+    }
+    r.u8();
+    let summary = { kind : kind,
+                    slot : Number(r.u64()),
+                    unix_timestamp : Number(r.i64()),
+                    full_slot : Number(r.u64()),
+                    sections : [ ] };
+    let block_count = r.u32();
+    r.take(4);
+
+    for (let i = 0; i < block_count; i++) {
+        let start = r.offset;
+        let block = {
+            group_number : r.u32(),
+            block_number : r.u32(),
+            total_entry_count : r.u16(),
+            total_veiled_count : r.u16(),
+            added_entries_count : r.u16(),
+            veiled_sold_count : r.u16(),
+            block_start_timestamp : Number(r.i64()),
+            veiled_phase_end_timestamp : Number(r.i64()),
+            veiled_phase_duration : r.u32(),
+            unveil_period_duration : r.u32(),
+            auction_duration : r.u32(),
+            final_sale_duration : r.u32(),
+            veiled_start_price_lamports : r.u64(),
+            minimum_price_lamports : r.u64(),
+            non_auction_start_price_lamports : r.u64()
+        };
+        let entry_count = r.u16();
+        r.take(6);
+        // The block's record as it would be encoded with an entry count of 0, for comparison with others
+        // (Uint8Array's slice copies; Node's Buffer, which bytes may be, has a slice that does not)
+        let block_record = Uint8Array.prototype.slice.call(bytes, start, start + SUMMARY_BLOCK_SIZE);
+        block_record.fill(0, 72, 74);
+
+        let key = block.group_number + "-" + block.block_number;
+        let section = { key : key, block : block, block_record : block_record, entry_records : [ ], entries : [ ] };
+
+        for (let j = 0; j < entry_count; j++) {
+            let entry_start = r.offset;
+            let entry = { group_number : block.group_number, block_number : block.block_number };
+            entry.entry_index = r.u16();
+            entry.level = r.u8();
+            entry.has_auction = r.u8();
+            entry.refund_awarded = r.u8();
+            entry.reauthorized = r.u8();
+            r.take(2);
+            let form = r.u32();
+            entry.duration = r.u32();
+            entry.unveil_timestamp = Number(r.i64());
+            entry.purchase_price_lamports = r.u64();
+            entry.minimum_price_lamports = r.u64();
+            entry.non_auction_start_price_lamports = r.u64();
+            entry.auction_highest_bid_lamports = r.u64();
+            entry.total_level_credits = r.u64();
+            entry.stake_lamports = r.u64();
+            entry.unveil_sha256 = bytes_to_hex(r.raw(32));
+            entry.owned_stake_account = base58_encode(r.raw(32));
+            let uri_contents_sha256 = bytes_to_hex(r.raw(32));
+            let name = new TextDecoder("utf-8").decode(r.short_bytes());
+            let title = new TextDecoder("utf-8").decode(r.short_bytes());
+
+            // The current level's metadata, as decode_entry gives it: level_metadata[level] (and for convenience
+            // also name, title, form, and uri_contents_sha256 on the entry itself).  The summary holds no other
+            // level's, and no uri (the JSON is found from its SHA-256), so the other levels are null, as is the
+            // current one for an entry that is not yet unveiled.
+            entry.name = name;
+            entry.title = title;
+            entry.form = form;
+            entry.uri_contents_sha256 = uri_contents_sha256;
+            entry.level_metadata = new Array(9).fill(null);
+            if (entry.unveil_sha256 == UNVEILED_SHA256) {
+                entry.level_metadata[entry.level] = { form : form, name : name, title : title,
+                                                      uri_contents_sha256 : uri_contents_sha256 };
+            }
+            // Marks an entry that came from a summary, which lacks most of the account's fields
+            entry.from_summary = true;
+
+            section.entries.push(entry);
+            section.entry_records.push({ key : key + "-" + entry.entry_index,
+                                         record : bytes.subarray(entry_start, r.offset) });
+        }
+        summary.sections.push(section);
+    }
+
+    if (r.offset != bytes.length) {
+        throw new Error("Summary data continues after its last block");
+    }
+
+    return summary;
+}
+
+
+// Decodes a full summary, and optionally an incremental of it, returning their records combined (the incremental's
+// replacing the full summary's):
+//   {
+//     slot, unix_timestamp : Numbers, those of the incremental if given, else of the full summary,
+//     full_slot : Number, the slot of the full summary,
+//     blocks : [ { block, entries }, ... ], in the full summary's order (the form that make_summary takes, except
+//              that each entry is itself, not { entry, stake_lamports }): block with the fields that decode_block
+//              gives (except whitelist_duration), and entries in entry order, each with the fields of decode_entry
+//              that the summary holds, and stake_lamports (a BigInt, the delegated stake of its stake account); see
+//              read_summary for its level metadata.  Block and Entry of shinobi_immortals.js can be made from them.
+//   }
+// Throws if the incremental is not one of the full summary, or names a block that the full summary does not hold.
+function decode_summary(full_bytes, incremental_bytes)
+{
+    let full = read_summary(full_bytes);
+    if (full.kind != SUMMARY_KIND_FULL) {
+        throw new Error("Not a full summary");
+    }
+
+    let result = { slot : full.slot, unix_timestamp : full.unix_timestamp, full_slot : full.slot, blocks : [ ] };
+    let by_key = new Map();
+    for (let section of full.sections) {
+        let block = { block : section.block, entries : section.entries };
+        result.blocks.push(block);
+        by_key.set(section.key, block);
+    }
+
+    if (incremental_bytes != null) {
+        let incremental = read_summary(incremental_bytes);
+        if ((incremental.kind != SUMMARY_KIND_INCREMENTAL) || (incremental.full_slot != full.slot)) {
+            throw new Error("Not an incremental of the full summary");
+        }
+        for (let section of incremental.sections) {
+            let block = by_key.get(section.key);
+            if (block == null) {
+                throw new Error("The incremental names block " + section.key + ", which the full summary does not");
+            }
+            block.block = section.block;
+            for (let entry of section.entries) {
+                let index = block.entries.findIndex((e) => e.entry_index == entry.entry_index);
+                if (index < 0) {
+                    block.entries.push(entry);
+                    block.entries.sort((a, b) => a.entry_index - b.entry_index);
+                }
+                else {
+                    block.entries[index] = entry;
+                }
+            }
+        }
+        result.slot = incremental.slot;
+        result.unix_timestamp = incremental.unix_timestamp;
+    }
+
+    return result;
+}
+
+
 // Calculations -----------------------------------------------------------------------------------------------------
 
 // The unit in which Ki harvest reductions and retentions are expressed: each is a fraction of UINT32_MAX, so this
@@ -3083,6 +3636,10 @@ export {
     decode_authority,
     decode_block,
     decode_entry,
+    SUMMARY_FORMAT_VERSION,
+    make_summary,
+    make_summary_incremental,
+    decode_summary,
     KI_HARVEST_RETENTION_ONE,
     compute_ki_harvest,
     compute_retained_ki_harvest,

@@ -792,11 +792,21 @@ function setup ()
     solana-keygen new -o $FIXTURES/program.json --no-bip39-passphrase --silent
     make_max_level_entry_fixture `solxact pubkey $FIXTURES/program.json`
 
-    # Start the test validator
+    # Start the test validator.  Its RPC port is the default, 8899 (and 8900 for its websocket), which the tests
+    # use throughout, as is its faucet port, 9900.  Its gossip port and the range of its other ports are given
+    # rather than left to their defaults, so that it can run beside another validator (such as the one that the
+    # shinobi-immortals-clients Discord bot runs): by default, gossip is bound to port 8000 exactly, and the
+    # validator fails to start if that port is taken, which it often is, since every validator also binds a UDP
+    # socket at the first free port from 8000 up, whatever its options.  8902 to 8960 is well above where those
+    # sockets land, and clear of the ports above.
     solana-test-validator --alpenglow --ledger $LEDGER --ticks-per-slot 16 --slots-per-epoch 100 --reset             \
+                          --gossip-port 8902 --dynamic-port-range 8910-8960                                          \
                           -u https://api.mainnet-beta.solana.com -c metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s      \
                           -c PwDiXFxQsGra4sFFTT8r1QWRMd4vfumiWC1jfWNfdYT                                             \
                           --account $MAX_LEVEL_ENTRY_PUBKEY $FIXTURES/max_level_entry.json >/dev/null &
+
+    # The validator's process id, so that teardown stops this validator and no other
+    export VALIDATOR_PID=$!
     
     echo "Waiting 10 seconds for it to settle"
     
@@ -936,17 +946,26 @@ function teardown ()
     
     echo "Stopping test validator @ $LEDGER"
 
-    killall -9 solana-test-validator
+    # Stop only the validator that setup started, by its process id: never every solana-test-validator, since other
+    # validators (such as the one that the shinobi-immortals-clients Discord bot runs) may be running beside it.  If
+    # setup did not get as far as starting it, there is none to stop.
+    if [ -n "$VALIDATOR_PID" ]; then
+        kill -9 $VALIDATOR_PID 2>/dev/null
 
-    # Wait for the validator process to be gone, so that its ports are free again.  "make test" runs several test
-    # scripts one after another, each of which starts its own validator; a validator that is started while the
-    # previous one is still exiting cannot bind its ports and fails to start.  killall -0 sends no signal, it only
-    # reports whether such a process still exists.  Give up waiting after 30 seconds.
-    local WAITED=0
-    while killall -0 solana-test-validator 2>/dev/null && [ $WAITED -lt 30 ]; do
-        sleep 1
-        WAITED=$((WAITED + 1))
-    done
+        # Wait for the validator process to be gone, so that its ports are free again.  "make test" runs several test
+        # scripts one after another, each of which starts its own validator; a validator that is started while the
+        # previous one is still exiting cannot bind its ports and fails to start.  The validator is a child of this
+        # shell, so wait both waits for it to exit and reaps it (a killed process that is not reaped lingers as a
+        # zombie, which kill -0 still finds).  In case it is not a child of this shell after all (wait then returns
+        # at once), also wait for kill -0, which sends no signal and only reports whether the process still exists,
+        # to stop finding it.  Give up waiting after 30 seconds.
+        wait $VALIDATOR_PID 2>/dev/null
+        local WAITED=0
+        while kill -0 $VALIDATOR_PID 2>/dev/null && [ $WAITED -lt 30 ]; do
+            sleep 1
+            WAITED=$((WAITED + 1))
+        done
+    fi
 
     rm -rf $LEDGER $LEDGER-fixtures
 }

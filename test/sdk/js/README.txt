@@ -10,9 +10,9 @@ or with "make test-sdk-js".  They take about 15 seconds, most of it generating t
 They need node, bash, dc, a C compiler (cc), solxact (https://github.com/bji/solxact), and the solana command line
 tool, all of which the program tests (test/program) need too.  test_primitives.js also needs Rust's cargo, to build and run the reference programs
 of reference/ (see below); the first run builds them, which downloads the crates that reference/Cargo.lock pins if
-cargo does not already have them.  test_kit.js, test_rpc.js, and test_wallet.js also need @solana/kit from npm, pinned
+cargo does not already have them.  test_kit.js, test_rpc.js, test_wallet.js, and test_client_data.js also need @solana/kit from npm, pinned
 in package.json and package-lock.json; install it with "make sdk-js-packages" (in the top directory), which runs
-"npm ci --ignore-scripts" here.  Until it is installed, those three tests are skipped (and say so).  Install it only
+"npm ci --ignore-scripts" here.  Until it is installed, those four tests are skipped (and say so).  Install it only
 that way, not with a bare "npm ci" or "npm install": --ignore-scripts keeps npm from running any package's install
 scripts, which are a common way for a compromised package to run code.  "make clean-test-sdk-js" removes the
 reference programs' build output (reference/target), and "make clean-sdk-js-packages" removes the npm packages.
@@ -71,6 +71,18 @@ the program tests use:
                                unusable, set_use_nonce(false) was called, another transaction is using the nonce, or
                                the nonce would make it too large; and that a nonce value that changes before signing
                                or sending has the transaction built and signed again.
+
+  test_client_data.js (npm)    What the SDK gives the web sites for reading published data (the clients' repository,
+                               www/design.txt sections 12 and 14), against a mock RPC server: that the summary of all
+                               entries (make_summary, make_summary_incremental, decode_summary) round trips, leaves
+                               out a veiled entry's metadata, and makes incrementals holding exactly what changed
+                               (keeping what changed back), and that Entry objects made from it have the same states
+                               and prices as those made from the accounts; that a Cluster without update loops makes
+                               no requests, and that apply_block makes its callbacks; that published validator names
+                               need no RPC; and which reads CachingRpcConnections answers itself, that newer data
+                               wins, and its clock.  (That the summary is byte for byte what the clients' Rust
+                               publisher writes was checked against the publisher's own output; that check is not
+                               here, since it needs the clients' repository.)
 
 Each test prints "PASS: <test>: <n> checks", or "FAIL: <test>: <check>: <detail>" for each check that fails.  Set
 VERBOSE=1 to see every check.  The tests use random inputs from a seeded generator; a failing run prints its seed,
