@@ -13,7 +13,8 @@
   },
   "linux_x86_64_binaries": {
     "clang": "6672ea42140527104c230c995992edf7147308a370ae3e52163821896d9b8c1a",
-    "ld.lld": "e54c88f3021702b13527e4b255e0e299420ebe11d17ece99a338a5d789ef18ed"
+    "ld.lld": "e54c88f3021702b13527e4b255e0e299420ebe11d17ece99a338a5d789ef18ed",
+    "llvm-objcopy": "270cf4f66c8b504875d8b5a34161a44a9d00f3e7f1f483cf8e1323a4610ed17b"
   },
   "headers": {
     "repository": "https://github.com/anza-xyz/agave",

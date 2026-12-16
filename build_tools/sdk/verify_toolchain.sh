@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fail closed on changed upstream headers or unpinned compiler/linker binaries.
+# Fail closed on changed upstream headers or unpinned compiler/linker/objcopy binaries.
 set -euo pipefail
 # Resolve the manifest relative to this script and require a compiler installation path.
 SDK_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -13,7 +13,8 @@ fi
 # An empty manifest must not turn verification into a successful zero-iteration loop.
 jq -e '.linux_x86_64_binaries | type == "object" and length > 0' "$LOCK" >/dev/null
 jq -e '.upstream_header_sha256 | type == "object" and length > 0' "$LOCK" >/dev/null
-# Hash the actual compiler and linker, extracting sha256sum's digest before its filename.
+# Hash the actual compiler, linker, and objcopy (which strip.sh uses), extracting
+# sha256sum's digest before its filename.
 while IFS=$'\t' read -r name expected; do
     actual=$(sha256sum "$TOOLS/llvm/bin/$name")
     if [ "${actual%% *}" != "$expected" ]; then

@@ -162,5 +162,6 @@ REFERENCE_STAKE_PUBKEY_C_ARRAY="$REFERENCE_STAKE_PUBKEY_C_ARRAY"
     -DSI_STAKE_CONFIG_SYSVAR_PUBKEY_ARRAY="\$STAKE_CONFIG_SYSVAR_PUBKEY_C_ARRAY"           \\
     -DSI_EPOCH_REWARDS_SYSVAR_PUBKEY_ARRAY="\$EPOCH_REWARDS_SYSVAR_PUBKEY_C_ARRAY"
 
-strip -s --strip-unneeded program.so
+# Strip with the pinned platform-tools llvm-objcopy, not the host's strip (see strip.sh)
+\$SDK_ROOT/strip.sh program.so
 EOF

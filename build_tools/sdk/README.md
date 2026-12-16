@@ -14,12 +14,21 @@ program and establishing VM-based reproducible builds are separate work.
 - Verified installation/build platform: Linux x86_64.
 
 `toolchain.lock.json` records official release asset SHA-256 digests, installed
-compiler/linker and Agave executable hashes, and every upstream header hash.
-Builds reject a different compiler/linker; the transaction runner rejects a
-different validator/CLI. No Rust compiler or Rust program code is used by the
+compiler/linker/objcopy and Agave executable hashes, and every upstream header
+hash. Builds reject a different compiler/linker/objcopy; the transaction runner
+rejects a different validator/CLI. No Rust compiler or Rust program code is used by the
 C build. `cargo-build-sbf --install-only --tools-version v1.57` can optionally
 install the same LLVM distribution, but cargo-build-sbf itself is not used to
 compile or link these programs.
+
+`strip.sh PROGRAM.so` strips a built program in place (as `strip -s
+--strip-unneeded` does) with the pinned platform-tools `llvm-objcopy`, and checks
+the result as `build.sh` checks its output. The program's build script
+(`build_program.sh`, and those that `make_build_program.sh` makes) uses it rather
+than the host's `strip`, which many distributions' binutils build without eBPF
+support, and whose output could otherwise vary with the host's binutils version.
+Stripping changes only the section headers and the tables they refer to, never
+the loaded code or read-only data.
 
 Setup on a new Linux x86_64 machine:
 
