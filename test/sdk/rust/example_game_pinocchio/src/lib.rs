@@ -37,7 +37,7 @@ pub fn process_instruction(_program_id: &Address, accounts: &mut [AccountView], 
     report[2] = level.defense();
     report[3..7].copy_from_slice(&level.form.to_le_bytes());
     report[7..11].copy_from_slice(&entry.metadata.random[0].to_le_bytes());
-    report[11..19].copy_from_slice(&entry.epochs_staked.to_le_bytes());
+    report[11..19].copy_from_slice(&entry.epochs_bound.to_le_bytes());
     report[19..27].copy_from_slice(&block.block_start_timestamp.to_le_bytes());
     set_return_data(&report);
 

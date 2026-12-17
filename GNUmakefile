@@ -7,10 +7,10 @@ program.so: $(wildcard program/*.c program/*.h program/*/*.c program/*/*.h) \
 build_program.sh: make_build_program.sh
 	./make_build_program.sh program-key.json super-key.json BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2 > $@
 
-.PHONY: test base-tests test-calculations test-destake-deactivated-elsewhere test-reference-stake-deactivated \
+.PHONY: test base-tests test-calculations test-release-deactivated-elsewhere test-reference-stake-deactivated \
         test-auction-extension test-sdk-c test-sdk-js test-sdk-rust sdk-js-packages clean clean-test \
         clean-test-sdk-js clean-test-sdk-rust clean-sdk-js-packages
-test: base-tests test-calculations test-destake-deactivated-elsewhere test-reference-stake-deactivated \
+test: base-tests test-calculations test-release-deactivated-elsewhere test-reference-stake-deactivated \
       test-auction-extension test-sdk-c test-sdk-js test-sdk-rust
 
 base-tests:
@@ -19,8 +19,8 @@ base-tests:
 test-calculations:
 	./test/program/test_calculations.sh
 
-test-destake-deactivated-elsewhere:
-	SOURCE=`pwd` ./test/program/test_destake_deactivated_elsewhere.sh
+test-release-deactivated-elsewhere:
+	SOURCE=`pwd` ./test/program/test_release_deactivated_elsewhere.sh
 
 test-reference-stake-deactivated:
 	SOURCE=`pwd` ./test/program/test_reference_stake_deactivated.sh
@@ -51,7 +51,7 @@ clean:
 	rm -f program.so
 
 # Removes what the test targets leave behind.  The program tests (base-tests, test-calculations,
-# test-destake-deactivated-elsewhere, test-reference-stake-deactivated, and test-auction-extension) build and run
+# test-release-deactivated-elsewhere, test-reference-stake-deactivated, and test-auction-extension) build and run
 # everything in temporary directories, which they remove themselves, so only the SDK tests leave anything here.
 clean-test: clean-test-sdk-js clean-test-sdk-rust
 

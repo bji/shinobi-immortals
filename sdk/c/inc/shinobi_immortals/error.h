@@ -83,12 +83,12 @@ typedef enum
     // Can't reclaim bid marker otken
     SI_Error_FailedToReclaimBidMarkerToken                = 1025,
 
-    // Attempt to stake when an entry is not in a stakeable state
-    SI_Error_NotStakeable                                 = 1026,
+    // Attempt to bind when an entry is not in a bindable state
+    SI_Error_NotBindable                                 = 1026,
 
-    // Attempted an operation that requires a staked entry (Destake, Harvest, Delegate, stake-only ReAuthorize)
-    // on an entry that is not staked
-    SI_Error_NotStaked                                    = 1027,
+    // Attempted an operation that requires a bound entry (Release, Harvest, Delegate, stake-only ReAuthorize)
+    // on an entry that is not bound
+    SI_Error_NotBound                                    = 1027,
 
     // Attempt to level up, or thaw the token account of, an entry that is not owned
     SI_Error_NotOwned                                     = 1028,
@@ -136,8 +136,8 @@ typedef enum
     // SETTLE_WINNING_BID_DELAY_SECONDS have passed since the end of the auction
     SI_Error_OnlyBidderCanSettleYet                       = 1042,
 
-    // Attempt to thaw the token account of an entry that is staked; it stays frozen for as long as the entry is staked
-    SI_Error_EntryStaked                                  = 1043,
+    // Attempt to thaw the token account of an entry that is bound; it stays frozen for as long as the entry is bound
+    SI_Error_EntryBound                                  = 1043,
 
     // Attempt to thaw a token account that is not frozen
     SI_Error_TokenAccountNotFrozen                        = 1044,

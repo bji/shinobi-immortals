@@ -232,8 +232,8 @@ static void entry(void)
     e.most_recent_ki_applied_window = next_u64();
     e.ki_applied_this_window = next_u64();
     e.total_level_credits = next_u64();
-    e.epochs_staked = next_u64();
-    e.epochs_staked_counted_to_epoch = next_u64();
+    e.epochs_bound = next_u64();
+    e.epochs_bound_counted_to_epoch = next_u64();
 
     begin_structure("entry", &e, sizeof(e));
     print_u64("group_number", e.group_number);
@@ -259,8 +259,8 @@ static void entry(void)
     print_u64("most_recent_ki_applied_window", e.most_recent_ki_applied_window);
     print_u64("ki_applied_this_window", e.ki_applied_this_window);
     print_u64("total_level_credits", e.total_level_credits);
-    print_u64("epochs_staked", e.epochs_staked);
-    print_u64("epochs_staked_counted_to_epoch", e.epochs_staked_counted_to_epoch);
+    print_u64("epochs_bound", e.epochs_bound);
+    print_u64("epochs_bound_counted_to_epoch", e.epochs_bound_counted_to_epoch);
     // metadata_random is an array of 16 values, and level_metadata an array of 9 objects
     member_prefix("metadata_random");
     printf("[");

@@ -386,23 +386,23 @@ MINIMUM_BID=$((`random_number 4` + 1))
 compare "Bid" user_bid_tx.sh $USER $G $B $I $MINIMUM_BID $((MINIMUM_BID * 2))
 compare "ClaimLosing (reclaiming the bid marker)" user_claim_losing_tx.sh $USER $G $B $I true
 compare "ClaimLosing (keeping the bid marker)" user_claim_losing_tx.sh $USER $G $B $I
-compare "Stake" user_stake_tx.sh $USER $G $B $I $STAKE
-compare "Destake" user_destake_tx.sh $USER $G $B $I $STAKE
-compare "Destake (no_ki_harvest)" user_destake_tx.sh $USER $G $B $I $STAKE no_ki_harvest
-compare "Destake (no_thaw)" user_destake_tx.sh $USER $G $B $I $STAKE no_thaw
-compare "Destake (no_ki_harvest, no_thaw)" user_destake_tx.sh $USER $G $B $I $STAKE no_ki_harvest no_thaw
+compare "Bind" user_bind_tx.sh $USER $G $B $I $STAKE
+compare "Release" user_release_tx.sh $USER $G $B $I $STAKE
+compare "Release (no_ki_harvest)" user_release_tx.sh $USER $G $B $I $STAKE no_ki_harvest
+compare "Release (no_thaw)" user_release_tx.sh $USER $G $B $I $STAKE no_thaw
+compare "Release (no_ki_harvest, no_thaw)" user_release_tx.sh $USER $G $B $I $STAKE no_ki_harvest no_thaw
 compare "Thaw" user_thaw_tx.sh $USER $G $B $I
 compare "Harvest" user_harvest_tx.sh $USER $G $B $I $STAKE
-compare "LevelUp (staked)" user_level_up_tx.sh $USER $G $B $I `random_number 8` $STAKE
-compare "LevelUp (not staked)" user_level_up_tx.sh $USER $G $B $I `random_number 8` none
+compare "LevelUp (bound)" user_level_up_tx.sh $USER $G $B $I `random_number 8` $STAKE
+compare "LevelUp (not bound)" user_level_up_tx.sh $USER $G $B $I `random_number 8` none
 
 compare "SettleWinningBid (by another account)" anyone_settle_winning_bid_tx.sh $OTHER $ADMIN $USER $G $B $I
 compare "SettleWinningBid (by the bidder)" anyone_settle_winning_bid_tx.sh $USER $ADMIN $USER $G $B $I
 compare "SettleWinningBid (by the bidder, keeping the bid marker)" anyone_settle_winning_bid_tx.sh $USER $ADMIN $USER  \
         $G $B $I keep_bid_marker
 compare "Delegate" anyone_delegate_tx.sh $OTHER $G $B $I $STAKE
-compare "UpdateEpochsStaked (staked)" anyone_update_epochs_staked_tx.sh $OTHER $G $B $I $STAKE
-compare "UpdateEpochsStaked (not staked)" anyone_update_epochs_staked_tx.sh $OTHER $G $B $I none
+compare "UpdateEpochsBound (bound)" anyone_update_epochs_bound_tx.sh $OTHER $G $B $I $STAKE
+compare "UpdateEpochsBound (not bound)" anyone_update_epochs_bound_tx.sh $OTHER $G $B $I none
 compare "MeasureRewardRate" anyone_measure_reward_rate_tx.sh $OTHER
 compare "MeasureRewardRate (require measured)" anyone_measure_reward_rate_tx.sh $OTHER require_measured
 

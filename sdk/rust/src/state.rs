@@ -74,10 +74,10 @@ pub enum EntryState {
     WaitingToBeClaimed = 6,
     /// Unveiled, and not owned (its auction, if it had one, is over without bids)
     Unowned = 7,
-    /// Owned and unveiled, but not staked
+    /// Owned and unveiled, but not bound
     Owned = 8,
-    /// Owned, unveiled, and staked
-    OwnedAndStaked = 9,
+    /// Owned, unveiled, and bound
+    OwnedAndBound = 9,
     /// Retired: its metadata has been reauthorized to another program, which manages it from then on
     Reauthorized = 10,
 }
@@ -355,7 +355,7 @@ pub struct EntryAuction {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
 pub struct EntryOwned {
-    /// The entry's stake account, or all zeroes if it is not staked (see [`Entry::is_staked`])
+    /// The entry's stake account, or all zeroes if it is not bound (see [`Entry::is_bound`])
     pub stake_account: Address,
     /// The stake account's lamports when Ki was last harvested
     pub last_ki_harvest_stake_account_lamports: u64,
@@ -429,12 +429,12 @@ pub struct Entry {
     pub ki_applied_this_window: u64,
     /// The level credits earned over the entry's whole life, in tenths of a credit
     pub total_level_credits: u64,
-    /// The number of whole epochs for which the entry has been staked, with active stake delegated to Shinobi Systems.
-    /// This belongs to the entry, not its owner, and is never reset.  While the entry is staked, it may not yet count
-    /// the epochs since `epochs_staked_counted_to_epoch` (see [`Entry::epochs_staked_is_current`]).
-    pub epochs_staked: u64,
-    /// Every epoch before this one has been counted in `epochs_staked`; only meaningful while the entry is staked
-    pub epochs_staked_counted_to_epoch: u64,
+    /// The number of whole epochs for which the entry has been bound, with active stake delegated to Shinobi Systems.
+    /// This belongs to the entry, not its owner, and is never reset.  While the entry is bound, it may not yet count
+    /// the epochs since `epochs_bound_counted_to_epoch` (see [`Entry::epochs_bound_is_current`]).
+    pub epochs_bound: u64,
+    /// Every epoch before this one has been counted in `epochs_bound`; only meaningful while the entry is bound
+    pub epochs_bound_counted_to_epoch: u64,
 }
 
 impl Entry {
@@ -463,8 +463,8 @@ impl Entry {
         self.purchase_price_lamports != 0
     }
 
-    /// Whether the entry is staked: whether it holds a stake account
-    pub fn is_staked(&self) -> bool {
+    /// Whether the entry is bound: whether it holds a stake account
+    pub fn is_bound(&self) -> bool {
         self.owned.stake_account != Address::new_from_array([0; 32])
     }
 
@@ -478,11 +478,11 @@ impl Entry {
         self.unveiled_metadata()?.level_metadata.get(self.level as usize)
     }
 
-    /// Whether `epochs_staked` is exact in epoch `current_epoch`: always if the entry is not staked, and otherwise if
-    /// every epoch before the current one has been counted.  If it is not, the program's UpdateEpochsStaked
-    /// instruction brings it up to date (see `crate::instruction::update_epochs_staked`).
-    pub fn epochs_staked_is_current(&self, current_epoch: u64) -> bool {
-        !self.is_staked() || (self.epochs_staked_counted_to_epoch >= current_epoch)
+    /// Whether `epochs_bound` is exact in epoch `current_epoch`: always if the entry is not bound, and otherwise if
+    /// every epoch before the current one has been counted.  If it is not, the program's UpdateEpochsBound
+    /// instruction brings it up to date (see `crate::instruction::update_epochs_bound`).
+    pub fn epochs_bound_is_current(&self, current_epoch: u64) -> bool {
+        !self.is_bound() || (self.epochs_bound_counted_to_epoch >= current_epoch)
     }
 
     /// The entry's state at time `unix_timestamp`, exactly as the program decides it (`SI_entry_state` of
@@ -495,7 +495,7 @@ impl Entry {
 
         if self.is_unveiled() {
             if self.is_purchased() {
-                return if self.is_staked() { EntryState::OwnedAndStaked } else { EntryState::Owned };
+                return if self.is_bound() { EntryState::OwnedAndBound } else { EntryState::Owned };
             }
             if self.has_auction() {
                 if self.unveil_timestamp.saturating_add(self.duration as i64) > unix_timestamp {

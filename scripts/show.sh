@@ -831,9 +831,9 @@ case $1 in
         echo -n '"ki_applied_this_window":'`get_data_u64 3232 "$ACCOUNT_DATA"`','
         echo -n '"total_level_credits":'`get_data_u64 3240 "$ACCOUNT_DATA"`','
 
-        # Whole epochs staked with stake active at Shinobi Systems, as last counted, and the epoch counted up to
-        echo -n '"epochs_staked":'`get_data_u64 3248 "$ACCOUNT_DATA"`','
-        echo -n '"epochs_staked_counted_to_epoch":'`get_data_u64 3256 "$ACCOUNT_DATA"`','
+        # Whole epochs bound with stake active at Shinobi Systems, as last counted, and the epoch counted up to
+        echo -n '"epochs_bound":'`get_data_u64 3248 "$ACCOUNT_DATA"`','
+        echo -n '"epochs_bound_counted_to_epoch":'`get_data_u64 3256 "$ACCOUNT_DATA"`','
 
         echo -n '"metadata":{'
 

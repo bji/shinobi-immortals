@@ -24,7 +24,7 @@ pub const AUTHORITY: Address = address!("Da1fxePFBL9bU7VoZ4SNEnQXgVr9aYL8wjDj6Ch
 /// The bump seed of [`AUTHORITY`]
 pub const AUTHORITY_BUMP_SEED: u8 = 253;
 
-/// The mint of the Ki token, which staked Immortals earn.  Seed: `[3]`.
+/// The mint of the Ki token, which bound Immortals earn.  Seed: `[3]`.
 pub const KI_MINT: Address = address!("7WZgQck1WqvmR5CDuLkdG91J56xDMwqnLXkAuZyJJzgS");
 
 /// The bump seed of [`KI_MINT`]

@@ -958,8 +958,10 @@ function teardown ()
         # shell, so wait both waits for it to exit and reaps it (a killed process that is not reaped lingers as a
         # zombie, which kill -0 still finds).  In case it is not a child of this shell after all (wait then returns
         # at once), also wait for kill -0, which sends no signal and only reports whether the process still exists,
-        # to stop finding it.  Give up waiting after 30 seconds.
-        wait $VALIDATOR_PID 2>/dev/null
+        # to stop finding it.  Give up waiting after 30 seconds.  wait returns the validator's exit status, which is 137
+        # after kill -9; the test scripts run with set -e, so without "|| true" that status would become the script's
+        # own, and a run in which every test passed would still exit as killed.
+        wait $VALIDATOR_PID 2>/dev/null || true
         local WAITED=0
         while kill -0 $VALIDATOR_PID 2>/dev/null && [ $WAITED -lt 30 ]; do
             sleep 1

@@ -189,7 +189,7 @@ static uint64_t add_entry(SolAccountInfo *entry_accounts, const SolPubkey *block
     // Do not create metaplex edition metadata because:
     // 1. It's useless and an extra cost
     // 2. Metaplex currently requires that they be mint authority for any token which has a master edition.  But this
-    //    then gives them rights to mint another token, which in effect gives them the ability to destake that token,
+    //    then gives them rights to mint another token, which in effect gives them the ability to release that token,
     //    which basically gives metaplex ownership of all stake accounts.
     //
     // Edition metadata will only be possible of metaplex changes their program to not require mint authority (which

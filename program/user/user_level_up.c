@@ -17,7 +17,7 @@ static uint64_t user_level_up(const SolParameters *params)
     // signing away their Ki to level up someone else's entry, or an entry's owner into having its harvested Ki go to
     // someone else.
     DECLARE_ACCOUNTS {
-        // The entry's block.  If the entry is staked, its block_start_timestamp is the beginning of the entry's life
+        // The entry's block.  If the entry is bound, its block_start_timestamp is the beginning of the entry's life
         // span, over which the Ki that is harvested is reduced.  It comes right before the entry, as in other
         // instructions that take both.
         DECLARE_ACCOUNT(0,   block_account,                    ReadOnly,   NotSigner,  KnownAccount_NotKnown);
@@ -32,7 +32,7 @@ static uint64_t user_level_up(const SolParameters *params)
         DECLARE_ACCOUNT(7,   authority_account,                ReadOnly,   NotSigner,  KnownAccount_Authority);
         DECLARE_ACCOUNT(8,   spl_token_program_account,        ReadOnly,   NotSigner,  KnownAccount_SPLTokenProgram);
         DECLARE_ACCOUNT(9,   metaplex_program_account,         ReadOnly,   NotSigner,  KnownAccount_MetaplexProgram);
-        // The entry's stake account if the entry is staked; any account otherwise, since it is then not used
+        // The entry's stake account if the entry is bound; any account otherwise, since it is then not used
         DECLARE_ACCOUNT(10,  stake_account,                    ReadOnly,   NotSigner,  KnownAccount_NotKnown);
         // These two are needed to create the Ki source account as the token owner's associated Ki token account, if
         // Ki is harvested into it and it does not exist yet
@@ -78,11 +78,11 @@ static uint64_t user_level_up(const SolParameters *params)
                                                      entry->most_recent_ki_applied_window,
                                                      SI_LEVEL_CREDIT_WINDOW_SECONDS);
 
-    // Check to make sure that the entry is Owned or OwnedAndStaked
+    // Check to make sure that the entry is Owned or OwnedAndBound
     SI_EntryState entry_state = SI_entry_state(entry, 0, clock.unix_timestamp);
     switch (entry_state) {
     case SI_EntryState_Owned:
-    case SI_EntryState_OwnedAndStaked:
+    case SI_EntryState_OwnedAndBound:
         break;
     default:
         return SI_Error_NotOwned;
@@ -93,7 +93,7 @@ static uint64_t user_level_up(const SolParameters *params)
         return SI_Error_AlreadyAtMaxLevel;
     }
 
-    // Check to make sure that the entry token is owned by the token owner account.  The entry may be staked, in which
+    // Check to make sure that the entry token is owned by the token owner account.  The entry may be bound, in which
     // case its token account is frozen.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, true)) {
         return SI_Error_InvalidAccount_First + 3;
@@ -103,19 +103,19 @@ static uint64_t user_level_up(const SolParameters *params)
         return SI_Error_InvalidAccount_First + 4;
     }
 
-    // If the entry is staked, harvest the Ki that its stake account has earned since the last harvest, before this
+    // If the entry is bound, harvest the Ki that its stake account has earned since the last harvest, before this
     // instruction can change the entry's level.  harvest_ki pays all unharvested rewards at the ki_factor of the
     // entry's current level, so if the level changed first, rewards earned at the old level would be paid at the new
     // level's ki_factor.  Harvesting here means rewards are always paid at the level at which they were earned.
     //
     // The harvested Ki goes to the Ki source account, which must be a Ki token account of the token owner (who has
     // signed), or else the token owner's associated Ki token account, which is created (paid for by the token owner)
-    // if Ki is harvested into it and it does not exist yet.  So a user who has never held Ki can level up a staked
+    // if Ki is harvested into it and it does not exist yet.  So a user who has never held Ki can level up a bound
     // entry using only the Ki that it has earned, in a single LevelUp.  Since it is minted before the Ki to apply is
     // burned, freshly harvested Ki can be applied by this same instruction.  If no level change results, nothing is
     // lost: the Ki is harvested as Harvest would have.
-    if (entry_state == SI_EntryState_OwnedAndStaked) {
-        // Check to make sure that the stake account passed in is actually staked in the entry
+    if (entry_state == SI_EntryState_OwnedAndBound) {
+        // Check to make sure that the stake account passed in is actually bound to the entry
         if (!SolPubkey_same(&(entry->owned.stake_account), stake_account->key)) {
             return SI_Error_InvalidAccount_First + 10;
         }
@@ -266,7 +266,7 @@ static uint64_t user_level_up(const SolParameters *params)
     }
 
     // Check to make sure that the ki source account passed in is really a ki account owned by the token owner.
-    // If the entry is staked and the account did not exist, harvest_ki created it if it harvested any Ki; if it
+    // If the entry is bound and the account did not exist, harvest_ki created it if it harvested any Ki; if it
     // harvested none, the account still does not exist.  An account that does not exist holds no Ki, so that is
     // reported as insufficient Ki rather than as a bad account, since that is the actual problem.
     if (!is_token_owner(ki_source_account, token_owner_account->key, &(Constants.ki_mint_pubkey), 0, false)) {

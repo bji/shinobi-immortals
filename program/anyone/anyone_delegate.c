@@ -5,9 +5,9 @@
 #include "util/util_stake.c"
 
 
-// Delegates the stake account of a staked entry to Shinobi Systems, if it is not actively delegated.
+// Delegates the stake account of a bound entry to Shinobi Systems, if it is not actively delegated.
 //
-// Stake accepts a stake account that is not delegated, or that is delegated to some other validator; in the latter
+// Bind accepts a stake account that is not delegated, or that is delegated to some other validator; in the latter
 // case it deactivates the stake account.  Such a stake account earns no Ki until it is delegated to Shinobi Systems,
 // which this instruction does.  A stake account delegated to Shinobi Systems can also end up deactivated without this
 // program doing it: anyone can deactivate it with the Stake program's DeactivateDelinquent instruction if the Shinobi
@@ -20,7 +20,7 @@
 // entry's Ki baseline is moved up by exactly as much as the delegated stake grows, which keeps the deposits out of
 // Ki, while keeping any Shinobi Systems rewards that were earned before the deactivation and not yet harvested owed
 // to the entry's owner.  This instruction cannot pay that Ki itself, since it is permissionless and has no Ki
-// destination; it is paid by the owner's next Harvest, LevelUp or Destake.
+// destination; it is paid by the owner's next Harvest, LevelUp or Release.
 
 static uint64_t anyone_delegate(const SolParameters *params)
 {
@@ -49,7 +49,7 @@ static uint64_t anyone_delegate(const SolParameters *params)
         return SI_Error_InvalidAccount_First + 0;
     }
 
-    // Ensure that the block is complete; cannot stake in a block that is not complete yet
+    // Ensure that the block is complete; cannot delegate in a block that is not complete yet
     if (!SI_block_is_complete(block)) {
         return SI_Error_BlockNotComplete;
     }
@@ -66,12 +66,12 @@ static uint64_t anyone_delegate(const SolParameters *params)
         return SI_Error_FailedToGetClock;
     }
 
-    // Check to make sure that the entry is staked
-    if (SI_entry_state(entry, block, clock.unix_timestamp) != SI_EntryState_OwnedAndStaked) {
-        return SI_Error_NotStaked;
+    // Check to make sure that the entry is bound
+    if (SI_entry_state(entry, block, clock.unix_timestamp) != SI_EntryState_OwnedAndBound) {
+        return SI_Error_NotBound;
     }
 
-    // Check to make sure that the stake account passed in is actually staked in the entry
+    // Check to make sure that the stake account passed in is actually bound to the entry
     if (!SolPubkey_same(&(entry->owned.stake_account), stake_account->key)) {
         return SI_Error_InvalidAccount_First + 2;
     }
@@ -82,7 +82,7 @@ static uint64_t anyone_delegate(const SolParameters *params)
         return SI_Error_InvalidAccount_First + 2;
     }
 
-    // If it's in a staked state and not deactivated, then it is delegated to Shinobi Systems: user_stake only leaves a
+    // If it's in a staked state and not deactivated, then it is delegated to Shinobi Systems: user_bind only leaves a
     // delegated stake account active if it is delegated to Shinobi Systems, and deactivates all others.  There is
     // nothing to do, and this is reported as an error so that the caller knows that nothing was done.
     if ((stake.state == StakeState_Stake) && (stake.stake.delegation.deactivation_epoch == UINT64_MAX)) {
@@ -90,18 +90,18 @@ static uint64_t anyone_delegate(const SolParameters *params)
     }
 
     // The only other states that are acceptable are Initialized, and delegated stake that has been deactivated.  A
-    // deactivated stake account is either one that user_stake deactivated because it was delegated to a different
+    // deactivated stake account is either one that user_bind deactivated because it was delegated to a different
     // validator, or one delegated to Shinobi Systems that was deactivated by the Stake program's DeactivateDelinquent
     // instruction.
     if ((stake.state != StakeState_Initialized) && (stake.state != StakeState_Stake)) {
         return SI_Error_InvalidAccount_First + 2;
     }
 
-    // Before re-delegating, count the epochs staked under the stake account's current delegation, which re-delegating
+    // Before re-delegating, count the epochs bound under the stake account's current delegation, which re-delegating
     // replaces.  This counts the epochs in which a delegation to Shinobi Systems was effective before it was
     // deactivated (by the Stake program's DeactivateDelinquent instruction), up to the current epoch.  The new
     // delegation's activation epoch is the current epoch, so it is counted from the next epoch on.
-    count_epochs_staked(&stake, entry, clock.epoch);
+    count_epochs_bound(&stake, entry, clock.epoch);
 
     // Before re-delegating, determine the Shinobi Systems staking rewards that the stake account has earned and that
     // have not been harvested yet: the amount by which its delegated stake exceeds the entry's Ki baseline.  This is

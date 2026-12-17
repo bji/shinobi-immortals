@@ -81,8 +81,8 @@ bool SI_entry_is_unveiled(const SI_Entry *entry);
 bool SI_entry_is_purchased(const SI_Entry *entry);
 
 
-// Returns true if [entry] is staked: if it holds a stake account
-bool SI_entry_is_staked(const SI_Entry *entry);
+// Returns true if [entry] is bound: if it holds a stake account
+bool SI_entry_is_bound(const SI_Entry *entry);
 
 
 // Returns the metadata of [entry] if it has been unveiled, or 0 (null) before then, when the metadata is not final
@@ -93,10 +93,10 @@ const SI_EntryMetadata *SI_entry_unveiled_metadata(const SI_Entry *entry);
 const SI_LevelMetadata *SI_entry_current_level_metadata(const SI_Entry *entry);
 
 
-// Returns true if the epochs_staked of [entry] is exact in epoch [current_epoch]: always if the entry is not staked,
+// Returns true if the epochs_bound of [entry] is exact in epoch [current_epoch]: always if the entry is not bound,
 // and otherwise if every epoch before the current one has been counted.  If it is not, the program's
-// UpdateEpochsStaked instruction brings it up to date.
-bool SI_entry_epochs_staked_is_current(const SI_Entry *entry, uint64_t current_epoch);
+// UpdateEpochsBound instruction brings it up to date.
+bool SI_entry_epochs_bound_is_current(const SI_Entry *entry, uint64_t current_epoch);
 
 
 // Returns the state of [entry] at time [unix_timestamp], exactly as the program decides it.  The specific pre-unveil

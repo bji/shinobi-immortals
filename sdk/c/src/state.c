@@ -116,7 +116,7 @@ bool SI_entry_is_purchased(const SI_Entry *entry)
 }
 
 
-bool SI_entry_is_staked(const SI_Entry *entry)
+bool SI_entry_is_bound(const SI_Entry *entry)
 {
     return !SI_is_all_zeroes(&(entry->owned.stake_account), sizeof(entry->owned.stake_account));
 }
@@ -140,9 +140,9 @@ const SI_LevelMetadata *SI_entry_current_level_metadata(const SI_Entry *entry)
 }
 
 
-bool SI_entry_epochs_staked_is_current(const SI_Entry *entry, uint64_t current_epoch)
+bool SI_entry_epochs_bound_is_current(const SI_Entry *entry, uint64_t current_epoch)
 {
-    return !SI_entry_is_staked(entry) || (entry->epochs_staked_counted_to_epoch >= current_epoch);
+    return !SI_entry_is_bound(entry) || (entry->epochs_bound_counted_to_epoch >= current_epoch);
 }
 
 
@@ -156,9 +156,9 @@ SI_EntryState SI_entry_state(const SI_Entry *entry, const SI_Block *block, SI_ti
 
     // If the entry has been unveiled ...
     if (SI_entry_is_unveiled(entry)) {
-        // If the entry has been purchased, it's owned, and possibly staked
+        // If the entry has been purchased, it's owned, and possibly bound
         if (SI_entry_is_purchased(entry)) {
-            return SI_entry_is_staked(entry) ? SI_EntryState_OwnedAndStaked : SI_EntryState_Owned;
+            return SI_entry_is_bound(entry) ? SI_EntryState_OwnedAndBound : SI_EntryState_Owned;
         }
         // Else the entry has not been purchased, but has been unveiled.  If it is configured to have an auction, then
         // it may still be in auction or post auction.

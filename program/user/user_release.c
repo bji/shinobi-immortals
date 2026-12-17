@@ -6,7 +6,7 @@
 #include "util/util_stake.c"
 
 
-static uint64_t user_destake(const SolParameters *params)
+static uint64_t user_release(const SolParameters *params)
 {
     // Declare accounts, which checks the permissions and identity of all accounts.  The accounts that are only used
     // to harvest Ki (6, 7 and 13) are declared here with no requirements, because they must not be able to cause a
@@ -36,12 +36,12 @@ static uint64_t user_destake(const SolParameters *params)
     DECLARE_ACCOUNTS_NUMBER(15);
 
     // Make sure that the input data is the correct size
-    if (params->data_len != sizeof(SI_DestakeData)) {
+    if (params->data_len != sizeof(SI_ReleaseData)) {
         return SI_Error_InvalidDataSize;
     }
 
     // Cast to instruction data
-    const SI_DestakeData *data = (SI_DestakeData *) params->data;
+    const SI_ReleaseData *data = (SI_ReleaseData *) params->data;
 
     // The no_ki_harvest flag must be exactly 0 or 1, so that a malformed transaction cannot be mistaken for a request
     // to forfeit Ki
@@ -86,7 +86,7 @@ static uint64_t user_destake(const SolParameters *params)
         return SI_Error_InvalidAccount_First + 1;
     }
 
-    // Ensure that the block is complete; cannot stake in a block that is not complete yet
+    // Ensure that the block is complete; cannot release in a block that is not complete yet
     if (!SI_block_is_complete(block)) {
         return SI_Error_BlockNotComplete;
     }
@@ -103,12 +103,12 @@ static uint64_t user_destake(const SolParameters *params)
         return SI_Error_FailedToGetClock;
     }
 
-    // Check to make sure that the entry is staked
-    if (SI_entry_state(entry, block, clock.unix_timestamp) != SI_EntryState_OwnedAndStaked) {
-        return SI_Error_NotStaked;
+    // Check to make sure that the entry is bound
+    if (SI_entry_state(entry, block, clock.unix_timestamp) != SI_EntryState_OwnedAndBound) {
+        return SI_Error_NotBound;
     }
 
-    // Check to make sure that the entry token is owned by the token owner account.  The entry is staked, so its token
+    // Check to make sure that the entry token is owned by the token owner account.  The entry is bound, so its token
     // account is frozen.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, true)) {
         return SI_Error_InvalidAccount_First + 4;
@@ -126,13 +126,13 @@ static uint64_t user_destake(const SolParameters *params)
         }
     }
 
-    // Check to make sure that the stake account passed in is actually staked in the entry
+    // Check to make sure that the stake account passed in is actually bound to the entry
     if (!SolPubkey_same(&(entry->owned.stake_account), stake_account->key)) {
         return SI_Error_InvalidAccount_First + 5;
     }
 
     // Harvest Ki, unless the instruction data says not to.  The stake account must be decoded if Ki is to be
-    // harvested.  If not, it is not required to be decodable; this allows a destake with no Ki harvest even if
+    // harvested.  If not, it is not required to be decodable; this allows a release with no Ki harvest even if
     // decoding the stake account would fail (which could occur if there were a change to the format of stake
     // accounts).
     Stake stake;
@@ -142,31 +142,31 @@ static uint64_t user_destake(const SolParameters *params)
             return SI_Error_InvalidAccount_First + 5;
         }
 
-        // This also brings the count of epochs staked up to date
+        // This also brings the count of epochs bound up to date
         harvest_ki(&stake, block, entry, ki_destination_account, token_owner_account->key,
                    funding_account->key, &clock, params->ka, params->ka_num);
     }
-    // Even without a harvest, count the epochs staked since they were last counted, if the stake account can be
+    // Even without a harvest, count the epochs bound since they were last counted, if the stake account can be
     // decoded; this is the last chance to count them.  If it cannot be decoded, they are forfeited, just as unharvested
     // Ki is.
     else if (stake_decoded) {
-        count_epochs_staked(&stake, entry, clock.epoch);
+        count_epochs_bound(&stake, entry, clock.epoch);
     }
 
     // Use stake account program to set all authorities to the token owner; must do this signed since the
     // program authority is currently the withdraw authority of the stake account
     set_stake_authorities_signed(stake_account->key, token_owner_account->key, params->ka, params->ka_num);
 
-    // The stake account has been returned, so thaw the token account that was frozen when the entry was staked; the
+    // The stake account has been returned, so thaw the token account that was frozen when the entry was bound; the
     // token can be transferred again.  This is skipped if the instruction data says not to, leaving the token account
-    // frozen until the token owner runs Thaw.  The token account of a staked entry is always frozen, but this is only
+    // frozen until the token owner runs Thaw.  The token account of a bound entry is always frozen, but this is only
     // done if it actually is, so that if it were somehow not frozen, the stake account could still be returned (the
     // SPL Token program fails an attempt to thaw an account that is not frozen).
     if (should_thaw_token && is_token_account_frozen(token_account)) {
         thaw_token_account(token_account->key, entry_mint_account->key, params->ka, params->ka_num);
     }
 
-    // No longer staked, all fields in owned should be zeroed out
+    // No longer bound, all fields in owned should be zeroed out
     sol_memset(&(entry->owned), 0, sizeof(entry->owned));
 
     return 0;

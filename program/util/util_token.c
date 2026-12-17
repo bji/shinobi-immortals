@@ -143,8 +143,8 @@ typedef struct __attribute__((packed))
 
 // Returns true only if [token_account] is a token account of the mint [mint_pubkey] that has at least [minimum_amount]
 // of tokens.  The token account must be in the Initialized state; if [allow_frozen] is true, then it may also be in
-// the Frozen state.  Only the token account that holds the token of a staked entry is ever frozen (see
-// freeze_token_account), so only checks that are made of an entry's token account while the entry may be staked pass
+// the Frozen state.  Only the token account that holds the token of a bound entry is ever frozen (see
+// freeze_token_account), so only checks that are made of an entry's token account while the entry may be bound pass
 // true for [allow_frozen].
 static bool is_token_account(const SolAccountInfo *token_account, const SolPubkey *mint_pubkey, uint64_t minimum_amount,
                              bool allow_frozen)
@@ -456,13 +456,13 @@ static void freeze_or_thaw_token_account(const SolPubkey *token_key, const SolPu
 }
 
 
-// Freezes the token account that holds an entry's token.  This is done for as long as a stake account is staked to
+// Freezes the token account that holds an entry's token.  This is done for as long as a stake account is bound to
 // the entry (i.e. for as long as this program holds the authorities of a stake account on behalf of the token's
 // owner).  A frozen token account cannot have its tokens transferred or burned, cannot be closed, and cannot have
 // its owner changed, by its owner or by any delegate.  This ensures that:
 // - The token cannot be burned, or sent somewhere that nobody can sign for, while a stake account is held for it,
 //   either of which would leave the stake account locked in this program forever; and
-// - The token cannot be sold or given away with a stake account attached to it.  An entry must be destaked, which
+// - The token cannot be sold or given away with a stake account attached to it.  An entry must be released, which
 //   returns the stake account to the token's current owner, before its token can change hands.
 static void freeze_token_account(const SolPubkey *token_key, const SolPubkey *mint_key,
                                  const SolAccountInfo *transaction_accounts, int transaction_accounts_len)

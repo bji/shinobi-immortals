@@ -116,7 +116,7 @@ pub fn solxact_pda(program: &Address, seeds: &[String]) -> (Address, u8) {
 // Entries ------------------------------------------------------------------------------------------------------------
 
 /// Returns an entry, as read from its account, of entry `entry_index` of the block `block_number` of group
-/// `group_number`, with the addresses that the program gives it; staked with `stake_account` if that is given
+/// `group_number`, with the addresses that the program gives it; bound to `stake_account` if that is given
 pub fn make_entry(group_number: u32, block_number: u32, entry_index: u16, stake_account: Option<&Address>) -> Entry {
     let block = pda::block_address(group_number, block_number);
     let mint = pda::entry_mint_address(&block, entry_index);

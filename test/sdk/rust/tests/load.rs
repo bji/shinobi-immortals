@@ -146,11 +146,11 @@ fn genuine_immortals_are_verified() {
     let token = token_account(&entry.mint_pubkey, &wallet, 1, 1);
     assert_eq!(verify_all_ways(&entry_account, &token, &wallet), Ok(entry));
 
-    // Held in a frozen token account, as a staked Immortal is
-    let mut staked = entry;
-    staked.owned.stake_account = rng.address();
+    // Held in a frozen token account, as a bound Immortal is
+    let mut bound = entry;
+    bound.owned.stake_account = rng.address();
     let frozen = token_account(&entry.mint_pubkey, &wallet, 1, 2);
-    assert_eq!(verify_all_ways(&self::entry_account(&staked), &frozen, &wallet), Ok(staked));
+    assert_eq!(verify_all_ways(&self::entry_account(&bound), &frozen, &wallet), Ok(bound));
     assert!(load::read_token_account(&frozen.owner, &frozen.data).unwrap().is_frozen);
 }
 
@@ -298,14 +298,14 @@ fn entry_methods() {
     level.uri[0] = 0xff;
     assert_eq!(level.uri(), None, "invalid UTF-8");
 
-    // epochs_staked is always current for an entry that is not staked; for a staked one, once it has been counted to
+    // epochs_bound is always current for an entry that is not bound; for a bound one, once it has been counted to
     // the current epoch
-    entry.epochs_staked_counted_to_epoch = 100;
-    assert!(entry.epochs_staked_is_current(500));
+    entry.epochs_bound_counted_to_epoch = 100;
+    assert!(entry.epochs_bound_is_current(500));
     entry.owned.stake_account = rng.address();
-    assert!(entry.is_staked());
-    assert!(entry.epochs_staked_is_current(100));
-    assert!(!entry.epochs_staked_is_current(101));
+    assert!(entry.is_bound());
+    assert!(entry.epochs_bound_is_current(100));
+    assert!(!entry.epochs_bound_is_current(101));
 }
 
 
@@ -349,7 +349,7 @@ fn entry_states() {
     entry.purchase_price_lamports = 7;
     assert_eq!(entry.state(None, now + 100), EntryState::Owned);
     entry.owned.stake_account = rng.address();
-    assert_eq!(entry.state(None, now + 100), EntryState::OwnedAndStaked);
+    assert_eq!(entry.state(None, now + 100), EntryState::OwnedAndBound);
 
     // Reauthorized overrides everything
     entry.reauthorized = 1;

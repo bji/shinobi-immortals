@@ -9,7 +9,7 @@ SHA2561=`compute_metadata_sha256 $METADATA $SALT1`
 SHA2562=`compute_metadata_sha256 $METADATA $SALT2`
 
 
-# This must be set so that user_stake_tx.sh will use the correct vote account
+# This must be set so that user_bind_tx.sh will use the correct vote account
 export SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY
 
 
@@ -83,9 +83,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user1 stake entry 0
+    # rich_user1 bind entry 0
     assert special_reauthorize_setup_18_0_i                                                                          \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 18 0 0 $LEDGER/delegated6_stake.json                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -97,9 +97,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user2 stake entry 1
+    # rich_user2 bind entry 1
     assert special_reauthorize_setup_18_0_k                                                                          \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER2_PUBKEY 18 0 1 $LEDGER/delegated6_stake2.json                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -112,8 +112,8 @@ if [ -z "$TESTS" ]; then
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
 
-    # 18 0 0 is owned and staked by rich_user1
-    # 18 0 1 is owned and staked by rich_user2
+    # 18 0 0 is owned and bound by rich_user1
+    # 18 0 1 is owned and bound by rich_user2
     # 18 0 2 is owned by rich_user1
 
     # Sleep for an epoch to ensure that delegations all take effect
@@ -344,9 +344,9 @@ if should_run_test special_reauthorize_bad_flag; then
 fi
 
 
-# Not reauthorizing metadata, on an entry that is not staked: there is nothing to do, so this must fail
-if should_run_test special_reauthorize_stake_only_not_staked; then
-    assert_fail special_reauthorize_stake_only_not_staked                                                            \
+# Not reauthorizing metadata, on an entry that is not bound: there is nothing to do, so this must fail
+if should_run_test special_reauthorize_stake_only_not_bound; then
+    assert_fail special_reauthorize_stake_only_not_bound                                                            \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x403'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
          $RICH_USER1_PUBKEY $ADMIN_PUBKEY $RICH_USER1_PUBKEY 18 0 2 $SYSTEM_PROGRAM_PUBKEY $RICH_USER1_PUBKEY false  \
@@ -393,7 +393,7 @@ if should_run_test special_reauthorize_success; then
         echo "$WITHDRAW_AUTHORITY"
         exit 1
     fi
-    # The token account, which was frozen while the entry was staked, must have been thawed (state 1)
+    # The token account, which was frozen while the entry was bound, must have been thawed (state 1)
     if [ "`get_token_account_state $MINT_PUBKEY $RICH_USER1_PUBKEY`" != "1" ]; then
         echo "FAIL: special_reauthorize_success: token account was not thawed"
         exit 1
@@ -420,7 +420,7 @@ if should_run_test special_reauthorize_success; then
         echo "$UPDATE_AUTHORITY"
         exit 1
     fi
-    # The freeze authority of the entry mint moves with the metadata authority for an entry that is not staked too
+    # The freeze authority of the entry mint moves with the metadata authority for an entry that is not bound too
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 2 ]`
     if ! mint_freeze_authority_is $MINT_PUBKEY $RICH_USER1_PUBKEY; then
         echo "FAIL: special_reauthorize_success: mint freeze authority was not passed to the new authority"
@@ -436,9 +436,9 @@ if should_run_test special_reauthorize_stake_only_success; then
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER2_PUBKEY`
-    # The entry is staked, so its token account must be frozen (state 2) beforehand
+    # The entry is bound, so its token account must be frozen (state 2) beforehand
     if [ "`get_token_account_state $MINT_PUBKEY $RICH_USER2_PUBKEY`" != "2" ]; then
-        echo "FAIL: special_reauthorize_stake_only_success: token account of a staked entry is not frozen"
+        echo "FAIL: special_reauthorize_stake_only_success: token account of a bound entry is not frozen"
         exit 1
     fi
     # The state account is passed (read-only) in place of the metadata account, to demonstrate that the metadata
@@ -511,7 +511,7 @@ if should_run_test special_reauthorize_stake_only_success; then
         exit 1
     fi
 
-    # The entry is no longer staked, so a second stake-only reauthorize has nothing to do and must fail
+    # The entry is no longer bound, so a second stake-only reauthorize has nothing to do and must fail
     assert_fail special_reauthorize_stake_only_success                                                               \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x403'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/special_reauthorize_tx.sh                                        \
@@ -552,11 +552,11 @@ if should_run_test special_reauthorize_retired; then
         exit 1
     fi
 
-    # It cannot be staked again, even though rich_user1 owns both the token and the stake account
-    # 0x402 = 1026 = Error_NotStakeable
+    # It cannot be bound again, even though rich_user1 owns both the token and the stake account
+    # 0x402 = 1026 = Error_NotBindable
     assert_fail special_reauthorize_retired_stake                                                                    \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x402'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 18 0 0 $LEDGER/delegated6_stake.json                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \

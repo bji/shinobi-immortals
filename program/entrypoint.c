@@ -39,15 +39,15 @@
 #include "user/user_refund.c"
 #include "user/user_bid.c"
 #include "user/user_claim_losing.c"
-#include "user/user_stake.c"
-#include "user/user_destake.c"
+#include "user/user_bind.c"
+#include "user/user_release.c"
 #include "user/user_thaw.c"
 #include "user/user_harvest.c"
 #include "user/user_level_up.c"
 
 #include "anyone/anyone_settle_winning_bid.c"
 #include "anyone/anyone_delegate.c"
-#include "anyone/anyone_update_epochs_staked.c"
+#include "anyone/anyone_update_epochs_bound.c"
 #include "anyone/anyone_measure_reward_rate.c"
 
 #include "special/special_reauthorize.c"
@@ -117,11 +117,11 @@ uint64_t entrypoint(const uint8_t *input)
     case SI_Instruction_ClaimLosing:
         return user_claim_losing(&params);
 
-    case SI_Instruction_Stake:
-        return user_stake(&params);
+    case SI_Instruction_Bind:
+        return user_bind(&params);
 
-    case SI_Instruction_Destake:
-        return user_destake(&params);
+    case SI_Instruction_Release:
+        return user_release(&params);
 
     case SI_Instruction_Thaw:
         return user_thaw(&params);
@@ -138,8 +138,8 @@ uint64_t entrypoint(const uint8_t *input)
     case SI_Instruction_Delegate:
         return anyone_delegate(&params);
 
-    case SI_Instruction_UpdateEpochsStaked:
-        return anyone_update_epochs_staked(&params);
+    case SI_Instruction_UpdateEpochsBound:
+        return anyone_update_epochs_bound(&params);
 
     case SI_Instruction_MeasureRewardRate:
         return anyone_measure_reward_rate(&params);

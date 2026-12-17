@@ -48,10 +48,10 @@ pub enum InstructionCode {
     Bid = 11,
     /// [`claim_losing`]
     ClaimLosing = 12,
-    /// [`stake`]
-    Stake = 13,
-    /// [`destake`]
-    Destake = 14,
+    /// [`bind`]
+    Bind = 13,
+    /// [`release`]
+    Release = 14,
     /// [`thaw`]
     Thaw = 15,
     /// [`harvest`]
@@ -62,8 +62,8 @@ pub enum InstructionCode {
     SettleWinningBid = 18,
     /// [`delegate`]
     Delegate = 19,
-    /// [`update_epochs_staked`]
-    UpdateEpochsStaked = 20,
+    /// [`update_epochs_bound`]
+    UpdateEpochsBound = 20,
     /// [`measure_reward_rate`]
     MeasureRewardRate = 21,
     /// [`reauthorize`]
@@ -604,10 +604,10 @@ pub fn claim_losing(entry: &Entry, wallet: &Address, keep_bid_marker: bool) -> I
 }
 
 
-/// Stake: stakes `entry` with the stake account `stake_account`, which is delegated to Shinobi Systems and whose
+/// Bind: binds `entry` to the stake account `stake_account`, which is delegated to Shinobi Systems and whose
 /// authorities pass to the program.  `wallet` must own the entry's token, in its associated token account (which is
-/// frozen while the entry is staked), and be the stake account's withdraw authority.  (`scripts/user_stake_tx.sh`)
-pub fn stake(entry: &Entry, stake_account: &Address, wallet: &Address) -> Instruction {
+/// frozen while the entry is bound), and be the stake account's withdraw authority.  (`scripts/user_bind_tx.sh`)
+pub fn bind(entry: &Entry, stake_account: &Address, wallet: &Address) -> Instruction {
     let accounts = alloc::vec![
         account(&entry.block_pubkey, false, false),
         account(&entry_address_of(entry), false, true),
@@ -628,14 +628,14 @@ pub fn stake(entry: &Entry, stake_account: &Address, wallet: &Address) -> Instru
         account(&id::SPL_TOKEN_PROGRAM, false, false),
     ];
 
-    instruction(accounts, alloc::vec![InstructionCode::Stake as u8])
+    instruction(accounts, alloc::vec![InstructionCode::Bind as u8])
 }
 
 
-/// Destake: returns the stake account of `entry` to `wallet`, which owns the entry's token, harvesting its Ki (unless
+/// Release: returns the stake account of `entry` to `wallet`, which owns the entry's token, harvesting its Ki (unless
 /// `no_ki_harvest`) and thawing its token account (unless `no_thaw`).  The flags exist so that a stake account can
-/// always be recovered, even if harvesting or thawing were ever to fail.  (`scripts/user_destake_tx.sh`)
-pub fn destake(entry: &Entry, wallet: &Address, no_ki_harvest: bool, no_thaw: bool) -> Instruction {
+/// always be recovered, even if harvesting or thawing were ever to fail.  (`scripts/user_release_tx.sh`)
+pub fn release(entry: &Entry, wallet: &Address, no_ki_harvest: bool, no_thaw: bool) -> Instruction {
     let accounts = alloc::vec![
         // The funding account, which pays for the Ki destination account if it does not exist yet
         account(wallet, true, true),
@@ -660,12 +660,12 @@ pub fn destake(entry: &Entry, wallet: &Address, no_ki_harvest: bool, no_thaw: bo
     ];
 
     // The instruction code, then the no_ki_harvest flag, then the no_thaw flag
-    instruction(accounts, alloc::vec![InstructionCode::Destake as u8, no_ki_harvest as u8, no_thaw as u8])
+    instruction(accounts, alloc::vec![InstructionCode::Release as u8, no_ki_harvest as u8, no_thaw as u8])
 }
 
 
-/// Thaw: thaws `wallet`'s token account for `entry`, if it was left frozen by a Destake with `no_thaw`.  Only possible
-/// while the entry is not staked.  (`scripts/user_thaw_tx.sh`)
+/// Thaw: thaws `wallet`'s token account for `entry`, if it was left frozen by a Release with `no_thaw`.  Only possible
+/// while the entry is not bound.  (`scripts/user_thaw_tx.sh`)
 pub fn thaw(entry: &Entry, wallet: &Address) -> Instruction {
     let accounts = alloc::vec![
         account(&entry.block_pubkey, false, false),
@@ -731,7 +731,7 @@ pub fn level_up(entry: &Entry, ki_to_apply: u64, wallet: &Address) -> Instructio
         account(&id::AUTHORITY, false, false),
         account(&id::SPL_TOKEN_PROGRAM, false, false),
         account(&id::METAPLEX_PROGRAM, false, false),
-        // The entry's stake account; all zeroes (the system program's address) if it is not staked, which is the
+        // The entry's stake account; all zeroes (the system program's address) if it is not bound, which is the
         // placeholder that LevelUp expects
         account(&entry.owned.stake_account, false, false),
         account(&id::SYSTEM_PROGRAM, false, false),
@@ -812,18 +812,18 @@ pub fn delegate(entry: &Entry) -> Instruction {
 }
 
 
-/// UpdateEpochsStaked: brings the `epochs_staked` of `entry` up to date.  A transaction can include this before
-/// another program's instruction (a game's, say), after which that program can rely on `epochs_staked` being exact
-/// (see [`Entry::epochs_staked_is_current`]).  (`scripts/anyone_update_epochs_staked_tx.sh`)
-pub fn update_epochs_staked(entry: &Entry) -> Instruction {
+/// UpdateEpochsBound: brings the `epochs_bound` of `entry` up to date.  A transaction can include this before
+/// another program's instruction (a game's, say), after which that program can rely on `epochs_bound` being exact
+/// (see [`Entry::epochs_bound_is_current`]).  (`scripts/anyone_update_epochs_bound_tx.sh`)
+pub fn update_epochs_bound(entry: &Entry) -> Instruction {
     let accounts = alloc::vec![
         account(&entry_address_of(entry), false, true),
-        // The entry's stake account; all zeroes (the system program's address) if it is not staked, which
-        // UpdateEpochsStaked does not use
+        // The entry's stake account; all zeroes (the system program's address) if it is not bound, which
+        // UpdateEpochsBound does not use
         account(&entry.owned.stake_account, false, false),
     ];
 
-    instruction(accounts, alloc::vec![InstructionCode::UpdateEpochsStaked as u8])
+    instruction(accounts, alloc::vec![InstructionCode::UpdateEpochsBound as u8])
 }
 
 
@@ -862,10 +862,10 @@ pub fn measure_reward_rate(require_measured: bool) -> Instruction {
 /// ReAuthorize: moves `entry` to being managed by another program, which needs the signatures of both `admin` and
 /// `token_owner` (who owns the entry's token, held in `token`, or if `None`, in their associated token account).
 ///
-/// If the entry is staked, its stake account is returned to `token_owner`, and its token account thawed, as Destake
+/// If the entry is bound, its stake account is returned to `token_owner`, and its token account thawed, as Release
 /// would (but without harvesting Ki; a Harvest instruction may come first).  If `new_metadata_authority` is given,
 /// the entry's Metaplex metadata update authority and its mint's freeze authority pass to it, and the entry is
-/// retired from this program.  If it is `None`, only the stake account is returned (so the entry must be staked); this
+/// retired from this program.  If it is `None`, only the stake account is returned (so the entry must be bound); this
 /// exists so that a stake account can be recovered even if the Metaplex program were ever to fail.
 /// (`scripts/special_reauthorize_tx.sh`)
 pub fn reauthorize(entry: &Entry, admin: &Address, token_owner: &Address, new_metadata_authority: Option<&Address>,
@@ -878,13 +878,13 @@ pub fn reauthorize(entry: &Entry, admin: &Address, token_owner: &Address, new_me
         // The admin, who must sign
         account(admin, true, false),
         account(&entry_address_of(entry), false, true),
-        // The token owner, who must sign, and who receives the stake account if the entry is staked
+        // The token owner, who must sign, and who receives the stake account if the entry is bound
         account(token_owner, true, false),
-        // The token account holding the entry's token, which is thawed if the entry is staked
+        // The token account holding the entry's token, which is thawed if the entry is bound
         account(&token, false, true),
         // The entry's Metaplex metadata, whose update authority is changed
         account(&entry.metaplex_metadata_pubkey, false, true),
-        // The entry's stake account; all zeroes if it is not staked, which the program ignores
+        // The entry's stake account; all zeroes if it is not bound, which the program ignores
         account(&entry.owned.stake_account, false, true),
         account(&id::AUTHORITY, false, false),
         account(&id::CLOCK_SYSVAR, false, false),

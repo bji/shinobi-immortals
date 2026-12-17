@@ -56,7 +56,7 @@ static uint64_t user_claim_losing(const SolParameters *params)
         // For the following states, it is possible that there was an auction that this bidder bid on
     case SI_EntryState_WaitingToBeClaimed:
     case SI_EntryState_Owned:
-    case SI_EntryState_OwnedAndStaked:
+    case SI_EntryState_OwnedAndBound:
         // A reauthorized entry is retired from this program, but a losing bidder's lamports are still held in their
         // bid account and must always be reclaimable, so it is treated here exactly as an owned entry is
     case SI_EntryState_Reauthorized:

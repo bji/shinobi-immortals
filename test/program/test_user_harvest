@@ -13,7 +13,7 @@ SHA2561=`compute_metadata_sha256 $METADATA $SALT1`
 SHA2562=`compute_metadata_sha256 $METADATA $SALT2`
 
 
-# This must be set so that user_stake_tx.sh will use the correct vote account
+# This must be set so that user_bind_tx.sh will use the correct vote account
 export SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY
 
 
@@ -84,9 +84,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user1 stake entry 0
+    # rich_user1 bind entry 0
     assert user_harvest_setup_15_0_i                                                                                 \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 15 0 0 $LEDGER/delegated3_stake.json                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -98,9 +98,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user2 stake entry 1
+    # rich_user2 bind entry 1
     assert user_harvest_setup_15_0_k                                                                                 \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER2_PUBKEY 15 0 1 $LEDGER/delegated3_stake2.json                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -113,8 +113,8 @@ if [ -z "$TESTS" ]; then
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
 
-    # 15 0 0 is owned and staked by rich_user1
-    # 15 0 1 is owned and staked by rich_user2
+    # 15 0 0 is owned and bound by rich_user1
+    # 15 0 1 is owned and bound by rich_user2
     # 15 0 2 is owned by rich_user1
     
 fi
@@ -169,8 +169,8 @@ if should_run_test user_harvest_unowned_entry; then
 fi
 
 
-# Unstaked entry
-if should_run_test user_harvest_unstaked_entry; then
+# Unbound entry
+if should_run_test user_harvest_unbound_entry; then
     assert_fail user_harvest_unowned_entry                                                                           \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x403'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_harvest_tx.sh                                               \
@@ -181,7 +181,7 @@ if should_run_test user_harvest_unstaked_entry; then
 fi
 
 
-# Incorrect stake account (not staked to entry)
+# Incorrect stake account (not bound to entry)
 if should_run_test user_harvest_incorrect_stake; then
     assert_fail user_harvest_incorrect_stake                                                                         \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x451'                     \
@@ -285,15 +285,15 @@ function ki_supply ()
 }
 
 
-# Destake with the no_ki_harvest flag set.  These tests of Destake are here, and not in test_user_destake, because
+# Release with the no_ki_harvest flag set.  These tests of Release are here, and not in test_user_release, because
 # the entries of this file are the ones that earn Ki: their metadata has a nonzero Ki factor.
 #
-# Entry 15 0 1 is staked by rich_user2 with delegated3_stake2, and has never been harvested, so it has Ki to harvest.
-# It is destaked with no_ki_harvest set, and with accounts in the Ki destination, Ki mint and Associated Token
+# Entry 15 0 1 is bound by rich_user2 to delegated3_stake2, and has never been harvested, so it has Ki to harvest.
+# It is released with no_ki_harvest set, and with accounts in the Ki destination, Ki mint and Associated Token
 # Account program slots that have nothing to do with Ki, none of them writable.  This must succeed,
 # mint no Ki, take nothing from the stake account, and return it.
-if should_run_test user_destake_no_ki_harvest; then
-    TEST_NAME=user_destake_no_ki_harvest
+if should_run_test user_release_no_ki_harvest; then
+    TEST_NAME=user_release_no_ki_harvest
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 15 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
@@ -315,10 +315,10 @@ if should_run_test user_destake_no_ki_harvest; then
         exit 1
     fi
 
-    # First, a Destake that does harvest the Ki, but to someone else: the associated Ki token account of rich_user1.  As
-    # with Harvest, Ki can only go to the token owner, so this is rejected, and the entry remains staked.
+    # First, a Release that does harvest the Ki, but to someone else: the associated Ki token account of rich_user1.  As
+    # with Harvest, Ki can only go to the token owner, so this is rejected, and the entry remains bound.
     OTHER_KI_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
-    assert_fail user_destake_other_ki_destination                                                                    \
+    assert_fail user_release_other_ki_destination                                                                    \
     'Transaction simulation failed: Error processing Instruction 0: Provided seeds do not result in a valid address' \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER2_PUBKEY                                                                              \
@@ -338,7 +338,7 @@ if should_run_test user_destake_no_ki_harvest; then
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $MINT_PUBKEY                                                                                      \
-           // Instruction code 14 = Destake //                                                                       \
+           // Instruction code 14 = Release //                                                                       \
            u8 14                                                                                                     \
            // Harvest Ki, and thaw the token account //                                                              \
            u8 0 u8 0"                                                                                                \
@@ -371,7 +371,7 @@ if should_run_test user_destake_no_ki_harvest; then
            // Associated Token Account program: not that program //                                                  \
            account $RENT_SYSVAR_PUBKEY                                                                               \
            account $MINT_PUBKEY                                                                                      \
-           // Instruction code 14 = Destake //                                                                       \
+           // Instruction code 14 = Release //                                                                       \
            u8 14                                                                                                     \
            // no_ki_harvest flag: 1 = do not harvest Ki //                                                           \
            u8 1                                                                                                      \
@@ -408,15 +408,15 @@ if should_run_test user_destake_no_ki_harvest; then
 fi
 
 
-# The same, as scripts/user_destake_tx.sh does it when given no_ki_harvest: with the real Ki accounts in place.  Entry
-# 15 0 0 is staked by rich_user1 with delegated3_stake.
-if should_run_test user_destake_no_ki_harvest_script; then
-    TEST_NAME=user_destake_no_ki_harvest_script
+# The same, as scripts/user_release_tx.sh does it when given no_ki_harvest: with the real Ki accounts in place.  Entry
+# 15 0 0 is bound by rich_user1 to delegated3_stake.
+if should_run_test user_release_no_ki_harvest_script; then
+    TEST_NAME=user_release_no_ki_harvest_script
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 15 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     KI_SUPPLY_BEFORE=`ki_supply`
     assert $TEST_NAME                                                                                                \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_destake_tx.sh                                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_release_tx.sh                                               \
          $RICH_USER1_PUBKEY 15 0 0 $DELEGATED_STAKE_PUBKEY no_ki_harvest                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \

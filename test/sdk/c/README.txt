@@ -20,7 +20,7 @@ run_tests.sh checks that:
 
   - The test program, test_sdk.c, builds with each compiler, and the example game, example_game.c, builds for the
     Solana target.  The example verifies a player's Immortal as a game should, and has the program bring its
-    epochs_staked up to date by invoking it; it is an example for game authors as much as a test.
+    epochs_bound up to date by invoking it; it is an example for game authors as much as a test.
 
   - test_sdk's self tests pass, with each compiler's build: SHA-256 against the published test vectors of FIPS 180-4
     (and two more, of exactly one block and of a whole block of padding, whose hashes are those that Python's hashlib

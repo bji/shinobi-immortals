@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# Tests for current_issues.txt issue 6: destaking, and harvesting from, a stake account that Stake deactivated
+# Tests for current_issues.txt issue 6: releasing, and harvesting from, a stake account that Bind deactivated
 # because it was delegated to a validator other than Shinobi Systems.
 #
-# Usage: SOURCE=<root of the Shinobi Immortals source> test/program/test_destake_deactivated_elsewhere.sh
+# Usage: SOURCE=<root of the Shinobi Immortals source> test/program/test_release_deactivated_elsewhere.sh
 #
 # This runs on its own test validator, separately from test/program/test.sh, because it needs something the shared suite
 # cannot provide: a validator other than Shinobi Systems that pays staking rewards.  The test validator is the only
@@ -11,10 +11,10 @@
 # built (via SEPARATE_SHINOBI_SYSTEMS_VOTE, see setup in test/program/common) to treat a new, non-voting vote account as
 # Shinobi Systems, and the test validator plays the part of the other validator.
 #
-# The situation under test is the one that issue 6 describes: a user stakes an entry with a stake account that is
-# active at another validator.  Stake deactivates it, and records the entry's Ki baseline from its delegated stake.
+# The situation under test is the one that issue 6 describes: a user binds an entry to a stake account that is
+# active at another validator.  Bind deactivates it, and records the entry's Ki baseline from its delegated stake.
 # The account still earns that validator's rewards for the epoch in which it was deactivated, so at the next epoch its
-# delegated stake is above the baseline.  Harvest must not mint Ki on those rewards, and Destake must return the stake
+# delegated stake is above the baseline.  Harvest must not mint Ki on those rewards, and Release must return the stake
 # account untouched: no Ki is earned on rewards from a validator other than Shinobi Systems.  (A stake account that is
 # delegated to Shinobi Systems, and was deactivated by the Stake program's DeactivateDelinquent instruction, does still
 # earn Ki on the rewards that it earned at Shinobi Systems; see is_delegated_to_shinobi_systems in util_ki.c.)
@@ -41,7 +41,7 @@ export SEPARATE_SHINOBI_SYSTEMS_VOTE=1
 
 setup
 
-# The vote account that the user's stake accounts are delegated to before being staked: the test validator's, which
+# The vote account that the user's stake accounts are delegated to before being bound: the test validator's, which
 # from the program's point of view is a validator other than Shinobi Systems
 OTHER_VOTE_PUBKEY=$VOTE_PUBKEY
 
@@ -149,7 +149,7 @@ function check_stake ()
 }
 
 
-# Prints a one-line snapshot of everything that a harvest or destake must leave unchanged other than the entry's
+# Prints a one-line snapshot of everything that a harvest or release must leave unchanged other than the entry's
 # owned struct and the stake account's authorities: the stake account's delegated stake and lamports, and
 # rich_user1's Ki balance
 function balances_snapshot ()
@@ -168,7 +168,7 @@ function entry_owned ()
 }
 
 
-# Checks the preconditions that make a test of stake account $2, staked in entry $3, meaningful: its delegated stake
+# Checks the preconditions that make a test of stake account $2, bound to entry $3, meaningful: its delegated stake
 # is above the entry's Ki baseline by enough that, without the fix, the program would mint a nonzero amount of Ki.
 # Fails test $1 if not.
 function check_rewards_owed ()
@@ -191,10 +191,10 @@ function check_rewards_owed ()
 }
 
 
-# Destakes entry $2 with stake account $3, and checks that the destake succeeded and did nothing other than return
+# Releases entry $2 with stake account $3, and checks that the release succeeded and did nothing other than return
 # the stake account to rich_user1 and clear the entry's owned struct: no stake moved, and no Ki minted.  The stake
 # account must still be delegated to vote account $4. Fails test $1 if not.
-function destake_and_check ()
+function release_and_check ()
 {
     local TEST_NAME=$1
     local ENTRY_INDEX=$2
@@ -204,7 +204,7 @@ function destake_and_check ()
 
     local BEFORE=`balances_snapshot $STAKE_PUBKEY`
     assert $TEST_NAME                                                                                                \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_destake_tx.sh                                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_release_tx.sh                                               \
          $RICH_USER1_PUBKEY 1 0 $ENTRY_INDEX $STAKE_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -217,7 +217,7 @@ function destake_and_check ()
     fi
     # The stake account belongs to the user again, and is otherwise as it was
     check_stake $TEST_NAME $STAKE_PUBKEY $EXPECTED_VOTE_PUBKEY $RICH_USER1_PUBKEY $5
-    # The entry is no longer staked: its owned struct is all zeroes
+    # The entry is no longer bound: its owned struct is all zeroes
     if [ "`entry_owned $ENTRY_PUBKEY | base64 -d | od -An -tx1 -v | tr -d ' 0\n'`" != "" ]; then
         fail_test $TEST_NAME "entry's owned fields were not cleared"
     fi
@@ -245,7 +245,7 @@ SHA2561=`compute_metadata_sha256 $METADATA $SALT1`
 SHA2562=`compute_metadata_sha256 $METADATA $SALT2`
 
 # Initialize the program
-assert destake_deactivated_setup_initialize                                                                          \
+assert release_deactivated_setup_initialize                                                                          \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY SHINOBI_SYSTEMS_VOTE_PUBKEY=$SHINOBI_SYSTEMS_VOTE_PUBKEY                             \
      $SOURCE/scripts/super_initialize_tx.sh $SUPERUSER_PUBKEY $ADMIN_PUBKEY 490                                      \
     | solxact hash l                                                                                                 \
@@ -253,9 +253,9 @@ assert destake_deactivated_setup_initialize                                     
     | solxact submit l 2>&1`
 
 # Create three stake accounts owned by rich_user1, delegated to the other validator (the test validator):
-# - elsewhere_stake_a: tests destaking after Stake deactivates it, without being redelegated
-# - elsewhere_stake_b: tests destaking after the crank redelegates it to Shinobi Systems
-# - elsewhere_stake_c: tests destaking in the same epoch that Stake deactivates it
+# - elsewhere_stake_a: tests releasing after Bind deactivates it, without being redelegated
+# - elsewhere_stake_b: tests releasing after the crank redelegates it to Shinobi Systems
+# - elsewhere_stake_c: tests releasing in the same epoch that Bind deactivates it
 for i in a b c; do
     make_stake_account $LEDGER/rich_user1.json $LEDGER/elsewhere_stake_$i.json 1000
     echo "Delegating $LEDGER/elsewhere_stake_$i.json to the other validator"
@@ -267,7 +267,7 @@ ELSEWHERE_STAKE_B_PUBKEY=`solxact pubkey $LEDGER/elsewhere_stake_b.json`
 ELSEWHERE_STAKE_C_PUBKEY=`solxact pubkey $LEDGER/elsewhere_stake_c.json`
 
 # Create block 1 0: complete and unveiled, with three entries
-assert destake_deactivated_setup_create_block                                                                        \
+assert release_deactivated_setup_create_block                                                                        \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                             \
      $ADMIN_PUBKEY 1 0 3 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                                \
      \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                            \
@@ -275,13 +275,13 @@ assert destake_deactivated_setup_create_block                                   
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
 # Add the entries two then one, since adding three in one transaction exceeds the compute limit
-assert destake_deactivated_setup_add_entries_a                                                                       \
+assert release_deactivated_setup_add_entries_a                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                     \
      $ADMIN_PUBKEY 1 0 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                                 \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
-assert destake_deactivated_setup_add_entries_b                                                                       \
+assert release_deactivated_setup_add_entries_b                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                     \
      $ADMIN_PUBKEY 1 0 "http://foo.bar.com" none 2 $SHA2562                                                          \
     | solxact hash l                                                                                                 \
@@ -289,7 +289,7 @@ assert destake_deactivated_setup_add_entries_b                                  
     | solxact submit l 2>&1`
 # Set the metadata of each entry
 for i in 0 1 2; do
-    assert destake_deactivated_setup_set_metadata_$i                                                                 \
+    assert release_deactivated_setup_set_metadata_$i                                                                 \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 1 0 $i 0 $METADATA_HEAD                                                                       \
         | solxact hash l                                                                                             \
@@ -297,7 +297,7 @@ for i in 0 1 2; do
         | solxact submit l 2>&1`
 done
 # Unveil the entries
-assert destake_deactivated_setup_unveil                                                                              \
+assert release_deactivated_setup_unveil                                                                              \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                           \
      $ADMIN_PUBKEY 1 0 0 $SALT0 $SALT1 $SALT2                                                                        \
     | solxact hash l                                                                                                 \
@@ -305,7 +305,7 @@ assert destake_deactivated_setup_unveil                                         
     | solxact submit l 2>&1`
 # rich_user1 buys each entry
 for i in 0 1 2; do
-    assert destake_deactivated_setup_buy_$i                                                                          \
+    assert release_deactivated_setup_buy_$i                                                                          \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 1 0 $i \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
@@ -316,18 +316,18 @@ done
 # Wait until the next epoch, so that the stake accounts are fully active at the other validator
 sleep_until_next_epoch
 
-# Stake entries 0 and 1 with elsewhere_stake_a and elsewhere_stake_b.  Both are active at the other validator, so
-# Stake takes over their authorities and deactivates them, and sets the entries' Ki baselines to their delegated
+# Bind entries 0 and 1 to elsewhere_stake_a and elsewhere_stake_b.  Both are active at the other validator, so
+# Bind takes over their authorities and deactivates them, and sets the entries' Ki baselines to their delegated
 # stake.
 for i in 0 1; do
     if [ $i = 0 ]; then STAKE_PUBKEY=$ELSEWHERE_STAKE_A_PUBKEY; else STAKE_PUBKEY=$ELSEWHERE_STAKE_B_PUBKEY; fi
-    assert destake_deactivated_setup_stake_$i                                                                        \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    assert release_deactivated_setup_bind_$i                                                                        \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 1 0 $i $STAKE_PUBKEY                                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    check_stake destake_deactivated_setup_stake_$i $STAKE_PUBKEY $OTHER_VOTE_PUBKEY $AUTHORITY_PUBKEY deactivated
+    check_stake release_deactivated_setup_bind_$i $STAKE_PUBKEY $OTHER_VOTE_PUBKEY $AUTHORITY_PUBKEY deactivated
 done
 
 
@@ -335,25 +335,25 @@ done
 # Tests
 # ---------------------------------------------------------------------------------------------------------------------
 
-# Destake in the same epoch in which Stake deactivated the stake account, while it is still deactivating.  No rewards
-# have been paid since staking, so this mostly checks that destaking a deactivating account works at all.
-TEST_NAME=destake_deactivated_same_epoch
+# Release in the same epoch in which Bind deactivated the stake account, while it is still deactivating.  No rewards
+# have been paid since binding, so this mostly checks that releasing a deactivating account works at all.
+TEST_NAME=release_deactivated_same_epoch
 assert ${TEST_NAME}_stake                                                                                            \
-`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                     \
+`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                     \
      $RICH_USER1_PUBKEY 1 0 2 $ELSEWHERE_STAKE_C_PUBKEY                                                              \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/rich_user1.json                                                                           \
     | solxact submit l 2>&1`
 check_stake ${TEST_NAME}_stake $ELSEWHERE_STAKE_C_PUBKEY $OTHER_VOTE_PUBKEY $AUTHORITY_PUBKEY deactivated
-destake_and_check $TEST_NAME 2 $ELSEWHERE_STAKE_C_PUBKEY $OTHER_VOTE_PUBKEY deactivated
+release_and_check $TEST_NAME 2 $ELSEWHERE_STAKE_C_PUBKEY $OTHER_VOTE_PUBKEY deactivated
 
 
 # Wait for the epoch to end.  elsewhere_stake_a and elsewhere_stake_b are now fully inactive, and have been paid the
 # other validator's rewards for the epoch in which they were deactivated, which raises their delegated stake above the
 # entries' Ki baselines.
 sleep_until_next_epoch
-wait_for_rewards_above_baseline destake_deactivated_rewards_a $ELSEWHERE_STAKE_A_PUBKEY `test_entry 0`
-wait_for_rewards_above_baseline destake_deactivated_rewards_b $ELSEWHERE_STAKE_B_PUBKEY `test_entry 1`
+wait_for_rewards_above_baseline release_deactivated_rewards_a $ELSEWHERE_STAKE_A_PUBKEY `test_entry 0`
+wait_for_rewards_above_baseline release_deactivated_rewards_b $ELSEWHERE_STAKE_B_PUBKEY `test_entry 1`
 
 
 # Harvest from the deactivated stake account: it must succeed, mint no Ki, and leave the entry's Ki baseline unchanged
@@ -379,16 +379,16 @@ fi
 check_stake $TEST_NAME $ELSEWHERE_STAKE_A_PUBKEY $OTHER_VOTE_PUBKEY $AUTHORITY_PUBKEY deactivated
 
 
-# Destake the deactivated stake account before the crank has redelegated it.  This is the case that issue 6 describes:
+# Release the deactivated stake account before the crank has redelegated it.  This is the case that issue 6 describes:
 # the user must get their stake account back, untouched, and earn no Ki on the other validator's rewards.
-TEST_NAME=destake_deactivated_before_redelegate
+TEST_NAME=release_deactivated_before_redelegate
 check_rewards_owed $TEST_NAME $ELSEWHERE_STAKE_A_PUBKEY `test_entry 0`
-destake_and_check $TEST_NAME 0 $ELSEWHERE_STAKE_A_PUBKEY $OTHER_VOTE_PUBKEY deactivated
+release_and_check $TEST_NAME 0 $ELSEWHERE_STAKE_A_PUBKEY $OTHER_VOTE_PUBKEY deactivated
 
 
 # The crank redelegates the deactivated stake account to Shinobi Systems.  The entry's Ki baseline must be reset to
 # the new delegated stake, which includes the other validator's rewards, so that those rewards never earn Ki.
-TEST_NAME=destake_deactivated_redelegate
+TEST_NAME=release_deactivated_redelegate
 ENTRY_PUBKEY=`test_entry 1`
 check_rewards_owed $TEST_NAME $ELSEWHERE_STAKE_B_PUBKEY $ENTRY_PUBKEY
 # rich_user2 runs the crank, to show that anyone can
@@ -424,9 +424,9 @@ if [ "$OWNED_BEFORE" != "`entry_owned $ENTRY_PUBKEY`" ]; then
 fi
 
 
-# Destake the redelegated stake account in its activation epoch.  It must succeed, return the stake account (still
+# Release the redelegated stake account in its activation epoch.  It must succeed, return the stake account (still
 # delegated to Shinobi Systems) to the user, and take nothing from it.
-destake_and_check destake_deactivated_after_redelegate 1 $ELSEWHERE_STAKE_B_PUBKEY $SHINOBI_SYSTEMS_VOTE_PUBKEY active
+release_and_check release_deactivated_after_redelegate 1 $ELSEWHERE_STAKE_B_PUBKEY $SHINOBI_SYSTEMS_VOTE_PUBKEY active
 
 
-echo "All destake_deactivated_elsewhere tests passed"
+echo "All release_deactivated_elsewhere tests passed"

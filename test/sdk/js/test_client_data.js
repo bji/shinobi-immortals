@@ -50,7 +50,7 @@ function make_block_data(entry_count, veiled_count)
     return data;
 }
 
-// An entry of that block: unveiled (an hour ago) unless veiled, at level 1 with a name and title, and staked if
+// An entry of that block: unveiled (an hour ago) unless veiled, at level 1 with a name and title, and bound if
 // stake_account is given
 function make_entry_data(entry_index, options)
 {
@@ -95,7 +95,7 @@ const BLOCK_ADDRESS = Base.get_block_address(1, 0);
 const ENTRY_ADDRESSES = [ 0, 1, 2 ].map((i) => Base.get_entry_address(Base.get_entry_mint_address(BLOCK_ADDRESS, i)));
 const STAKE_ACCOUNT = random_address();
 
-// Entry 0 is unveiled, bought, and staked; entry 1 is veiled (its metadata, though present, must not be shown);
+// Entry 0 is unveiled, bought, and bound; entry 1 is veiled (its metadata, though present, must not be shown);
 // entry 2 is unveiled and unsold, with a name that fills its whole field
 const block_data = make_block_data(3, 1);
 const entries_data = [

@@ -50,28 +50,28 @@ static uint64_t special_reauthorize(const SolParameters *params)
         return SI_Error_FailedToGetClock;
     }
 
-    // Make sure that the entry is in an Owned or OwnedAndStaked state
-    bool is_staked;
+    // Make sure that the entry is in an Owned or OwnedAndBound state
+    bool is_bound;
     switch (SI_entry_state(entry, 0, clock.unix_timestamp)) {
     case SI_EntryState_Owned:
-        is_staked = false;
+        is_bound = false;
         break;
-    case SI_EntryState_OwnedAndStaked:
-        is_staked = true;
+    case SI_EntryState_OwnedAndBound:
+        is_bound = true;
         break;
     default:
         return SI_Error_InvalidAccount_First + 2;
     }
 
-    // Check to make sure that the entry token is owned by the token owner account.  If the entry is staked, then its
+    // Check to make sure that the entry token is owned by the token owner account.  If the entry is bound, then its
     // token account is frozen.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, true)) {
         return SI_Error_InvalidAccount_First + 3;
     }
 
-    // The token account that holds the token of a staked entry is frozen (see freeze_token_account), and must be
+    // The token account that holds the token of a bound entry is frozen (see freeze_token_account), and must be
     // thawed when the stake account is returned.  This is decided by the actual state of the token account and not by
-    // whether the entry is staked, so that a token account can never be left frozen by an entry which this program
+    // whether the entry is bound, so that a token account can never be left frozen by an entry which this program
     // will no longer operate on.
     bool is_frozen = is_token_account_frozen(token_account);
 
@@ -82,10 +82,10 @@ static uint64_t special_reauthorize(const SolParameters *params)
     }
 
     // If the metadata is not being reauthorized, then the only thing that this instruction can do is reauthorize the
-    // entry's stake account.  If the entry is not staked, there is nothing to do, so fail rather than succeed without
+    // entry's stake account.  If the entry is not bound, there is nothing to do, so fail rather than succeed without
     // having done anything.
-    if (!data->reauthorize_metadata && !is_staked) {
-        return SI_Error_NotStaked;
+    if (!data->reauthorize_metadata && !is_bound) {
+        return SI_Error_NotBound;
     }
 
     // All checks are made before any cross-program invocation, so that an invalid transaction fails with this
@@ -127,8 +127,8 @@ static uint64_t special_reauthorize(const SolParameters *params)
         return SI_Error_InvalidAccountPermissions_First + 4;
     }
 
-    // If the entry is staked, check the stake account
-    if (is_staked) {
+    // If the entry is bound, check the stake account
+    if (is_bound) {
         // Make sure that the passed-in stake account is the correct one
         if (!SolPubkey_same(stake_account->key, &(entry->owned.stake_account))) {
             return SI_Error_InvalidAccount_First + 6;
@@ -159,41 +159,41 @@ static uint64_t special_reauthorize(const SolParameters *params)
     // If the metadata was reauthorized, then the entry is from now on operated by whichever program controls
     // new_metadata_authority, so pass the freeze authority of the entry's mint to that same authority.  That program
     // can then protect the token while it holds a stake account for it, exactly as this program did.  This program
-    // has no further use for the freeze authority, since the entry is retired below and can never be staked here
+    // has no further use for the freeze authority, since the entry is retired below and can never be bound here
     // again.  A stake-only reauthorize leaves the freeze authority with this program, along with the metadata.
     if (data->reauthorize_metadata) {
         set_mint_freeze_authority(entry_mint_account->key, &(data->new_metadata_authority), params->ka,
                                   params->ka_num);
     }
 
-    // If the entry is staked, then return its stake account to the token owner, by setting both of its authorities
+    // If the entry is bound, then return its stake account to the token owner, by setting both of its authorities
     // to the token owner; must do this signed since the program authority is currently the withdraw authority of the
     // stake account.  It has already been verified above that the token owner signed this transaction and owns the
     // token account that holds the entry's token.
-    if (is_staked) {
-        // First count the epochs staked since they were last counted, so that the entry's record of them is complete
+    if (is_bound) {
+        // First count the epochs bound since they were last counted, so that the entry's record of them is complete
         // for whichever program operates it next; this is the last chance to count them.  If the stake account cannot
         // be decoded, they are forfeited, so that this instruction can still return it.
         Stake stake;
         if (decode_stake_account(stake_account, &stake)) {
-            count_epochs_staked(&stake, entry, clock.epoch);
+            count_epochs_bound(&stake, entry, clock.epoch);
         }
 
         set_stake_authorities_signed(&(entry->owned.stake_account), token_owner_account->key,
                                      params->ka, params->ka_num);
 
-        // The entry is no longer staked, so all fields in owned must be zeroed out.  This is required, not just
-        // tidiness: the entry is considered staked for as long as owned.stake_account is set, and this program no
+        // The entry is no longer bound, so all fields in owned must be zeroed out.  This is required, not just
+        // tidiness: the entry is considered bound for as long as owned.stake_account is set, and this program no
         // longer has any authority over the stake account.  If the entry still referred to it, then Harvest would
         // continue to mint Ki for any increase in its delegated stake, which its owner could now produce at will
-        // (for example by merging other stake into it); and Destake would fail forever, leaving the entry unable
-        // to ever be staked again.
+        // (for example by merging other stake into it); and Release would fail forever, leaving the entry unable
+        // to ever be bound again.
         sol_memset(&(entry->owned), 0, sizeof(entry->owned));
     }
 
     // If the metadata was reauthorized, the entry now belongs to whichever program controls new_metadata_authority,
     // and is retired from this one: mark it so that get_entry_state reports SI_EntryState_Reauthorized from now on,
-    // which every instruction handler rejects.  Without this the entry would remain Owned here, and could be staked
+    // which every instruction handler rejects.  Without this the entry would remain Owned here, and could be bound
     // again to earn this program's Ki while also being operated by its new program.  A stake-only reauthorize does not
     // retire the entry, since its metadata is still under this program's control.  By this point any stake account
     // has been returned to the token owner (above), so nothing of the user's is held by a retired entry.

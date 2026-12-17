@@ -211,7 +211,7 @@ pub fn compute_lifespan_days(block_start_timestamp: i64, unix_timestamp: i64) ->
 }
 
 
-/// Returns the whole Ki that the Harvest instruction would harvest now from a staked `entry` (of block `block`) whose
+/// Returns the whole Ki that the Harvest instruction would harvest now from a bound `entry` (of block `block`) whose
 /// stake account's delegated stake is `delegated_stake_lamports`, at time `unix_timestamp`: the effective earnings
 /// since the last harvest, at the Ki factor of the entry's current level, reduced for the entry's life span.  This is
 /// the calculation of `harvest_ki` in `program/util/util_ki.c`.
@@ -219,11 +219,11 @@ pub fn compute_lifespan_days(block_start_timestamp: i64, unix_timestamp: i64) ->
 /// `delegated_stake_lamports` is the stake account's `delegation.stake`, not its lamports.  This assumes what the
 /// program checks of the stake account before harvesting: that it is delegated to Shinobi Systems
 /// ([`crate::id::SHINOBI_SYSTEMS_VOTE`]), and that its activation epoch is before the current epoch (otherwise the
-/// program harvests nothing).  Returns 0 for an entry that is not staked or whose level is not valid, and when the
+/// program harvests nothing).  Returns 0 for an entry that is not bound or whose level is not valid, and when the
 /// delegated stake is less than at the last harvest (which the program treats as no earnings).
 pub fn compute_harvestable_ki(entry: &Entry, block: &Block, delegated_stake_lamports: u64, unix_timestamp: i64)
                               -> u64 {
-    if !entry.is_staked() {
+    if !entry.is_bound() {
         return 0;
     }
     let Some(level) = entry.metadata.level_metadata.get(entry.level as usize) else {

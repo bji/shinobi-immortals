@@ -48,7 +48,7 @@ entry_data.set(Base.address_to_bytes(Base.get_metaplex_metadata_address(ENTRY_MI
 entry_data.fill(0, 168, 200);                                          // unveiled
 entry_data.writeBigUInt64LE(5000000000n, 208);                         // purchase price
 entry_data[217] = 0;                                                   // not reauthorized
-entry_data.set(Base.address_to_bytes(STAKE_ACCOUNT), 264);             // staked
+entry_data.set(Base.address_to_bytes(STAKE_ACCOUNT), 264);             // bound
 entry_data.writeBigUInt64LE(1000000000000n, 296);                      // stake at the last harvest
 entry_data[304] = 2;                                                   // level
 entry_data.writeUInt32LE(1000, 380 + (2 * 316));                       // level 2's ki_factor
@@ -70,7 +70,7 @@ const VALIDATOR_IDENTITY = random_address();
 const vote_data = Buffer.alloc(100);
 vote_data.set(Base.address_to_bytes(VALIDATOR_IDENTITY), 4);
 
-// The wallet's token accounts: the entry's token (frozen, because it is staked), Ki, and a bid marker
+// The wallet's token accounts: the entry's token (frozen, because it is bound), Ki, and a bid marker
 const BID_ENTRY_MINT = Base.get_entry_mint_address(BLOCK_ADDRESS, 1);
 const BID_MARKER_TOKEN = Base.get_bid_marker_token_address(BID_ENTRY_MINT, WALLET);
 const BID_ADDRESS = Base.get_bid_address(BID_MARKER_TOKEN);
@@ -355,7 +355,7 @@ async function main()
         results.check("Cluster has the default vote account",
                       (await cluster.get_shinobi_systems_vote_account()) == Base.g_shinobi_systems_vote_address);
         cluster.shinobi_systems_vote_address = VOTE_ACCOUNT;
-        results.check("Entry has no harvestable Ki if staked to another vote account than the cluster's",
+        results.check("Entry has no harvestable Ki if its stake account is delegated to another vote account than the cluster's",
                       (await entry.get_harvestable_ki(rpc_connections)) === 0n);
         cluster.shinobi_systems_vote_address = Base.g_shinobi_systems_vote_address;
 
@@ -370,22 +370,22 @@ async function main()
                       (await wallet.get_sol_balance()) === 9007199254740993n);
         results.check("Wallet gives its Ki in whole Ki, as a BigInt",
                       (await wallet.get_ki_balance()) === 12345678901234567n);
-        results.check("Wallet finds its entry (whose token is frozen, as it is staked)",
+        results.check("Wallet finds its entry (whose token is frozen, as it is bound)",
                       to_json([ ...(await wallet.get_entry_addresses()) ]) == to_json([ ENTRY_ADDRESS ]));
         let bids = [ ...(await wallet.get_bids()) ];
         results.check("Wallet finds its bid", (bids.length == 1) && (bids[0].bid_address == BID_ADDRESS) &&
                       (bids[0].entry_address == Base.get_entry_address(BID_ENTRY_MINT)) &&
                       (bids[0].lamports === 3500000000n), to_json(bids));
         let stakes = new Map([ ...(await wallet.get_stakes()) ].map((s) => [ s.address, s ]));
-        results.check("Wallet finds its own stake account, and its staked entry's, but not one with a lockup",
+        results.check("Wallet finds its own stake account, and its bound entry's, but not one with a lockup",
                       (stakes.size == 2) && stakes.has(OWN_STAKE_ACCOUNT) && stakes.has(STAKE_ACCOUNT),
                       to_json([ ...stakes.keys() ]));
         let own = stakes.get(OWN_STAKE_ACCOUNT);
         results.check("Wallet's stake account has its delegation and validator's name", (own != null) &&
                       (own.delegation.lamports === 5000000000n) && (own.delegation.vote_account == VOTE_ACCOUNT) &&
                       (own.delegation.validator_name == "Example Validator"), to_json(own));
-        results.check("Wallet's staked entry's stake account is marked as such",
-                      (stakes.get(STAKE_ACCOUNT) != null) && (stakes.get(STAKE_ACCOUNT).is_immortal_staked == true));
+        results.check("Wallet's bound entry's stake account is marked as such",
+                      (stakes.get(STAKE_ACCOUNT) != null) && (stakes.get(STAKE_ACCOUNT).is_immortal_bound == true));
 
         // A bid marker outlives its bid if someone other than the bidder settles the winning bid: the bid account is
         // deleted, but the bid marker stays in the bidder's wallet.  Anyone can then also transfer lamports to the bid

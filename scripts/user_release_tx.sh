@@ -1,16 +1,16 @@
 #!/bin/bash
 
-# Emits an encoded transaction that performs an entry destake.  The stake account withdrawal authority will be set
+# Emits an encoded transaction that performs an entry release.  The stake account withdrawal authority will be set
 # to the user pubkey.
 #
-# Destake normally harvests the Ki that the entry has earned before it returns the stake account.  If no_ki_harvest
+# Release normally harvests the Ki that the entry has earned before it returns the stake account.  If no_ki_harvest
 # is supplied, then no Ki is harvested, and any Ki that the entry had earned and not yet harvested is forfeited.  This
 # exists so that the stake account can still be recovered if harvesting Ki were ever to fail; there is no other reason
 # to use it.
 #
-# Destake also normally thaws the token account holding the entry's token, which was frozen when the entry was staked.
+# Release also normally thaws the token account holding the entry's token, which was frozen when the entry was bound.
 # If no_thaw is supplied, then the token account is left frozen; it can be thawed afterwards with user_thaw_tx.sh, and
-# must be before the entry can be staked again.  This exists so that the stake account can still be recovered if
+# must be before the entry can be bound again.  This exists so that the stake account can still be recovered if
 # thawing the token account were ever to fail; there is no other reason to use it.
 
 # Load the definitions shared by these scripts
@@ -21,7 +21,7 @@ function usage ()
 {
     cat <<EOF
 
-Usage: user_destake_tx.sh <USER_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX> <STAKE_ACCOUNT_PUBKEY> \\
+Usage: user_release_tx.sh <USER_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX> <STAKE_ACCOUNT_PUBKEY> \\
                          [<TOKEN_PUBKEY>] [no_ki_harvest] [no_thaw]
 
 If <TOKEN_PUBKEY> is not provided, it is assumed to be the Associated Token Account.
@@ -97,7 +97,7 @@ solxact encode                                                                  
         account $SPLATA_PROGRAM_PUBKEY                                                                                \
         // The entry mint is needed to thaw the token account, unless no_thaw //                                      \
         account $ENTRY_MINT_PUBKEY                                                                                    \
-        // Instruction code 14 = Destake //                                                                           \
+        // Instruction code 14 = Release //                                                                           \
         u8 14                                                                                                         \
         // no_ki_harvest flag: 0 = harvest Ki, 1 = do not //                                                          \
         u8 $NO_KI_HARVEST_FLAG                                                                                        \

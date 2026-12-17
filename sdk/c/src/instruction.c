@@ -690,7 +690,7 @@ SI_BuildError SI_build_claim_losing(SI_Instruction *instruction, const SI_Entry 
 }
 
 
-SI_BuildError SI_build_stake(SI_Instruction *instruction, const SI_Entry *entry,
+SI_BuildError SI_build_bind(SI_Instruction *instruction, const SI_Entry *entry,
                              const SolPubkey *stake_account, const SolPubkey *wallet)
 {
     // Start the instruction afresh
@@ -718,13 +718,13 @@ SI_BuildError SI_build_stake(SI_Instruction *instruction, const SI_Entry *entry,
     instruction_account(instruction, &(entry->mint_pubkey), false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_SPL_TOKEN_PROGRAM_PUBKEY_ARRAY, false, false);
 
-    instruction_code_only(instruction, SI_Instruction_Stake);
+    instruction_code_only(instruction, SI_Instruction_Bind);
 
     return instruction->error;
 }
 
 
-SI_BuildError SI_build_destake(SI_Instruction *instruction, const SI_Entry *entry, const SolPubkey *wallet,
+SI_BuildError SI_build_release(SI_Instruction *instruction, const SI_Entry *entry, const SolPubkey *wallet,
                                bool no_ki_harvest, bool no_thaw)
 {
     // Start the instruction afresh
@@ -757,9 +757,9 @@ SI_BuildError SI_build_destake(SI_Instruction *instruction, const SI_Entry *entr
     // The entry's mint, needed to thaw the token account
     instruction_account(instruction, &(entry->mint_pubkey), false, false);
 
-    SI_DestakeData data;
+    SI_ReleaseData data;
     zero_bytes(&data, sizeof(data));
-    data.instruction_code = SI_Instruction_Destake;
+    data.instruction_code = SI_Instruction_Release;
     data.no_ki_harvest = no_ki_harvest ? 1 : 0;
     data.no_thaw = no_thaw ? 1 : 0;
     SI_INSTRUCTION_DATA(instruction, data);
@@ -856,7 +856,7 @@ SI_BuildError SI_build_level_up(SI_Instruction *instruction, const SI_Entry *ent
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_AUTHORITY_PUBKEY_ARRAY, false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_SPL_TOKEN_PROGRAM_PUBKEY_ARRAY, false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_METAPLEX_PROGRAM_PUBKEY_ARRAY, false, false);
-    // The entry's stake account; all zeroes (the system program's address) if it is not staked, which is the
+    // The entry's stake account; all zeroes (the system program's address) if it is not bound, which is the
     // placeholder that LevelUp expects
     instruction_account(instruction, &(entry->owned.stake_account), false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_SYSTEM_PROGRAM_PUBKEY_ARRAY, false, false);
@@ -950,7 +950,7 @@ SI_BuildError SI_build_delegate(SI_Instruction *instruction, const SI_Entry *ent
 }
 
 
-SI_BuildError SI_build_update_epochs_staked(SI_Instruction *instruction, const SI_Entry *entry)
+SI_BuildError SI_build_update_epochs_bound(SI_Instruction *instruction, const SI_Entry *entry)
 {
     // Start the instruction afresh
     instruction_begin(instruction);
@@ -959,11 +959,11 @@ SI_BuildError SI_build_update_epochs_staked(SI_Instruction *instruction, const S
     instruction_entry_address(instruction, entry, &entry_address);
 
     instruction_account(instruction, &entry_address, false, true);
-    // The entry's stake account; all zeroes (the system program's address) if it is not staked, which
-    // UpdateEpochsStaked does not use
+    // The entry's stake account; all zeroes (the system program's address) if it is not bound, which
+    // UpdateEpochsBound does not use
     instruction_account(instruction, &(entry->owned.stake_account), false, false);
 
-    instruction_code_only(instruction, SI_Instruction_UpdateEpochsStaked);
+    instruction_code_only(instruction, SI_Instruction_UpdateEpochsBound);
 
     return instruction->error;
 }
@@ -1022,13 +1022,13 @@ SI_BuildError SI_build_reauthorize(SI_Instruction *instruction, const SI_Entry *
     // The admin, who must sign
     instruction_account(instruction, admin, true, false);
     instruction_account(instruction, &entry_address, false, true);
-    // The token owner, who must sign, and who receives the stake account if the entry is staked
+    // The token owner, who must sign, and who receives the stake account if the entry is bound
     instruction_account(instruction, token_owner, true, false);
-    // The token account holding the entry's token, which is thawed if the entry is staked
+    // The token account holding the entry's token, which is thawed if the entry is bound
     instruction_account(instruction, &token_address, false, true);
     // The entry's Metaplex metadata, whose update authority is changed
     instruction_account(instruction, &(entry->metaplex_metadata_pubkey), false, true);
-    // The entry's stake account; all zeroes if it is not staked, which the program ignores
+    // The entry's stake account; all zeroes if it is not bound, which the program ignores
     instruction_account(instruction, &(entry->owned.stake_account), false, true);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_AUTHORITY_PUBKEY_ARRAY, false, false);
     SI_INSTRUCTION_FIXED_ACCOUNT(instruction, SI_CLOCK_SYSVAR_PUBKEY_ARRAY, false, false);

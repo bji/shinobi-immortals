@@ -91,7 +91,7 @@ static uint64_t user_buy(const SolParameters *params)
     case SI_EntryState_PreUnveilOwned:
     case SI_EntryState_WaitingForUnveilOwned:
     case SI_EntryState_Owned:
-    case SI_EntryState_OwnedAndStaked:
+    case SI_EntryState_OwnedAndBound:
     case SI_EntryState_Reauthorized:
         // Already owned (a reauthorized entry was necessarily owned when it was reauthorized), can't be purchased again
         return SI_Error_AlreadyOwned;

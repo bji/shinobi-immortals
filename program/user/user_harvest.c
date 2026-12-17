@@ -47,18 +47,18 @@ static uint64_t user_harvest(const SolParameters *params)
         return SI_Error_FailedToGetClock;
     }
 
-    // Check to make sure that the entry is staked
-    if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_OwnedAndStaked) {
-        return SI_Error_NotStaked;
+    // Check to make sure that the entry is bound
+    if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_OwnedAndBound) {
+        return SI_Error_NotBound;
     }
 
-    // Check to make sure that the entry token is owned by the token owner account.  The entry is staked, so its token
+    // Check to make sure that the entry token is owned by the token owner account.  The entry is bound, so its token
     // account is frozen.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, true)) {
         return SI_Error_InvalidAccount_First + 4;
     }
 
-    // Check to make sure that the stake account passed in is actually staked in the entry
+    // Check to make sure that the stake account passed in is actually bound to the entry
     if (!SolPubkey_same(&(entry->owned.stake_account), stake_account->key)) {
         return SI_Error_InvalidAccount_First + 5;
     }

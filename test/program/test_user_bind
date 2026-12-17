@@ -28,60 +28,60 @@ solana_stake -u l delegate-stake -k $LEDGER/rich_user2.json $LEDGER/delegated_st
        >/dev/null 2>/dev/null
 
 # 13 0
-assert user_stake_setup_13_0_a                                                                                       \
+assert user_bind_setup_13_0_a                                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                             \
      $ADMIN_PUBKEY 13 0 3 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                               \
      \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                            \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
-assert user_stake_setup_13_0_b                                                                                       \
+assert user_bind_setup_13_0_b                                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                     \
      $ADMIN_PUBKEY 13 0 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                                \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
-assert user_stake_setup_13_0_c                                                                                       \
+assert user_bind_setup_13_0_c                                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                     \
      $ADMIN_PUBKEY 13 0 "http://foo.bar.com" none 2 $SHA2562                                                         \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
 # set metadata
-assert user_stake_setup_13_0_d                                                                                       \
+assert user_bind_setup_13_0_d                                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                       \
      $ADMIN_PUBKEY 13 0 0 0 $BYTE_0                                                                                  \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
-assert user_stake_setup_13_0_e                                                                                       \
+assert user_bind_setup_13_0_e                                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                       \
      $ADMIN_PUBKEY 13 0 1 0 $BYTE_1                                                                                  \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
-assert user_stake_setup_13_0_f                                                                                       \
+assert user_bind_setup_13_0_f                                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                       \
      $ADMIN_PUBKEY 13 0 2 0 $BYTE_2                                                                                  \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
 # unveil entries
-assert user_stake_setup_13_0_g                                                                                       \
+assert user_bind_setup_13_0_g                                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                           \
      $ADMIN_PUBKEY 13 0 0 $SALT0 $SALT1 $SALT2                                                                       \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/admin.json                                                                                \
     | solxact submit l 2>&1`
 # rich_user1 buy entry 0
-assert user_stake_setup_13_0_h                                                                                       \
+assert user_bind_setup_13_0_h                                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                       \
      $ADMIN_PUBKEY $RICH_USER1_PUBKEY 13 0 0 \`lamports_from_sol 1001\`                                              \
     | solxact hash l                                                                                                 \
     | solxact sign $LEDGER/rich_user1.json                                                                           \
     | solxact submit l 2>&1`
 # rich_user2 buy entry 1
-assert user_stake_setup_13_0_i                                                                                       \
+assert user_bind_setup_13_0_i                                                                                       \
 `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                       \
      $ADMIN_PUBKEY $RICH_USER2_PUBKEY 13 0 1 \`lamports_from_sol 1001\`                                              \
     | solxact hash l                                                                                                 \
@@ -101,17 +101,17 @@ export     DELEGATED_STAKE2_PUBKEY=`solxact pubkey $LEDGER/delegated_stake2.json
 export         LOCKED_STAKE_PUBKEY=`solxact pubkey $LEDGER/locked_stake.json`
 export    UNDELEGATED_STAKE_PUBKEY=`solxact pubkey $LEDGER/undelegated_stake.json`
 
-# This must be set so that user_stake_tx.sh will use the correct vote account
+# This must be set so that user_bind_tx.sh will use the correct vote account
 export SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY
 
     
 # Invalid block
-if should_run_test user_stake_bad_block; then
+if should_run_test user_bind_bad_block; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 13 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    assert_fail user_stake_bad_block                                                                                 \
+    assert_fail user_bind_bad_block                                                                                 \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44c'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -129,7 +129,7 @@ if should_run_test user_stake_bad_block; then
            account $STAKE_HISTORY_SYSVAR_PUBKEY                                                                      \
            account $MINT_PUBKEY                                                                                      \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
-           // Instruction code 13 = Stake //                                                                         \
+           // Instruction code 13 = Bind  //                                                                         \
            u8 13"                                                                                                    \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
@@ -139,12 +139,12 @@ fi
 
 
 # Invalid entry
-if should_run_test user_stake_bad_entry; then
+if should_run_test user_bind_bad_entry; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 13 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    assert_fail user_stake_bad_entry                                                                                 \
+    assert_fail user_bind_bad_entry                                                                                 \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44d'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -162,7 +162,7 @@ if should_run_test user_stake_bad_entry; then
            account $STAKE_HISTORY_SYSVAR_PUBKEY                                                                      \
            account $MINT_PUBKEY                                                                                      \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
-           // Instruction code 13 = Stake //                                                                         \
+           // Instruction code 13 = Bind  //                                                                         \
            u8 13"                                                                                                    \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
@@ -172,12 +172,12 @@ fi
 
 
 # Entry not owned
-if should_run_test user_stake_entry_not_owned; then
+if should_run_test user_bind_entry_not_owned; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 13 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    assert_fail user_stake_entry_not_owned                                                                           \
+    assert_fail user_bind_entry_not_owned                                                                           \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -195,7 +195,7 @@ if should_run_test user_stake_entry_not_owned; then
            account $STAKE_HISTORY_SYSVAR_PUBKEY                                                                      \
            account $MINT_PUBKEY                                                                                      \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
-           // Instruction code 13 = Stake //                                                                         \
+           // Instruction code 13 = Bind  //                                                                         \
            u8 13"                                                                                                    \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
@@ -205,7 +205,7 @@ if should_run_test user_stake_entry_not_owned; then
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 2 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
-    assert_fail user_stake_entry_not_owned_2                                                                         \
+    assert_fail user_bind_entry_not_owned_2                                                                         \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x402'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -223,7 +223,7 @@ if should_run_test user_stake_entry_not_owned; then
            account $STAKE_HISTORY_SYSVAR_PUBKEY                                                                      \
            account $MINT_PUBKEY                                                                                      \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
-           // Instruction code 13 = Stake //                                                                         \
+           // Instruction code 13 = Bind  //                                                                         \
            u8 13"                                                                                                    \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
@@ -233,10 +233,10 @@ fi
 
 
 # Bad stake account
-if should_run_test user_stake_bad_stake_account; then
-    assert_fail user_stake_bad_stake_account                                                                         \
+if should_run_test user_bind_bad_stake_account; then
+    assert_fail user_bind_bad_stake_account                                                                         \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x450'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 13 0 0 $STATE_PUBKEY                                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -246,10 +246,10 @@ fi
 
 # Someone else's stake account.  The token owner must be the withdraw authority of the stake account, so this fails as a
 # bad stake account.  0x450 = 1104 = Error_InvalidAccount_First + 4
-if should_run_test user_stake_other_stake_account; then
-    assert_fail user_stake_other_stake_account                                                                       \
+if should_run_test user_bind_other_stake_account; then
+    assert_fail user_bind_other_stake_account                                                                       \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x450'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 13 0 0 $DELEGATED_STAKE2_PUBKEY                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -258,15 +258,15 @@ fi
 
 
 # Someone else's stake account, when the owner of that stake account has signed the transaction too.  This must fail:
-# Destake returns the stake account to the token owner, so if this were allowed, then the owner of an Immortal could
-# trick someone else into signing this transaction, and then Destake to take their stake account.  Here rich_user1 owns
+# Release returns the stake account to the token owner, so if this were allowed, then the owner of an Immortal could
+# trick someone else into signing this transaction, and then Release to take their stake account.  Here rich_user1 owns
 # the Immortal, and rich_user2, the withdraw authority of the stake account, signs as the fee payer.
-if should_run_test user_stake_other_stake_account_signed; then
+if should_run_test user_bind_other_stake_account_signed; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 13 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
-    assert_fail user_stake_other_stake_account_signed                                                                \
+    assert_fail user_bind_other_stake_account_signed                                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x450'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER2_PUBKEY                                                                              \
@@ -284,7 +284,7 @@ if should_run_test user_stake_other_stake_account_signed; then
            account $STAKE_HISTORY_SYSVAR_PUBKEY                                                                      \
            account $MINT_PUBKEY                                                                                      \
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
-           // Instruction code 13 = Stake //                                                                         \
+           // Instruction code 13 = Bind  //                                                                         \
            u8 13"                                                                                                    \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
@@ -294,10 +294,10 @@ fi
 
 
 # Locked stake account
-if should_run_test user_stake_locked_stake_account; then
-    assert_fail user_stake_locked_stake_account                                                                      \
+if should_run_test user_bind_locked_stake_account; then
+    assert_fail user_bind_locked_stake_account                                                                      \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x450'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER2_PUBKEY 13 0 1 $LOCKED_STAKE_PUBKEY                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -306,9 +306,9 @@ fi
 
 
 # Success when not delegated
-if should_run_test user_stake_undelegated_stake_account; then
-    assert user_stake_undelegated_stake_account                                                                      \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+if should_run_test user_bind_undelegated_stake_account; then
+    assert user_bind_undelegated_stake_account                                                                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 13 0 0 $UNDELEGATED_STAKE_PUBKEY                                                         \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -321,7 +321,7 @@ if should_run_test user_stake_undelegated_stake_account; then
     STAKE_AUTHORITY=`echo "$RESULT" | grep "^Stake Authority" | cut -d ' ' -f 3`
     WITHDRAW_AUTHORITY=`echo "$RESULT" | grep "^Withdraw Authority" | cut -d ' ' -f 3`
     if [ "$STAKE_AUTHORITY" != "$AUTHORITY_PUBKEY" -o "$WITHDRAW_AUTHORITY" != "$AUTHORITY_PUBKEY" ]; then
-        echo "FAIL: user_stake_undelegated_stake_account: Stake account wasn't properly authorized:"
+        echo "FAIL: user_bind_undelegated_stake_account: Stake account wasn't properly authorized:"
         echo "$RESULT"
         exit 1
     fi
@@ -329,7 +329,7 @@ if should_run_test user_stake_undelegated_stake_account; then
     # Check to make sure that it's now delegated to the vote account
     VOTE_ACCOUNT=`echo "$RESULT" | grep "^Delegated Vote Account Address" | cut -d ' ' -f 5`
     if [ "$VOTE_ACCOUNT" != "$VOTE_PUBKEY" ]; then
-        echo "FAIL: user_stake_undelegated_stake_account: Stake account wasn't properly delegated:"
+        echo "FAIL: user_bind_undelegated_stake_account: Stake account wasn't properly delegated:"
         echo "$RESULT"
         exit 1
     fi
@@ -338,16 +338,16 @@ if should_run_test user_stake_undelegated_stake_account; then
     ENTRY_STAKE_PUBKEY=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 13 0 0 |                   \
                         jq -r .owned.stake_account`
     if [ "$ENTRY_STAKE_PUBKEY" != "$UNDELEGATED_STAKE_PUBKEY" ]; then
-        echo "FAIL: user_stake_undelegated_stake_account: Stake account not recorded in entry"
+        echo "FAIL: user_bind_undelegated_stake_account: Stake account not recorded in entry"
         exit 1
     fi
 fi
 
 
 # Success when already delegated to Shinobi Systems
-if should_run_test user_stake_delegated_stake_account; then
-    assert user_stake_delegated_stake_account                                                                        \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+if should_run_test user_bind_delegated_stake_account; then
+    assert user_bind_delegated_stake_account                                                                        \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER2_PUBKEY 13 0 1 $DELEGATED_STAKE2_PUBKEY                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -360,7 +360,7 @@ if should_run_test user_stake_delegated_stake_account; then
     STAKE_AUTHORITY=`echo "$RESULT" | grep "^Stake Authority" | cut -d ' ' -f 3`
     WITHDRAW_AUTHORITY=`echo "$RESULT" | grep "^Withdraw Authority" | cut -d ' ' -f 3`
     if [ "$STAKE_AUTHORITY" != "$AUTHORITY_PUBKEY" -o "$WITHDRAW_AUTHORITY" != "$AUTHORITY_PUBKEY" ]; then
-        echo "FAIL: user_stake_delegated_stake_account: Stake account wasn't properly authorized:"
+        echo "FAIL: user_bind_delegated_stake_account: Stake account wasn't properly authorized:"
         echo "$RESULT"
         exit 1
     fi
@@ -368,7 +368,7 @@ if should_run_test user_stake_delegated_stake_account; then
     # Check to make sure that it's now delegated to the vote account
     VOTE_ACCOUNT=`echo "$RESULT" | grep "^Delegated Vote Account Address" | cut -d ' ' -f 5`
     if [ "$VOTE_ACCOUNT" != "$VOTE_PUBKEY" ]; then
-        echo "FAIL: user_stake_delegated_stake_account: Stake account wasn't properly delegated:"
+        echo "FAIL: user_bind_delegated_stake_account: Stake account wasn't properly delegated:"
         echo "$RESULT"
         exit 1
     fi
@@ -377,45 +377,45 @@ if should_run_test user_stake_delegated_stake_account; then
     ENTRY_STAKE_PUBKEY=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 13 0 1 |                   \
                         jq -r .owned.stake_account`
     if [ "$ENTRY_STAKE_PUBKEY" != "$DELEGATED_STAKE2_PUBKEY" ]; then
-        echo "FAIL: user_stake_delegated_stake_account: Stake account not recorded in entry"
+        echo "FAIL: user_bind_delegated_stake_account: Stake account not recorded in entry"
         exit 1
     fi
 fi
 
 
-# Failure when entry already staked
-if should_run_test user_stake_entry_already_staked; then
-    assert_fail user_stake_entry_already_staked                                                                      \
+# Failure when entry already bound
+if should_run_test user_bind_entry_already_bound; then
+    assert_fail user_bind_entry_already_bound                                                                      \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x402'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 13 0 0 $DELEGATED_STAKE_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
 fi
 
-# While an entry is staked, the token account holding its token is frozen: the token cannot be transferred or burned,
-# no delegate can be approved for it, and the token account cannot be given to a new owner.  Entry 13 0 0 was staked by
-# rich_user1 in user_stake_undelegated_stake_account.  The SPL Token program rejects each of these with its
+# While an entry is bound, the token account holding its token is frozen: the token cannot be transferred or burned,
+# no delegate can be approved for it, and the token account cannot be given to a new owner.  Entry 13 0 0 was bound by
+# rich_user1 in user_bind_undelegated_stake_account.  The SPL Token program rejects each of these with its
 # AccountFrozen error, which is 17 (0x11).
-if should_run_test user_stake_token_frozen; then
+if should_run_test user_bind_token_frozen; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 13 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     # The token account must be in the Frozen state (2)
     if [ "`get_token_account_state $MINT_PUBKEY $RICH_USER1_PUBKEY`" != "2" ]; then
-        echo "FAIL: user_stake_token_frozen: token account of a staked entry is not frozen"
+        echo "FAIL: user_bind_token_frozen: token account of a bound entry is not frozen"
         exit 1
     fi
     # The mint's freeze authority must be the program authority
     if ! mint_freeze_authority_is $MINT_PUBKEY $AUTHORITY_PUBKEY; then
-        echo "FAIL: user_stake_token_frozen: entry mint freeze authority is not the program authority"
+        echo "FAIL: user_bind_token_frozen: entry mint freeze authority is not the program authority"
         exit 1
     fi
 
     # Transfer.  The token account is used as both source and destination, which the SPL Token program allows; this
     # avoids having to create a second token account, and the frozen check is made before anything else.
-    assert_fail user_stake_token_frozen_transfer                                                                     \
+    assert_fail user_bind_token_frozen_transfer                                                                     \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x11'                      \
     `echo "encoding rust_borsh                                                                                       \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -431,7 +431,7 @@ if should_run_test user_stake_token_frozen; then
         | solxact submit l 2>&1`
 
     # Burn
-    assert_fail user_stake_token_frozen_burn                                                                         \
+    assert_fail user_bind_token_frozen_burn                                                                         \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x11'                      \
     `echo "encoding rust_borsh                                                                                       \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -447,7 +447,7 @@ if should_run_test user_stake_token_frozen; then
         | solxact submit l 2>&1`
 
     # Approve a delegate, who could otherwise transfer or burn the token
-    assert_fail user_stake_token_frozen_approve                                                                      \
+    assert_fail user_bind_token_frozen_approve                                                                      \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x11'                      \
     `echo "encoding rust_borsh                                                                                       \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -463,7 +463,7 @@ if should_run_test user_stake_token_frozen; then
         | solxact submit l 2>&1`
 
     # Give the token account itself to a new owner, which would be a transfer by another name
-    assert_fail user_stake_token_frozen_set_owner                                                                    \
+    assert_fail user_bind_token_frozen_set_owner                                                                    \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x11'                      \
     `echo "encoding rust_borsh                                                                                       \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -480,7 +480,7 @@ if should_run_test user_stake_token_frozen; then
     # None of that may have changed the token account: it still holds the token and is still frozen
     if [ "`get_token_balance $MINT_PUBKEY $RICH_USER1_PUBKEY`" != "1" ] ||
        [ "`get_token_account_state $MINT_PUBKEY $RICH_USER1_PUBKEY`" != "2" ]; then
-        echo "FAIL: user_stake_token_frozen: token account was changed while frozen"
+        echo "FAIL: user_bind_token_frozen: token account was changed while frozen"
         exit 1
     fi
 fi

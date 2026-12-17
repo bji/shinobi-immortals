@@ -10,7 +10,7 @@ SHA2561=`compute_metadata_sha256 $METADATA $SALT1`
 SHA2562=`compute_metadata_sha256 $METADATA $SALT2`
 
 
-# This must be set so that user_stake_tx.sh will use the correct vote account
+# This must be set so that user_bind_tx.sh will use the correct vote account
 export SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY
 
 
@@ -30,7 +30,7 @@ if [ -z "$TESTS" ]; then
            >/dev/null 2>/dev/null
 
     # Create a second vote account, standing in for a validator other than Shinobi Systems, so that stake accounts
-    # delegated elsewhere can be staked to entries.  It never votes, which doesn't matter for these tests.
+    # delegated elsewhere can be bound to entries.  It never votes, which doesn't matter for these tests.
     echo "Creating other vote account"
     solana-keygen new -o $LEDGER/other_validator.json --no-bip39-passphrase --force --silent
     solana-keygen new -o $LEDGER/other_vote.json --no-bip39-passphrase --force --silent
@@ -41,9 +41,9 @@ if [ -z "$TESTS" ]; then
     OTHER_VOTE_PUBKEY=`solxact pubkey $LEDGER/other_vote.json`
 
     # Create stake accounts delegated to the other vote account:
-    # - elsewhere5_stake: will still be active elsewhere when staked to an entry
-    # - elsewhere5_stake2: will be deactivated, and fully inactive, when staked to an entry
-    # - elsewhere5_stake3: will be deactivated immediately before being staked to an entry, so still cooling down
+    # - elsewhere5_stake: will still be active elsewhere when bound to an entry
+    # - elsewhere5_stake2: will be deactivated, and fully inactive, when bound to an entry
+    # - elsewhere5_stake3: will be deactivated immediately before being bound to an entry, so still cooling down
     for i in "" 2 3; do
         make_stake_account $LEDGER/rich_user1.json $LEDGER/elsewhere5_stake$i.json 1000
         echo "Delegating $LEDGER/elsewhere5_stake$i.json to other vote account"
@@ -115,9 +115,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user1 stake entry 0
+    # rich_user1 bind entry 0
     assert anyone_delegate_setup_17_0_i                                                                              \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 17 0 0 $LEDGER/delegated5_stake.json                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -129,9 +129,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user2 stake entry 1
+    # rich_user2 bind entry 1
     assert anyone_delegate_setup_17_0_k                                                                              \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER2_PUBKEY 17 0 1 $LEDGER/delegated5_stake2.json                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
@@ -144,8 +144,8 @@ if [ -z "$TESTS" ]; then
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
 
-    # 17 0 0 is owned and staked by rich_user1
-    # 17 0 1 is owned and staked by rich_user2
+    # 17 0 0 is owned and bound by rich_user1
+    # 17 0 1 is owned and bound by rich_user2
     # 17 0 2 is owned by rich_user1
 
     # 17 1
@@ -159,8 +159,8 @@ if [ -z "$TESTS" ]; then
 
     # 17 1 is an incomplete block
 
-    # 17 2: a complete, unveiled block whose three entries are all owned by rich_user1 and not yet staked.  Used by the
-    # tests of staking stake accounts that are delegated to a validator other than Shinobi Systems.
+    # 17 2: a complete, unveiled block whose three entries are all owned by rich_user1 and not yet bound.  Used by the
+    # tests of binding stake accounts that are delegated to a validator other than Shinobi Systems.
     assert anyone_delegate_setup_17_2_a                                                                              \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 17 2 3 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                            \
@@ -319,9 +319,9 @@ if should_run_test anyone_delegate_entry_not_in_block; then
 fi
 
 
-# Entry not in owned + staked state
-if should_run_test anyone_delegate_entry_not_staked; then
-    assert_fail anyone_delegate_entry_not_staked                                                                     \
+# Entry not in owned + bound state
+if should_run_test anyone_delegate_entry_not_bound; then
+    assert_fail anyone_delegate_entry_not_bound                                                                     \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x403'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/anyone_delegate_tx.sh                                            \
          $RICH_USER1_PUBKEY 17 0 2 $DELEGATED_STAKE_PUBKEY                                                           \
@@ -331,7 +331,7 @@ if should_run_test anyone_delegate_entry_not_staked; then
 fi
 
 
-# Stake account not staked to entry
+# Stake account not bound to entry
 if should_run_test anyone_delegate_bad_stake; then
     assert_fail anyone_delegate_entry_bad_stake                                                                      \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
@@ -446,13 +446,13 @@ function check_baselines ()
 }
 
 
-# Stake an entry with a stake account that is active and delegated elsewhere: Stake must succeed, take over the stake
+# Bind an entry to a stake account that is active and delegated elsewhere: Bind must succeed, take over the stake
 # account's authorities, and deactivate it (leaving it delegated to the other validator until it is redelegated).
 if should_run_test anyone_delegate_stake_elsewhere_active; then
     # Start at the beginning of an epoch, so that the stake account is still cooling down for the next test
     sleep_until_next_epoch
     assert anyone_delegate_stake_elsewhere_active                                                                    \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 17 2 0 $ELSEWHERE_STAKE_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -513,11 +513,11 @@ if should_run_test anyone_delegate_redelegated_activating; then
 fi
 
 
-# Stake an entry with a stake account that was delegated elsewhere and is now fully inactive: Stake must delegate it
+# Bind an entry to a stake account that was delegated elsewhere and is now fully inactive: Bind must delegate it
 # to Shinobi Systems immediately, with the Ki baseline set to the new delegated stake
 if should_run_test anyone_delegate_stake_elsewhere_inactive; then
     assert anyone_delegate_stake_elsewhere_inactive                                                                  \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 17 2 1 $ELSEWHERE_STAKE2_PUBKEY                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -529,7 +529,7 @@ if should_run_test anyone_delegate_stake_elsewhere_inactive; then
 fi
 
 
-# Stake an entry with a stake account that was delegated elsewhere and is still cooling down: Stake tries to
+# Bind an entry to a stake account that was delegated elsewhere and is still cooling down: Bind tries to
 # delegate it to Shinobi Systems, which the stake program refuses with StakeError::TooSoonToRedelegate (3)
 if should_run_test anyone_delegate_stake_elsewhere_cooling; then
     echo "Deactivating $LEDGER/elsewhere5_stake3.json"
@@ -537,7 +537,7 @@ if should_run_test anyone_delegate_stake_elsewhere_cooling; then
            >/dev/null 2>/dev/null
     assert_fail anyone_delegate_stake_elsewhere_cooling                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3'                       \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 17 2 2 $ELSEWHERE_STAKE3_PUBKEY                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \

@@ -108,7 +108,7 @@ fn harvestable_ki() {
     entry.metadata.ki_harvest_reduction_per_day = 600_000;
     entry.owned.last_ki_harvest_stake_account_lamports = 10_000_000_000;
 
-    // Not staked: nothing
+    // Not bound: nothing
     assert_eq!(calc::compute_harvestable_ki(&entry, &block, 11_000_000_000, 2_000_000), 0);
 
     entry.owned.stake_account = solana_address::Address::new_from_array([ 7; 32 ]);

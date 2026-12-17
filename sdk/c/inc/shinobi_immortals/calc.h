@@ -32,7 +32,7 @@ static_assert((SI_LEVEL_CREDIT_WINDOW_SECONDS > 0) && ((SI_SECONDS_PER_YEAR / SI
 //   effective(x) = (K * x) / (K + x)
 // for a stake of x, which approaches K as x grows.  With K = 230 SOL, a stake of 50 SOL counts as about 41 SOL (82% of
 // it), 1,000 SOL as about 187 SOL, and 10,000 SOL as about 225 SOL.  So a larger stake always earns more Ki, but an
-// entry with 10,000 SOL staked earns only about 20% more than one with 1,000 SOL, and about 5.5 times as much as one
+// entry bound to 10,000 SOL of stake earns only about 20% more than one with 1,000 SOL, and about 5.5 times as much as one
 // with 50 SOL.
 //
 // It must be small enough that K in lamports fits easily in a uint64_t (see SI_compute_effective_stake_earnings), and

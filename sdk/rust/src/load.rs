@@ -171,7 +171,7 @@ pub struct TokenAccount {
     pub owner: Address,
     /// The number of tokens held
     pub amount: u64,
-    /// Whether the account is frozen (as a staked Immortal's token account is)
+    /// Whether the account is frozen (as a bound Immortal's token account is)
     pub is_frozen: bool,
 }
 
@@ -218,7 +218,7 @@ pub fn read_token_account(owner: &Address, data: &[u8]) -> Result<TokenAccount, 
 ///
 /// The entry is checked as [`load`] checks it.  The token account must be an SPL Token account for the entry's mint,
 /// owned by `wallet`, holding the token.  Each Immortal's mint has exactly one token, ever, so the account that holds
-/// it is the only one that can.  A staked Immortal's token account is frozen, and is accepted.
+/// it is the only one that can.  A bound Immortal's token account is frozen, and is accepted.
 ///
 /// This does not check that `wallet` signed the transaction; a program that needs that must check it itself.
 pub fn verify_immortal<'a>(entry_owner: &Address, entry_data: &'a [u8], token_owner: &Address, token_data: &[u8],

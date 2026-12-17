@@ -46,9 +46,9 @@ source $SOURCE/test/program/test_user_bid
 
 source $SOURCE/test/program/test_user_claim_losing
 
-source $SOURCE/test/program/test_user_stake
+source $SOURCE/test/program/test_user_bind
 
-source $SOURCE/test/program/test_user_destake
+source $SOURCE/test/program/test_user_release
 
 source $SOURCE/test/program/test_user_thaw
 
@@ -60,7 +60,7 @@ source $SOURCE/test/program/test_anyone_settle_winning_bid
 
 source $SOURCE/test/program/test_anyone_delegate
 
-source $SOURCE/test/program/test_anyone_update_epochs_staked
+source $SOURCE/test/program/test_anyone_update_epochs_bound
 
 source $SOURCE/test/program/test_anyone_measure_reward_rate
 

@@ -1,17 +1,17 @@
 #pragma once
 
 
-// Thaws the token account that holds an entry's token, when that token account was left frozen by a Destake that
-// skipped the thaw (see the no_thaw flag in user_destake.c).
+// Thaws the token account that holds an entry's token, when that token account was left frozen by a Release that
+// skipped the thaw (see the no_thaw flag in user_release.c).
 //
-// The token account of an entry is frozen by Stake, so that the token cannot be transferred or burned while this
-// program holds a stake account for it, and is normally thawed by Destake when the stake account is returned.  Destake
+// The token account of an entry is frozen by Bind, so that the token cannot be transferred or burned while this
+// program holds a stake account for it, and is normally thawed by Release when the stake account is returned.  Release
 // can be told not to thaw it, so that a failure of the SPL Token program's thaw can never prevent a stake account from
 // being returned to its owner.  This instruction is how the token owner thaws the token account afterwards.
 //
-// It only thaws the token account of an entry that is not staked (SI_EntryState_Owned), so that it can never be used to
-// unfreeze the token of a staked entry, which must stay frozen for as long as the entry is staked.  Stake fails on a
-// frozen token account, so this must be done before the entry can be staked again.
+// It only thaws the token account of an entry that is not bound (SI_EntryState_Owned), so that it can never be used to
+// unfreeze the token of a bound entry, which must stay frozen for as long as the entry is bound.  Bind fails on a
+// frozen token account, so this must be done before the entry can be bound again.
 static uint64_t user_thaw(const SolParameters *params)
 {
     // Declare accounts, which checks the permissions and identity of all accounts
@@ -37,7 +37,7 @@ static uint64_t user_thaw(const SolParameters *params)
         return SI_Error_InvalidAccount_First;
     }
 
-    // Ensure that the block is complete; an entry of a block that is not complete can't have been staked
+    // Ensure that the block is complete; an entry of a block that is not complete can't have been bound
     if (!SI_block_is_complete(block)) {
         return SI_Error_BlockNotComplete;
     }
@@ -54,15 +54,15 @@ static uint64_t user_thaw(const SolParameters *params)
         return SI_Error_FailedToGetClock;
     }
 
-    // The entry must be owned and not staked.  The token account of a staked entry must stay frozen for as long as
-    // the entry is staked, so that the token cannot be transferred or burned with a stake account attached; so a
-    // staked entry is refused with its own error.  An entry in any other state is not owned, or (if reauthorized) is
+    // The entry must be owned and not bound.  The token account of a bound entry must stay frozen for as long as
+    // the entry is bound, so that the token cannot be transferred or burned with a stake account attached; so a
+    // bound entry is refused with its own error.  An entry in any other state is not owned, or (if reauthorized) is
     // retired from this program, which is then no longer the freeze authority of the entry's mint.
     switch (SI_entry_state(entry, block, clock.unix_timestamp)) {
     case SI_EntryState_Owned:
         break;
-    case SI_EntryState_OwnedAndStaked:
-        return SI_Error_EntryStaked;
+    case SI_EntryState_OwnedAndBound:
+        return SI_Error_EntryBound;
     default:
         return SI_Error_NotOwned;
     }
@@ -84,7 +84,7 @@ static uint64_t user_thaw(const SolParameters *params)
     }
 
     // Thaw the token account, signed by the program authority, which is the freeze authority of the entry's mint.  The
-    // token can be transferred again, and the entry can be staked again.
+    // token can be transferred again, and the entry can be bound again.
     thaw_token_account(token_account->key, entry_mint_account->key, params->ka, params->ka_num);
 
     return 0;

@@ -75,15 +75,15 @@ import {
     make_buy_instruction,
     make_claim_losing_instruction,
     make_delegate_instruction,
-    make_destake_instruction,
+    make_release_instruction,
     make_harvest_instruction,
     make_level_up_instruction,
     make_measure_reward_rate_instruction,
     make_refund_instruction,
     make_settle_winning_bid_instruction,
-    make_stake_instruction,
+    make_bind_instruction,
     make_thaw_instruction,
-    make_update_epochs_staked_instruction,
+    make_update_epochs_bound_instruction,
     make_withdraw_excess_instruction,
     NONCE_ACCOUNT_SEED,
     NONCE_ACCOUNT_SIZE,
@@ -895,8 +895,8 @@ class Cluster
     //
     // shinobi_systems_vote_address is the vote account that the cluster's deployment of the program was built with as
     // Shinobi Systems.  If it is null or not given, it is the real one, which is right for mainnet only: on every other
-    // cluster some other validator's vote account stands in for it, and must be given here, or else staking (and
-    // everything else that needs the vote account) fails, and staked entries seem to earn no Ki.
+    // cluster some other validator's vote account stands in for it, and must be given here, or else binding (and
+    // everything else that needs the vote account) fails, and bound entries seem to earn no Ki.
     //
     // options, if given, is an object of:
     //   update_loops : false to not run the Cluster's own update loops: the clock every 5 seconds (update_clock) and
@@ -1571,10 +1571,10 @@ const EntryState = Object.freeze(
     WaitingToBeClaimed         : Symbol("WaitingToBeClaimed"),
     // Entry is past its auction end period but is not owned
     Unowned                    : Symbol("Unowned"),
-    // Entry is owned and unveiled, but not staked
+    // Entry is owned and unveiled, but not bound
     Owned                      : Symbol("Owned"),
-    // Entry is owned, unveiled, and staked
-    OwnedAndStaked             : Symbol("OwnedAndStaked"),
+    // Entry is owned, unveiled, and bound
+    OwnedAndBound             : Symbol("OwnedAndBound"),
     // Entry's metadata has been reauthorized to another program; the entry is retired and the program will not perform
     // any further operation on it (other than letting losing bidders reclaim their bids)
     Reauthorized               : Symbol("Reauthorized")
@@ -1660,7 +1660,7 @@ class Entry
 
         // Contributions can change progression without changing the level.
         for (const field of [ "most_recent_ki_applied_window", "ki_applied_this_window", "total_level_credits",
-                              "epochs_staked", "epochs_staked_counted_to_epoch" ]) {
+                              "epochs_bound", "epochs_bound_counted_to_epoch" ]) {
             if (new_entry[field] != this[field]) {
                 this[field] = new_entry[field];
                 changed = true;
@@ -1766,7 +1766,7 @@ class Entry
                     return EntryState.Owned;
                 }
                 else {
-                    return EntryState.OwnedAndStaked;
+                    return EntryState.OwnedAndBound;
                 }
             }
             else {
@@ -1841,11 +1841,11 @@ class Entry
     // mirrors harvest_ki in program/util/util_ki.c.
     async get_harvestable_ki(rpc_connections)
     {
-        // If it's not unveiled yet, it couldn't be staked
+        // If it's not unveiled yet, it couldn't be bound
         if ((this.unveil_sha256 != "0000000000000000000000000000000000000000000000000000000000000000") ||
-            // If it's not purchased yet, it couldn't be staked
+            // If it's not purchased yet, it couldn't be bound
             (this.purchase_price_lamports == 0) ||
-            // If it has no stake account, then it's not staked
+            // If it has no stake account, then it's not bound
             (this.owned_stake_account == g_system_program_address)) {
             return 0n;
         }
@@ -2054,7 +2054,7 @@ class Wallet
     //                            delegation : null or { lamports : BigInt,
     //                                                   vote_account : string,
     //                                                   validator_name : string or null },
-    //                            is_immortal_staked : true or null
+    //                            is_immortal_bound : true or null
     //                          }
     async get_stakes()
     {
@@ -2130,9 +2130,9 @@ class Wallet
                     continue;
                 }
 
-                // A token account holding a staked entry's token is frozen for as long as the entry is staked (and an
-                // entry's token account can also be left frozen by a Destake with no_thaw, until it is thawed with
-                // Thaw), so frozen token accounts are included too; otherwise staked entries, and with them their
+                // A token account holding a bound entry's token is frozen for as long as the entry is bound (and an
+                // entry's token account can also be left frozen by a Release with no_thaw, until it is thawed with
+                // Thaw), so frozen token accounts are included too; otherwise bound entries, and with them their
                 // stake accounts (see update_stakes), would vanish from the wallet.  Only uninitialized accounts are
                 // skipped.
                 if ((account.data.parsed.info.state != "initialized") &&
@@ -2260,7 +2260,7 @@ class Wallet
                 // Fetch the stake account
                 let stake = await this.cluster.get_stake_account(entry.owned_stake_account);
                 if (stake != null) {
-                    stake.is_immortal_staked = true;
+                    stake.is_immortal_bound = true;
                     new_stakes_by_address.set(stake.address, stake);
                 }
             }
@@ -2573,36 +2573,36 @@ class Wallet
         }, signer);
     }
 
-    // Stakes the entry, which the wallet must own, to stake_account, whose withdraw authority must be the wallet.  The
-    // stake account is delegated to Shinobi Systems (the only vote account that Stake accepts), and the token account
-    // holding the entry's token is frozen until the entry is destaked.
-    async stake_entry(entry, stake_account, signer)
+    // Binds the entry, which the wallet must own, to stake_account, whose withdraw authority must be the wallet.  The
+    // stake account is delegated to Shinobi Systems (the only vote account that Bind accepts), and the token account
+    // holding the entry's token is frozen until the entry is released.
+    async bind_entry(entry, stake_account, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return make_stake_instruction(entry, stake_account, wallet_address,
+            return make_bind_instruction(entry, stake_account, wallet_address,
                                           this.cluster.shinobi_systems_vote_address);
         }, signer);
     }
 
-    // Destake normally harvests the Ki that the entry has earned before it returns the stake account.  If
+    // Release normally harvests the Ki that the entry has earned before it returns the stake account.  If
     // no_ki_harvest is true, then no Ki is harvested, and any Ki that the entry had earned and not yet harvested is
     // forfeited.  This exists so that the stake account can still be recovered if harvesting Ki were ever to fail;
     // there is no other reason to use it, and it should normally be omitted.
     //
-    // Destake also normally thaws the entry's token account, which was frozen when the entry was staked.  If no_thaw
+    // Release also normally thaws the entry's token account, which was frozen when the entry was bound.  If no_thaw
     // is true, then the token account is left frozen, and must be thawed with thaw_entry() before the token can be
-    // transferred or the entry staked again.  This exists so that the stake account can still be recovered if
+    // transferred or the entry bound again.  This exists so that the stake account can still be recovered if
     // thawing the token account were ever to fail; there is no other reason to use it, and it should normally be
     // omitted.
-    async destake_entry(entry, signer, no_ki_harvest, no_thaw)
+    async release_entry(entry, signer, no_ki_harvest, no_thaw)
     {
         return this.complete_tx((wallet_address) => {
-            return make_destake_instruction(entry, wallet_address, no_ki_harvest, no_thaw);
+            return make_release_instruction(entry, wallet_address, no_ki_harvest, no_thaw);
         }, signer);
     }
 
-    // Thaws the entry's token account, held by the wallet, when it was left frozen by a destake with no_thaw.  This
-    // only succeeds if the entry is not staked and its token account is frozen.
+    // Thaws the entry's token account, held by the wallet, when it was left frozen by a release with no_thaw.  This
+    // only succeeds if the entry is not bound and its token account is frozen.
     async thaw_entry(entry, signer)
     {
         return this.complete_tx((wallet_address) => {
@@ -2640,9 +2640,9 @@ class Wallet
         }, signer);
     }
 
-    // Delegates the stake account of a staked entry to Shinobi Systems.  This succeeds only if the stake account is
-    // not actively delegated, which is the case when it was staked to the entry while undelegated or delegated to
-    // another validator (Stake deactivates it in the latter case; the delegation then succeeds once it has cooled
+    // Delegates the stake account of a bound entry to Shinobi Systems.  This succeeds only if the stake account is
+    // not actively delegated, which is the case when it was bound to the entry while undelegated or delegated to
+    // another validator (Bind deactivates it in the latter case; the delegation then succeeds once it has cooled
     // down).  Any wallet may do this; the wallet only pays the transaction fee.
     async delegate(entry, signer)
     {
@@ -2651,15 +2651,15 @@ class Wallet
         }, signer);
     }
 
-    // Brings the entry's epochs_staked up to date, so that it is exact as of the current epoch.  If the entry is not
-    // staked, this does nothing, since its epochs_staked is already exact.  Any wallet may do this; the wallet only
-    // pays the transaction fee.  A game that needs an exact epochs_staked would normally not use this, but would
-    // instead include the instruction returned by make_update_epochs_staked_instruction (in
+    // Brings the entry's epochs_bound up to date, so that it is exact as of the current epoch.  If the entry is not
+    // bound, this does nothing, since its epochs_bound is already exact.  Any wallet may do this; the wallet only
+    // pays the transaction fee.  A game that needs an exact epochs_bound would normally not use this, but would
+    // instead include the instruction returned by make_update_epochs_bound_instruction (in
     // shinobi_immortals_base.js) in its own transaction, before its own instruction.
-    async update_epochs_staked(entry, signer)
+    async update_epochs_bound(entry, signer)
     {
         return this.complete_tx((wallet_address) => {
-            return make_update_epochs_staked_instruction(entry);
+            return make_update_epochs_bound_instruction(entry);
         }, signer);
     }
 

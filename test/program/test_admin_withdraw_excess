@@ -6,7 +6,7 @@
 # refund of the whole suite, the escrow total that the authority account records still accounts exactly for its
 # balance.
 
-# This must be set so that user_stake_tx.sh will use the correct vote account
+# This must be set so that user_bind_tx.sh will use the correct vote account
 export SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY
 
 WE_BYTE_0=`echo -n 0 | base64 | tr -d '\n'`
@@ -478,13 +478,13 @@ if should_run_test admin_withdraw_excess_authority; then
 fi
 
 
-# A stake account that a user has staked to an entry belongs to that user, and is never an account that may be
+# A stake account that a user has bound to an entry belongs to that user, and is never an account that may be
 # withdrawn from.  This uses entry 77 0 1, which the authority test left unveiled and owned by rich_user1.
 if should_run_test admin_withdraw_excess_user_stake_account; then
     make_stake_account $LEDGER/rich_user1.json $LEDGER/withdraw_excess_stake.json 10
     WE_STAKE_PUBKEY=`solxact pubkey $LEDGER/withdraw_excess_stake.json`
     assert admin_withdraw_excess_user_stake_account_stake                                                            \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 77 0 1 $WE_STAKE_PUBKEY                                                                  \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \

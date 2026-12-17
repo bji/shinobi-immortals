@@ -57,23 +57,23 @@ typedef enum
     SI_Instruction_Bid                           = 11,
     // Claim a losing bid
     SI_Instruction_ClaimLosing                   = 12,
-    // Stake the entry, providing a stake account to stake the entry to.  The stake account becomes owned by the
-    // program.  The token account holding the entry's token is frozen for as long as the entry is staked, so that
+    // Bind the entry to a stake account that the user provides.  The stake account becomes owned by the
+    // program.  The token account holding the entry's token is frozen for as long as the entry is bound, so that
     // the token cannot be transferred or burned while the program holds a stake account for it.
-    SI_Instruction_Stake                         = 13,
-    // Destake the entry, returning the stake account of the entry, and thawing the token account holding the entry's
+    SI_Instruction_Bind                         = 13,
+    // Release the entry, returning the stake account of the entry, and thawing the token account holding the entry's
     // token.  Ki that the entry has earned is harvested first, unless the instruction data says not to, which makes
     // it possible to recover the stake account even if Ki could not be harvested.  The thaw can be skipped in the same
     // way, which makes it possible to recover the stake account even if the token account could not be thawed; the
     // token account is then left frozen until Thaw thaws it.
-    SI_Instruction_Destake                       = 14,
-    // Thaw the token account holding the entry's token, if it was left frozen by a Destake that skipped the thaw.
-    // Only the token's owner may do this, and only while the entry is not staked.
+    SI_Instruction_Release                       = 14,
+    // Thaw the token account holding the entry's token, if it was left frozen by a Release that skipped the thaw.
+    // Only the token's owner may do this, and only while the entry is not bound.
     SI_Instruction_Thaw                          = 15,
     // Harvest Ki
     SI_Instruction_Harvest                       = 16,
     // Level up an entry.  This requires as input an amount of Ki, which is the most that will be burned; only as much
-    // of it as actually earns level credits is burned (see user_level_up.c).  If the entry is staked, the Ki
+    // of it as actually earns level credits is burned (see user_level_up.c).  If the entry is bound, the Ki
     // that it has earned is harvested first, so that it is paid at the ki_factor of the level at which it was earned.
     SI_Instruction_LevelUp                       = 17,
 
@@ -83,24 +83,24 @@ typedef enum
     // may do it once 30 days have passed since the end of the auction, so that an auction which was won can always
     // be completed, even if the bidder never returns.
     SI_Instruction_SettleWinningBid              = 18,
-    // If the entry is staked and the stake account is not actively delegated, this delegates the stake account to
+    // If the entry is bound and the stake account is not actively delegated, this delegates the stake account to
     // Shinobi Systems so that it can start earning Ki.
     SI_Instruction_Delegate                      = 19,
-    // Bring an entry's epochs_staked up to date, so that it is exact as of the current epoch.  Another program (for
-    // example, a game) can then rely on epochs_staked by reading only the entry, if this instruction is executed
-    // earlier in the same transaction.  If the entry is not staked, its epochs_staked is already exact, and this does
+    // Bring an entry's epochs_bound up to date, so that it is exact as of the current epoch.  Another program (for
+    // example, a game) can then rely on epochs_bound by reading only the entry, if this instruction is executed
+    // earlier in the same transaction.  If the entry is not bound, its epochs_bound is already exact, and this does
     // nothing.
-    SI_Instruction_UpdateEpochsStaked            = 20,
+    SI_Instruction_UpdateEpochsBound            = 20,
     // Measure the reward rate that a delegator to Shinobi Systems earns, using the reference stake account, and record
     // it for LevelUp to use.  At most one measurement is made per level credit window.  The caller chooses whether it
     // fails if it does not measure.
     SI_Instruction_MeasureRewardRate             = 21,
 
     // Special functions -----------------------------------------------------------------------------------------------
-    // This is a special function that can only be called on an entry that is in the Owned or OwnedAndStaked state.  The
+    // This is a special function that can only be called on an entry that is in the Owned or OwnedAndBound state.  The
     // transaction must be signed by both the admin and the user who owns the entry. This instruction will reset the
-    // metadata update authority to a new authority, and if the entry is staked, will also return the stake account to
-    // the user who owns the entry (without harvesting Ki), leaving the entry not staked.  The goal of this is to allow
+    // metadata update authority to a new authority, and if the entry is bound, will also return the stake account to
+    // the user who owns the entry (without harvesting Ki), leaving the entry not bound.  The goal of this is to allow
     // a safety valve in case of bugs or problems with this program; or a need to upgrade the program to handle new
     // conditions. The program can't be upgraded but a new program can be made and then given authority over all user
     // owned entries via this instruction (but only if both the user and admin agree to do so).  The instruction data
@@ -284,7 +284,7 @@ typedef struct
 
 typedef struct
 {
-    // This is the instruction code for Destake
+    // This is the instruction code for Release
     uint8_t instruction_code;
 
     // If this is 0, then the Ki that the entry has earned is harvested before the stake account is returned, as the
@@ -293,26 +293,26 @@ typedef struct
     //
     // The purpose of this flag is to make sure that a stake account can always be recovered by its owner.  Harvesting
     // Ki requires the Associated Token Account and SPL Token programs to create the Ki destination account and mint
-    // Ki to it, and if either were ever to fail, a Destake that harvests would fail with it.  With this flag set,
-    // Destake does nothing with Ki at all: the Ki destination, Ki mint and Associated Token Account program accounts
+    // Ki to it, and if either were ever to fail, a Release that harvests would fail with it.  With this flag set,
+    // Release does nothing with Ki at all: the Ki destination, Ki mint and Associated Token Account program accounts
     // are neither checked nor used, and may be any accounts.  Skipping the harvest costs only the token owner, and only
     // their own unharvested Ki.
     uint8_t no_ki_harvest;
 
-    // If this is 0, then the token account that holds the entry's token, which was frozen by Stake, is thawed once the
+    // If this is 0, then the token account that holds the entry's token, which was frozen by Bind, is thawed once the
     // stake account has been returned.  If this is 1, then the token account is not thawed, and is left frozen; the
     // token owner can thaw it afterwards with the Thaw instruction (see user_thaw.c), and must do so before the entry
-    // can be staked again.  No other value is allowed.
+    // can be bound again.  No other value is allowed.
     //
     // The purpose of this flag is, like no_ki_harvest, to make sure that a stake account can always be recovered by its
-    // owner.  Thawing requires the SPL Token program, and if its thaw were ever to fail, a Destake that thaws would
+    // owner.  Thawing requires the SPL Token program, and if its thaw were ever to fail, a Release that thaws would
     // fail with it.  With this flag set, the token account is not modified at all: it need not be writable, and the
     // entry mint account is neither checked nor used, and may be any account.  The stake account is still returned
-    // and the entry is still no longer staked.  Leaving the token account frozen costs only the token owner, who
+    // and the entry is still no longer bound.  Leaving the token account frozen costs only the token owner, who
     // cannot transfer or burn the token until it is thawed.
     uint8_t no_thaw;
 
-} SI_DestakeData;
+} SI_ReleaseData;
 
 
 typedef struct
@@ -351,7 +351,7 @@ typedef struct
 
     // If true, the Metaplex metadata update authority of the entry is set to new_metadata_authority.  If false, the
     // Metaplex Metadata program is not invoked at all, and the only thing done is to return the entry's stake account
-    // to the token owner; this requires that the entry be staked, since otherwise there would be nothing to do.
+    // to the token owner; this requires that the entry be bound, since otherwise there would be nothing to do.
     //
     // This exists so that a failure of the Metaplex Metadata program (which this program does not control) can never
     // prevent a stake account from being returned to its owner.  In that situation the entry's metadata remains
@@ -365,12 +365,12 @@ typedef struct
     // If reauthorize_metadata is true, this is the new update authority of the entry's Metaplex metadata, which would
     // normally be the authority of a newer version of this program.  It is ignored if reauthorize_metadata is false.
     //
-    // Note that this is NOT given any authority over the entry's stake account.  If the entry is staked, its stake
-    // account is always returned to the token owner (who must sign this transaction), exactly as Destake would
+    // Note that this is NOT given any authority over the entry's stake account.  If the entry is bound, its stake
+    // account is always returned to the token owner (who must sign this transaction), exactly as Release would
     // return it, except that Ki is not harvested.  There is deliberately no way to
     // send the stake account anywhere else: no mistaken address can lose it, and the program that takes over the
-    // entry never holds a stake account that it has no record of.  The owner can stake it to the entry again using
-    // that program's own stake instruction, in the same transaction if desired; the stake account remains delegated
+    // entry never holds a stake account that it has no record of.  The owner can bind it to the entry again using
+    // that program's own bind instruction, in the same transaction if desired; the stake account remains delegated
     // throughout, so no rewards are missed.
     //
     // Because Ki is not harvested here, this instruction succeeds even if Ki cannot be harvested.  A transaction can
@@ -638,22 +638,22 @@ SI_BuildError SI_build_claim_losing(SI_Instruction *instruction, const SI_Entry 
                                     const SolPubkey *wallet, bool keep_bid_marker);
 
 
-// Stake: stakes [entry] with the stake account [stake_account], which is delegated to Shinobi Systems and whose
+// Bind: binds [entry] to the stake account [stake_account], which is delegated to Shinobi Systems and whose
 // authorities pass to the program.  [wallet] must own the entry's token, in its associated token account (which is
-// frozen while the entry is staked), and be the stake account's withdraw authority.  (scripts/user_stake_tx.sh)
-SI_BuildError SI_build_stake(SI_Instruction *instruction, const SI_Entry *entry,
+// frozen while the entry is bound), and be the stake account's withdraw authority.  (scripts/user_bind_tx.sh)
+SI_BuildError SI_build_bind(SI_Instruction *instruction, const SI_Entry *entry,
                              const SolPubkey *stake_account, const SolPubkey *wallet);
 
 
-// Destake: returns the stake account of [entry] to [wallet], which owns the entry's token, harvesting its Ki (unless
+// Release: returns the stake account of [entry] to [wallet], which owns the entry's token, harvesting its Ki (unless
 // [no_ki_harvest]) and thawing its token account (unless [no_thaw]).  The flags exist so that a stake account can
-// always be recovered, even if harvesting or thawing were ever to fail.  (scripts/user_destake_tx.sh)
-SI_BuildError SI_build_destake(SI_Instruction *instruction, const SI_Entry *entry, const SolPubkey *wallet,
+// always be recovered, even if harvesting or thawing were ever to fail.  (scripts/user_release_tx.sh)
+SI_BuildError SI_build_release(SI_Instruction *instruction, const SI_Entry *entry, const SolPubkey *wallet,
                                bool no_ki_harvest, bool no_thaw);
 
 
-// Thaw: thaws [wallet]'s token account for [entry], if it was left frozen by a Destake with no_thaw.  Only possible
-// while the entry is not staked.  (scripts/user_thaw_tx.sh)
+// Thaw: thaws [wallet]'s token account for [entry], if it was left frozen by a Release with no_thaw.  Only possible
+// while the entry is not bound.  (scripts/user_thaw_tx.sh)
 SI_BuildError SI_build_thaw(SI_Instruction *instruction, const SI_Entry *entry, const SolPubkey *wallet);
 
 
@@ -688,10 +688,10 @@ SI_BuildError SI_build_settle_winning_bid(SI_Instruction *instruction, const SI_
 SI_BuildError SI_build_delegate(SI_Instruction *instruction, const SI_Entry *entry);
 
 
-// UpdateEpochsStaked: brings the epochs_staked of [entry] up to date.  A transaction can include this before another
-// program's instruction (a game's, say), after which that program can rely on epochs_staked being exact (see
-// SI_entry_epochs_staked_is_current).  (scripts/anyone_update_epochs_staked_tx.sh)
-SI_BuildError SI_build_update_epochs_staked(SI_Instruction *instruction, const SI_Entry *entry);
+// UpdateEpochsBound: brings the epochs_bound of [entry] up to date.  A transaction can include this before another
+// program's instruction (a game's, say), after which that program can rely on epochs_bound being exact (see
+// SI_entry_epochs_bound_is_current).  (scripts/anyone_update_epochs_bound_tx.sh)
+SI_BuildError SI_build_update_epochs_bound(SI_Instruction *instruction, const SI_Entry *entry);
 
 
 // MeasureRewardRate: measures the reward rate that a delegator to Shinobi Systems earns, using the reference stake
@@ -711,10 +711,10 @@ SI_BuildError SI_build_measure_reward_rate(SI_Instruction *instruction, bool req
 // [token_owner] (who owns the entry's token, held in [token], or if it is 0 (null), in their associated token
 // account).
 //
-// If the entry is staked, its stake account is returned to [token_owner], and its token account thawed, as Destake
+// If the entry is bound, its stake account is returned to [token_owner], and its token account thawed, as Release
 // would (but without harvesting Ki; a Harvest instruction may come first).  If [new_metadata_authority] is given, the
 // entry's Metaplex metadata update authority and its mint's freeze authority pass to it, and the entry is retired from
-// this program.  If it is 0 (null), only the stake account is returned (so the entry must be staked); this exists so
+// this program.  If it is 0 (null), only the stake account is returned (so the entry must be bound); this exists so
 // that a stake account can be recovered even if the Metaplex program were ever to fail.
 // (scripts/special_reauthorize_tx.sh)
 SI_BuildError SI_build_reauthorize(SI_Instruction *instruction, const SI_Entry *entry,

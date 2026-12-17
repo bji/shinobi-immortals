@@ -4,12 +4,12 @@
 #include "util/util_stake.c"
 
 
-static uint64_t user_stake(const SolParameters *params)
+static uint64_t user_bind(const SolParameters *params)
 {
     // Declare accounts, which checks the permissions and identity of all accounts.  There is deliberately no separate
-    // account for the withdraw authority of the stake account: the token owner must be the withdraw authority.  Destake
+    // account for the withdraw authority of the stake account: the token owner must be the withdraw authority.  Release
     // and ReAuthorize return the stake account to the token owner, so if these could be different wallets, then the
-    // owner of an Immortal could trick someone else into staking their stake account to it, and then Destake to take
+    // owner of an Immortal could trick someone else into binding their stake account to it, and then Release to take
     // that stake account for themselves.
     DECLARE_ACCOUNTS {
         DECLARE_ACCOUNT(0,  block_account,                 ReadOnly,  NotSigner,   KnownAccount_NotKnown);
@@ -51,10 +51,10 @@ static uint64_t user_stake(const SolParameters *params)
         return SI_Error_FailedToGetClock;
     }
 
-    // Check to make sure that the entry is in an Owned state, which is the only state from which a stake operation is
+    // Check to make sure that the entry is in an Owned state, which is the only state from which a bind operation is
     // valid.
     if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_Owned) {
-        return SI_Error_NotStakeable;
+        return SI_Error_NotBindable;
     }
 
     // Deserialize the stake account into a Stake instance
@@ -73,7 +73,7 @@ static uint64_t user_stake(const SolParameters *params)
     }
 
     // - Must have the token owner as its withdraw authority, so that the wallet that the stake account is returned to
-    //   by Destake or ReAuthorize is the wallet that it came from (see above)
+    //   by Release or ReAuthorize is the wallet that it came from (see above)
     if (!SolPubkey_same(&(stake.meta.authorize.withdrawer), token_owner_account->key)) {
         return SI_Error_InvalidAccount_First + 4;
     }
@@ -84,7 +84,7 @@ static uint64_t user_stake(const SolParameters *params)
     }
 
     // Check to make sure that the entry token is owned by the token owner account.  The token account must not be
-    // frozen: it is only ever frozen while the entry is staked, and the entry is not staked.
+    // frozen: it is only ever frozen while the entry is bound, and the entry is not bound.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, false)) {
         return SI_Error_InvalidAccount_First + 2;
     }
@@ -95,7 +95,7 @@ static uint64_t user_stake(const SolParameters *params)
     }
 
     // Freeze the token account that holds the entry's token.  From now until the stake account is returned to the
-    // token's owner (by Destake or ReAuthorize), the token cannot be transferred or burned, and its token account
+    // token's owner (by Release or ReAuthorize), the token cannot be transferred or burned, and its token account
     // cannot be closed or given a new owner.  So the token cannot be destroyed or lost while this program holds a
     // stake account for it, and cannot change hands with a stake account attached.  This applies for the whole time
     // that the program holds the stake account, including while a stake account that was delegated elsewhere is
@@ -139,11 +139,11 @@ static uint64_t user_stake(const SolParameters *params)
     // Record current lamports in the stake account to be used for ki harvesting purposes
     entry->owned.last_ki_harvest_stake_account_lamports = stake.stake.delegation.stake;
 
-    // Epochs staked are counted only for epochs during the whole of which the entry holds the stake account, so the
-    // first epoch that can be counted is the next one.  An entry is never staked twice in the same epoch without
-    // being destaked in between, which counts only epochs before the destake's epoch, so this never causes any epoch
+    // Epochs bound are counted only for epochs during the whole of which the entry holds the stake account, so the
+    // first epoch that can be counted is the next one.  An entry is never bound twice in the same epoch without
+    // being released in between, which counts only epochs before the release's epoch, so this never causes any epoch
     // to be counted twice.
-    entry->epochs_staked_counted_to_epoch = clock.epoch + 1;
+    entry->epochs_bound_counted_to_epoch = clock.epoch + 1;
 
     return 0;
 }

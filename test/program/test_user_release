@@ -11,7 +11,7 @@ SHA2560=`compute_metadata_sha256 $METADATA0 $SALT0`
 SHA2561=`compute_metadata_sha256 $METADATA1 $SALT1`
 SHA2562=`compute_metadata_sha256 $METADATA2 $SALT2`
 
-# This must be set so that user_stake_tx.sh will use the correct vote account
+# This must be set so that user_bind_tx.sh will use the correct vote account
 export SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY
 
 
@@ -35,86 +35,86 @@ if [ -z "$TESTS" ]; then
            >/dev/null 2>/dev/null
 
     # 14 0
-    assert user_stake_setup_14_0_a                                                                                   \
+    assert user_bind_setup_14_0_a                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 14 0 3 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    assert user_stake_setup_14_0_b                                                                                   \
+    assert user_bind_setup_14_0_b                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 14 0 "http://foo.bar.com" none 0 $SHA2560 $SHA2561                                            \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    assert user_stake_setup_14_0_c                                                                                   \
+    assert user_bind_setup_14_0_c                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 14 0 "http://foo.bar.com" none 2 $SHA2562                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata
-    assert user_stake_setup_14_0_d                                                                                   \
+    assert user_bind_setup_14_0_d                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 14 0 0 0 $BYTE_0                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    assert user_stake_setup_14_0_e                                                                                   \
+    assert user_bind_setup_14_0_e                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 14 0 1 0 $BYTE_1                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    assert user_stake_setup_14_0_f                                                                                   \
+    assert user_bind_setup_14_0_f                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 14 0 2 0 $BYTE_2                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # unveil entries
-    assert user_stake_setup_14_0_g                                                                                   \
+    assert user_bind_setup_14_0_g                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 14 0 0 $SALT0 $SALT1 $SALT2                                                                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # rich_user1 buy entry 0
-    assert user_stake_setup_14_0_h                                                                                   \
+    assert user_bind_setup_14_0_h                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 14 0 0 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user1 stake entry 0
-    assert user_stake_setup_14_0_i                                                                                   \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    # rich_user1 bind entry 0
+    assert user_bind_setup_14_0_i                                                                                   \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 14 0 0 $LEDGER/delegated2_stake.json                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     # rich_user2 buy entry 1
-    assert user_stake_setup_14_0_j                                                                                   \
+    assert user_bind_setup_14_0_j                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER2_PUBKEY 14 0 1 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user2 stake entry 1
-    assert user_stake_setup_14_0_k                                                                                   \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    # rich_user2 bind entry 1
+    assert user_bind_setup_14_0_k                                                                                   \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER2_PUBKEY 14 0 1 $LEDGER/delegated2_stake2.json                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
 
-    # 14 0 0 is owned and staked by rich_user1
-    # 14 0 1 is owned and staked by rich_user2
+    # 14 0 0 is owned and bound by rich_user1
+    # 14 0 1 is owned and bound by rich_user2
     # 14 0 2 is not owned
 
     # 14 1
-    assert user_stake_setup_14_1                                                                                     \
+    assert user_bind_setup_14_1                                                                                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 14 1 1 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                           \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
@@ -125,49 +125,49 @@ if [ -z "$TESTS" ]; then
     # 14 1 is an incomplete block
 
     # 14 2 0 is owned by rich_user1
-    assert user_stake_setup_14_2_a                                                                                   \
+    assert user_bind_setup_14_2_a                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
          $ADMIN_PUBKEY 14 2 1 0 $((24*60*60)) \`lamports_from_sol 1000\` 1                                            \
          \`lamports_from_sol 1\` 0 $((24*60*60)) \`lamports_from_sol 1000\` 0                                        \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
-    assert user_stake_setup_14_2_b                                                                                   \
+    assert user_bind_setup_14_2_b                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
          $ADMIN_PUBKEY 14 2 "http://foo.bar.com" none 0 $SHA2560                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # set metadata
-    assert user_stake_setup_14_2_c                                                                                   \
+    assert user_bind_setup_14_2_c                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_set_metadata_bytes_tx.sh                                   \
          $ADMIN_PUBKEY 14 2 0 0 $BYTE_0                                                                              \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # unveil entry
-    assert user_stake_setup_14_2_d                                                                                   \
+    assert user_bind_setup_14_2_d                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_unveil_entries_tx.sh                                       \
          $ADMIN_PUBKEY 14 2 0 $SALT0                                                                                 \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/admin.json                                                                            \
         | solxact submit l 2>&1`
     # rich_user1 buy entry 0
-    assert user_stake_setup_14_2_e                                                                                   \
+    assert user_bind_setup_14_2_e                                                                                   \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 14 2 0 \`lamports_from_sol 1001\`                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user1 stake entry 0
-    assert user_stake_setup_14_2_f                                                                                   \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    # rich_user1 bind entry 0
+    assert user_bind_setup_14_2_f                                                                                   \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 14 2 0 $LEDGER/delegated2_stake3.json                                                    \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
 
-    # 14 2 0 is owned and staked by rich_user1
+    # 14 2 0 is owned and bound by rich_user1
 fi
 
 
@@ -178,13 +178,13 @@ export    UNDELEGATED_STAKE_PUBKEY=`solxact pubkey $LEDGER/undelegated2_stake.js
 
 
 # Bad block
-if should_run_test user_destake_bad_block; then
+if should_run_test user_release_bad_block; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 14 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     KI_DESTINATION_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
-    assert_fail user_destake_bad_block                                                                               \
+    assert_fail user_release_bad_block                                                                               \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44d'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -204,7 +204,7 @@ if should_run_test user_destake_bad_block; then
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $MINT_PUBKEY                                                                                      \
-           // Instruction code 14 = Destake //                                                                       \
+           // Instruction code 14 = Release //                                                                       \
            u8 14                                                                                                     \
            // no_ki_harvest flag: 0 = harvest Ki //                                                                  \
            u8 0                                                                                                      \
@@ -218,10 +218,10 @@ fi
 
 
 # Incomplete block
-if should_run_test user_destake_incomplete_block; then
-    assert_fail user_destake_incomplete_block                                                                        \
+if should_run_test user_release_incomplete_block; then
+    assert_fail user_release_incomplete_block                                                                        \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3ef'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_destake_tx.sh                                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_release_tx.sh                                               \
          $RICH_USER1_PUBKEY 14 1 0 $DELEGATED_STAKE_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -230,13 +230,13 @@ fi
 
 
 # Bad entry
-if should_run_test user_destake_bad_entry; then
+if should_run_test user_release_bad_entry; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 14 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     KI_DESTINATION_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
-    assert_fail user_destake_bad_block                                                                               \
+    assert_fail user_release_bad_block                                                                               \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -256,7 +256,7 @@ if should_run_test user_destake_bad_entry; then
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $MINT_PUBKEY                                                                                      \
-           // Instruction code 14 = Destake //                                                                       \
+           // Instruction code 14 = Release //                                                                       \
            u8 14                                                                                                     \
            // no_ki_harvest flag: 0 = harvest Ki //                                                                  \
            u8 0                                                                                                      \
@@ -270,14 +270,14 @@ fi
 
 
 # Entry of wrong block
-if should_run_test user_destake_entry_wrong_block; then
+if should_run_test user_release_entry_wrong_block; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 14 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     KI_DESTINATION_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
     BAD_BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 14 u32 2 ]`
-    assert_fail user_destake_entry_wrong_block                                                                       \
+    assert_fail user_release_entry_wrong_block                                                                       \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -297,7 +297,7 @@ if should_run_test user_destake_entry_wrong_block; then
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $MINT_PUBKEY                                                                                      \
-           // Instruction code 14 = Destake //                                                                       \
+           // Instruction code 14 = Release //                                                                       \
            u8 14                                                                                                     \
            // no_ki_harvest flag: 0 = harvest Ki //                                                                  \
            u8 0                                                                                                      \
@@ -310,15 +310,15 @@ if should_run_test user_destake_entry_wrong_block; then
 fi
 
 
-# Entry that is not staked
-if should_run_test user_destake_entry_not_staked; then
+# Entry that is not bound
+if should_run_test user_release_entry_not_bound; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 14 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 2 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     KI_DESTINATION_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
-    # 0x403 = 1027 = Error_NotStaked
-    assert_fail user_destake_entry_not_staked                                                                        \
+    # 0x403 = 1027 = Error_NotBound
+    assert_fail user_release_entry_not_bound                                                                        \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x403'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -338,7 +338,7 @@ if should_run_test user_destake_entry_not_staked; then
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $MINT_PUBKEY                                                                                      \
-           // Instruction code 14 = Destake //                                                                       \
+           // Instruction code 14 = Release //                                                                       \
            u8 14                                                                                                     \
            // no_ki_harvest flag: 0 = harvest Ki //                                                                  \
            u8 0                                                                                                      \
@@ -352,13 +352,13 @@ fi
 
 
 # Token not owned by user
-if should_run_test user_destake_entry_not_owned; then
+if should_run_test user_release_entry_not_owned; then
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 14 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 1 ]`
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`get_splata_account $MINT_PUBKEY $RICH_USER1_PUBKEY`
     KI_DESTINATION_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
-    assert_fail user_destake_entry_not_owned                                                                         \
+    assert_fail user_release_entry_not_owned                                                                         \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x450'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
@@ -378,7 +378,7 @@ if should_run_test user_destake_entry_not_owned; then
            account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $MINT_PUBKEY                                                                                      \
-           // Instruction code 14 = Destake //                                                                       \
+           // Instruction code 14 = Release //                                                                       \
            u8 14                                                                                                     \
            // no_ki_harvest flag: 0 = harvest Ki //                                                                  \
            u8 0                                                                                                      \
@@ -391,11 +391,11 @@ if should_run_test user_destake_entry_not_owned; then
 fi
 
 
-# Stake Account not staked to the entry
-if should_run_test user_destake_wrong_stake; then
-    assert_fail user_destake_wrong_stake                                                                             \
+# Stake Account not bound to the entry
+if should_run_test user_release_wrong_stake; then
+    assert_fail user_release_wrong_stake                                                                             \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x451'                     \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_destake_tx.sh                                               \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_release_tx.sh                                               \
          $RICH_USER1_PUBKEY 14 0 0 $DELEGATED_STAKE2_PUBKEY                                                          \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -403,11 +403,11 @@ if should_run_test user_destake_wrong_stake; then
 fi
 
 
-# Submits a Destake of entry 14 0 0, which is staked by rich_user1 with delegated2_stake, with the Ki destination
+# Submits a Release of entry 14 0 0, which is bound by rich_user1 to delegated2_stake, with the Ki destination
 # account $1, the Ki mint account $2 (which may include a "w" to make it writable), the Associated Token Account
 # program account $3, and the remaining arguments as the instruction data that follows the instruction code (normally
 # the no_ki_harvest and no_thaw flags).  Prints the result of submission.
-function destake_14_0_0_raw ()
+function release_14_0_0_raw ()
 {
     local KI_DESTINATION="$1"
     local KI_MINT="$2"
@@ -437,7 +437,7 @@ function destake_14_0_0_raw ()
           account $SPL_TOKEN_PROGRAM_PUBKEY                                                                          \
           account $ATA_PROGRAM                                                                                       \
           account $MINT_PUBKEY                                                                                       \
-          // Instruction code 14 = Destake //                                                                        \
+          // Instruction code 14 = Release //                                                                        \
           u8 14 $@"                                                                                                  \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
@@ -447,84 +447,84 @@ function destake_14_0_0_raw ()
 
 
 # The instruction data must be exactly the instruction code followed by the no_ki_harvest and no_thaw flags
-if should_run_test user_destake_bad_data_size; then
+if should_run_test user_release_bad_data_size; then
     KI_DESTINATION_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
     # No flags at all (Error_InvalidDataSize, 1001)
-    assert_fail user_destake_bad_data_size_none                                                                      \
+    assert_fail user_release_bad_data_size_none                                                                      \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY`
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY`
     # Only the no_ki_harvest flag
-    assert_fail user_destake_bad_data_size_short                                                                     \
+    assert_fail user_release_bad_data_size_short                                                                     \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0`
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0`
     # A byte after the flags
-    assert_fail user_destake_bad_data_size_long                                                                      \
+    assert_fail user_release_bad_data_size_long                                                                      \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3e9'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0 u8 0`
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0 u8 0`
 fi
 
 
 # The no_ki_harvest flag must be 0 or 1 (Error_InvalidData_First, 1300)
-if should_run_test user_destake_bad_no_ki_harvest_flag; then
+if should_run_test user_release_bad_no_ki_harvest_flag; then
     KI_DESTINATION_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
-    assert_fail user_destake_bad_no_ki_harvest_flag_2                                                                \
+    assert_fail user_release_bad_no_ki_harvest_flag_2                                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x514'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 2 u8 0`
-    assert_fail user_destake_bad_no_ki_harvest_flag_255                                                              \
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 2 u8 0`
+    assert_fail user_release_bad_no_ki_harvest_flag_255                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x514'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 255 u8 0`
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 255 u8 0`
 fi
 
 
 # The no_thaw flag must be 0 or 1 (Error_InvalidData_First + 1, 1301)
-if should_run_test user_destake_bad_no_thaw_flag; then
+if should_run_test user_release_bad_no_thaw_flag; then
     KI_DESTINATION_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
-    assert_fail user_destake_bad_no_thaw_flag_2                                                                      \
+    assert_fail user_release_bad_no_thaw_flag_2                                                                      \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x515'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 2`
-    assert_fail user_destake_bad_no_thaw_flag_255                                                                    \
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 2`
+    assert_fail user_release_bad_no_thaw_flag_255                                                                    \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x515'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 255`
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 255`
 fi
 
 
 # When Ki is to be harvested (no_ki_harvest is 0), the accounts that are used to harvest it are still required to be
 # the correct accounts with the correct permissions.  (That they are not required when no_ki_harvest is 1 is tested
 # in test_user_harvest, where the entries earn Ki.)
-if should_run_test user_destake_bad_ki_accounts; then
+if should_run_test user_release_bad_ki_accounts; then
     KI_DESTINATION_PUBKEY=`get_splata_account $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`
     # Ki destination account not writable (Error_InvalidAccountPermissions_First + 6, 1206)
-    assert_fail user_destake_bad_ki_accounts_destination_not_writable                                                \
+    assert_fail user_release_bad_ki_accounts_destination_not_writable                                                \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b6'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0`
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY" "$KI_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0`
     # Not the Ki mint (Error_InvalidAccount_First + 7, 1107)
-    assert_fail user_destake_bad_ki_accounts_wrong_mint                                                              \
+    assert_fail user_release_bad_ki_accounts_wrong_mint                                                              \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x453'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$BID_MARKER_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0`
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$BID_MARKER_MINT_PUBKEY w" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0`
     # Ki mint not writable (Error_InvalidAccountPermissions_First + 7, 1207)
-    assert_fail user_destake_bad_ki_accounts_mint_not_writable                                                       \
+    assert_fail user_release_bad_ki_accounts_mint_not_writable                                                       \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4b7'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0`
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY" $SPLATA_PROGRAM_PUBKEY u8 0 u8 0`
     # Not the Associated Token Account program (Error_InvalidAccount_First + 13, 1113)
-    assert_fail user_destake_bad_ki_accounts_wrong_ata_program                                                       \
+    assert_fail user_release_bad_ki_accounts_wrong_ata_program                                                       \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x459'                     \
-    `destake_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPL_TOKEN_PROGRAM_PUBKEY u8 0 u8 0`
+    `release_14_0_0_raw "$KI_DESTINATION_PUBKEY w" "$KI_MINT_PUBKEY w" $SPL_TOKEN_PROGRAM_PUBKEY u8 0 u8 0`
 fi
 
 
 # Success
-if should_run_test user_destake_success; then
-    # The entry is staked, so its token account must be frozen (2) before the destake
+if should_run_test user_release_success; then
+    # The entry is bound, so its token account must be frozen (2) before the release
     BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 14 u32 0 ]`
     MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
     if [ "`get_token_account_state $MINT_PUBKEY $RICH_USER1_PUBKEY`" != "2" ]; then
-        echo "FAIL: user_destake_success: token account of a staked entry is not frozen"
+        echo "FAIL: user_release_success: token account of a bound entry is not frozen"
         exit 1
     fi
-    # Save the stake account's balance, which destake must return in full
+    # Save the stake account's balance, which release must return in full
     STAKE_BALANCE=`account_balance $DELEGATED_STAKE_PUBKEY`
-    assert user_destake_success                                                                                      \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_destake_tx.sh                                               \
+    assert user_release_success                                                                                      \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_release_tx.sh                                               \
          $RICH_USER1_PUBKEY 14 0 0 $DELEGATED_STAKE_PUBKEY                                                           \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -533,21 +533,21 @@ if should_run_test user_destake_success; then
     STAKE_JSON=`solana -u l stake-account $DELEGATED_STAKE_PUBKEY --output json`
     if [ "`echo "$STAKE_JSON" | jq -r .staker`" != "$RICH_USER1_PUBKEY" ] ||
        [ "`echo "$STAKE_JSON" | jq -r .withdrawer`" != "$RICH_USER1_PUBKEY" ]; then
-        echo "FAIL: user_destake_success: stake account was not returned to the token owner:"
+        echo "FAIL: user_release_success: stake account was not returned to the token owner:"
         echo "$STAKE_JSON"
         exit 1
     fi
     # Nothing may have been taken out of the stake account
     NEW_STAKE_BALANCE=`account_balance $DELEGATED_STAKE_PUBKEY`
     if less_than $NEW_STAKE_BALANCE $STAKE_BALANCE; then
-        echo "FAIL: user_destake_success: stake account balance decreased from $STAKE_BALANCE to $NEW_STAKE_BALANCE"
+        echo "FAIL: user_release_success: stake account balance decreased from $STAKE_BALANCE to $NEW_STAKE_BALANCE"
         exit 1
     fi
-    # Destake must have thawed the token account, which was frozen while the entry was staked: it must be back in the
+    # Release must have thawed the token account, which was frozen while the entry was bound: it must be back in the
     # Initialized state (1), still holding the token
     if [ "`get_token_account_state $MINT_PUBKEY $RICH_USER1_PUBKEY`" != "1" ] ||
        [ "`get_token_balance $MINT_PUBKEY $RICH_USER1_PUBKEY`" != "1" ]; then
-        echo "FAIL: user_destake_success: token account was not thawed"
+        echo "FAIL: user_release_success: token account was not thawed"
         exit 1
     fi
 fi

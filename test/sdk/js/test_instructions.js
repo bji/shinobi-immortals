@@ -72,7 +72,7 @@ const G = random_int(0x100000000);
 const B = random_int(0x100000000);
 const I = random_int(0x10000);
 const ENTRY = make_entry(G, B, I, null);
-const STAKED_ENTRY = make_entry(G, B, I, STAKE);
+const BOUND_ENTRY = make_entry(G, B, I, STAKE);
 const U64_MAX = 18446744073709551615n;
 
 
@@ -90,10 +90,10 @@ const OTHER_VOTE = random_address();
 process.env.SHINOBI_SYSTEMS_VOTE_PUBKEY = OTHER_VOTE;
 compare("Initialize (other vote account)", "super_initialize_tx.sh", [ SUPERUSER, ADMIN, 650 ],
         Base.make_initialize_instruction(SUPERUSER, ADMIN, 650, OTHER_VOTE));
-compare("Stake (other vote account)", "user_stake_tx.sh", [ USER, G, B, I, STAKE ],
-        Base.make_stake_instruction(ENTRY, STAKE, USER, OTHER_VOTE));
+compare("Bind (other vote account)", "user_bind_tx.sh", [ USER, G, B, I, STAKE ],
+        Base.make_bind_instruction(ENTRY, STAKE, USER, OTHER_VOTE));
 compare("Delegate (other vote account)", "anyone_delegate_tx.sh", [ OTHER, G, B, I, STAKE ],
-        Base.make_delegate_instruction(STAKED_ENTRY, OTHER_VOTE));
+        Base.make_delegate_instruction(BOUND_ENTRY, OTHER_VOTE));
 compare("MeasureRewardRate (other vote account)", "anyone_measure_reward_rate_tx.sh", [ OTHER ],
         Base.make_measure_reward_rate_instruction(false, OTHER_VOTE));
 delete process.env.SHINOBI_SYSTEMS_VOTE_PUBKEY;
@@ -185,23 +185,23 @@ compare("ClaimLosing (reclaiming the bid marker)", "user_claim_losing_tx.sh", [ 
 compare("ClaimLosing (keeping the bid marker)", "user_claim_losing_tx.sh", [ USER, G, B, I ],
         Base.make_claim_losing_instruction(ENTRY, USER, true));
 
-compare("Stake", "user_stake_tx.sh", [ USER, G, B, I, STAKE ], Base.make_stake_instruction(ENTRY, STAKE, USER));
+compare("Bind", "user_bind_tx.sh", [ USER, G, B, I, STAKE ], Base.make_bind_instruction(ENTRY, STAKE, USER));
 
 for (let [ no_ki_harvest, no_thaw ] of [ [ false, false ], [ true, false ], [ false, true ], [ true, true ] ]) {
     let flags = (no_ki_harvest ? [ "no_ki_harvest" ] : [ ]).concat(no_thaw ? [ "no_thaw" ] : [ ]);
-    compare("Destake (" + (flags.join(", ") || "no flags") + ")", "user_destake_tx.sh",
+    compare("Release (" + (flags.join(", ") || "no flags") + ")", "user_release_tx.sh",
             [ USER, G, B, I, STAKE ].concat(flags),
-            Base.make_destake_instruction(STAKED_ENTRY, USER, no_ki_harvest, no_thaw));
+            Base.make_release_instruction(BOUND_ENTRY, USER, no_ki_harvest, no_thaw));
 }
 
 compare("Thaw", "user_thaw_tx.sh", [ USER, G, B, I ], Base.make_thaw_instruction(ENTRY, USER));
 
-compare("Harvest", "user_harvest_tx.sh", [ USER, G, B, I, STAKE ], Base.make_harvest_instruction(STAKED_ENTRY, USER));
+compare("Harvest", "user_harvest_tx.sh", [ USER, G, B, I, STAKE ], Base.make_harvest_instruction(BOUND_ENTRY, USER));
 
 let ki = random_bigint(64);
-compare("LevelUp (staked)", "user_level_up_tx.sh", [ USER, G, B, I, ki, STAKE ],
-        Base.make_level_up_instruction(STAKED_ENTRY, ki, USER));
-compare("LevelUp (not staked)", "user_level_up_tx.sh", [ USER, G, B, I, ki, "none" ],
+compare("LevelUp (bound)", "user_level_up_tx.sh", [ USER, G, B, I, ki, STAKE ],
+        Base.make_level_up_instruction(BOUND_ENTRY, ki, USER));
+compare("LevelUp (not bound)", "user_level_up_tx.sh", [ USER, G, B, I, ki, "none" ],
         Base.make_level_up_instruction(ENTRY, ki, USER));
 
 
@@ -216,12 +216,12 @@ compare("SettleWinningBid (by the bidder, keeping the bid marker)", "anyone_sett
         [ USER, ADMIN, USER, G, B, I, "keep_bid_marker" ],
         Base.make_settle_winning_bid_instruction(ENTRY, USER, ADMIN, USER, true));
 
-compare("Delegate", "anyone_delegate_tx.sh", [ OTHER, G, B, I, STAKE ], Base.make_delegate_instruction(STAKED_ENTRY));
+compare("Delegate", "anyone_delegate_tx.sh", [ OTHER, G, B, I, STAKE ], Base.make_delegate_instruction(BOUND_ENTRY));
 
-compare("UpdateEpochsStaked (staked)", "anyone_update_epochs_staked_tx.sh", [ OTHER, G, B, I, STAKE ],
-        Base.make_update_epochs_staked_instruction(STAKED_ENTRY));
-compare("UpdateEpochsStaked (not staked)", "anyone_update_epochs_staked_tx.sh", [ OTHER, G, B, I, "none" ],
-        Base.make_update_epochs_staked_instruction(ENTRY));
+compare("UpdateEpochsBound (bound)", "anyone_update_epochs_bound_tx.sh", [ OTHER, G, B, I, STAKE ],
+        Base.make_update_epochs_bound_instruction(BOUND_ENTRY));
+compare("UpdateEpochsBound (not bound)", "anyone_update_epochs_bound_tx.sh", [ OTHER, G, B, I, "none" ],
+        Base.make_update_epochs_bound_instruction(ENTRY));
 
 compare("MeasureRewardRate", "anyone_measure_reward_rate_tx.sh", [ OTHER ],
         Base.make_measure_reward_rate_instruction(false));
@@ -232,10 +232,10 @@ compare("MeasureRewardRate (require measured)", "anyone_measure_reward_rate_tx.s
 // Special instructions -----------------------------------------------------------------------------------------------
 
 compare("ReAuthorize (metadata)", "special_reauthorize_tx.sh", [ OTHER, ADMIN, USER, G, B, I, STAKE, TOKEN, "true" ],
-        Base.make_reauthorize_instruction(STAKED_ENTRY, ADMIN, USER, TOKEN, true));
+        Base.make_reauthorize_instruction(BOUND_ENTRY, ADMIN, USER, TOKEN, true));
 compare("ReAuthorize (stake account only, token account given)", "special_reauthorize_tx.sh",
         [ OTHER, ADMIN, USER, G, B, I, STAKE, OTHER, "false", TOKEN ],
-        Base.make_reauthorize_instruction(STAKED_ENTRY, ADMIN, USER, OTHER, false, TOKEN));
+        Base.make_reauthorize_instruction(BOUND_ENTRY, ADMIN, USER, OTHER, false, TOKEN));
 
 
 // Every instruction is covered ---------------------------------------------------------------------------------------
@@ -328,8 +328,8 @@ compare_encoded("WithdrawNonceAccount", USER,
 // Each builder appears above; this makes sure that a newly added builder is not left untested
 const TESTED_BUILDERS = [
     "initialize", "set_admin", "create_block", "add_entries_to_block", "set_metadata_bytes", "unveil_entries",
-    "add_whitelist_entries", "delete_whitelist", "withdraw_excess", "buy", "refund", "bid", "claim_losing", "stake",
-    "destake", "thaw", "harvest", "level_up", "settle_winning_bid", "delegate", "update_epochs_staked",
+    "add_whitelist_entries", "delete_whitelist", "withdraw_excess", "buy", "refund", "bid", "claim_losing", "bind",
+    "release", "thaw", "harvest", "level_up", "settle_winning_bid", "delegate", "update_epochs_bound",
     "measure_reward_rate", "reauthorize", "transfer", "create_account_with_seed", "allocate_with_seed",
     "initialize_nonce_account", "advance_nonce_account", "withdraw_nonce_account"
 ].map((name) => "make_" + name + "_instruction");
@@ -353,7 +353,7 @@ results.check_throws("AddWhitelistEntries rejects too many addresses",
                          ADMIN, G, B, Array.from({ length : Base.MAX_WHITELIST_ADD_ENTRIES + 1 }, random_address)),
                      "may be added at once");
 results.check_throws("ReAuthorize of metadata requires a new metadata authority",
-                     () => Base.make_reauthorize_instruction(STAKED_ENTRY, ADMIN, USER, null, true),
+                     () => Base.make_reauthorize_instruction(BOUND_ENTRY, ADMIN, USER, null, true),
                      "new metadata authority is required");
 results.check_throws("Buy rejects a negative price",
                      () => Base.make_buy_instruction(ENTRY, -1, USER, ADMIN), "out of u64 range");

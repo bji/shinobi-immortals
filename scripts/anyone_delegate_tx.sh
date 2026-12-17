@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Emits an encoded transaction that delegates the stake account of a staked entry to Shinobi Systems, if it is not
+# Emits an encoded transaction that delegates the stake account of a bound entry to Shinobi Systems, if it is not
 # actively delegated.
 
 # Load the definitions shared by these scripts

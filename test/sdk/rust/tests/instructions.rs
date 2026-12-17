@@ -121,7 +121,7 @@ fn builders_match_the_scripts() {
     let b = rng.u32();
     let i = rng.u16();
     let entry = make_entry(g, b, i, None);
-    let staked_entry = make_entry(g, b, i, Some(&stake));
+    let bound_entry = make_entry(g, b, i, Some(&stake));
     let block = pda::block_address(g, b);
 
     // Superuser instructions
@@ -228,7 +228,7 @@ fn builders_match_the_scripts() {
     c.compare("ClaimLosing (keeping the bid marker)", "user_claim_losing_tx.sh", &args![user, g, b, i],
               instruction::claim_losing(&entry, &user, true));
 
-    c.compare("Stake", "user_stake_tx.sh", &args![user, g, b, i, stake], instruction::stake(&entry, &stake, &user));
+    c.compare("Bind", "user_bind_tx.sh", &args![user, g, b, i, stake], instruction::bind(&entry, &stake, &user));
 
     for (no_ki_harvest, no_thaw) in [ (false, false), (true, false), (false, true), (true, true) ] {
         let mut script_args = args![user, g, b, i, stake];
@@ -238,19 +238,19 @@ fn builders_match_the_scripts() {
         if no_thaw {
             script_args.push("no_thaw".to_string());
         }
-        c.compare(&format!("Destake (no_ki_harvest {}, no_thaw {})", no_ki_harvest, no_thaw), "user_destake_tx.sh",
-                  &script_args, instruction::destake(&staked_entry, &user, no_ki_harvest, no_thaw));
+        c.compare(&format!("Release (no_ki_harvest {}, no_thaw {})", no_ki_harvest, no_thaw), "user_release_tx.sh",
+                  &script_args, instruction::release(&bound_entry, &user, no_ki_harvest, no_thaw));
     }
 
     c.compare("Thaw", "user_thaw_tx.sh", &args![user, g, b, i], instruction::thaw(&entry, &user));
 
     c.compare("Harvest", "user_harvest_tx.sh", &args![user, g, b, i, stake],
-              instruction::harvest(&staked_entry, &user));
+              instruction::harvest(&bound_entry, &user));
 
     let ki = rng.u64();
-    c.compare("LevelUp (staked)", "user_level_up_tx.sh", &args![user, g, b, i, ki, stake],
-              instruction::level_up(&staked_entry, ki, &user));
-    c.compare("LevelUp (not staked)", "user_level_up_tx.sh", &args![user, g, b, i, ki, "none"],
+    c.compare("LevelUp (bound)", "user_level_up_tx.sh", &args![user, g, b, i, ki, stake],
+              instruction::level_up(&bound_entry, ki, &user));
+    c.compare("LevelUp (not bound)", "user_level_up_tx.sh", &args![user, g, b, i, ki, "none"],
               instruction::level_up(&entry, ki, &user));
 
     // Anyone instructions
@@ -264,12 +264,12 @@ fn builders_match_the_scripts() {
               &args![user, admin, user, g, b, i, "keep_bid_marker"],
               instruction::settle_winning_bid(&entry, &user, &admin, &user, true));
 
-    c.compare("Delegate", "anyone_delegate_tx.sh", &args![other, g, b, i, stake], instruction::delegate(&staked_entry));
+    c.compare("Delegate", "anyone_delegate_tx.sh", &args![other, g, b, i, stake], instruction::delegate(&bound_entry));
 
-    c.compare("UpdateEpochsStaked (staked)", "anyone_update_epochs_staked_tx.sh", &args![other, g, b, i, stake],
-              instruction::update_epochs_staked(&staked_entry));
-    c.compare("UpdateEpochsStaked (not staked)", "anyone_update_epochs_staked_tx.sh", &args![other, g, b, i, "none"],
-              instruction::update_epochs_staked(&entry));
+    c.compare("UpdateEpochsBound (bound)", "anyone_update_epochs_bound_tx.sh", &args![other, g, b, i, stake],
+              instruction::update_epochs_bound(&bound_entry));
+    c.compare("UpdateEpochsBound (not bound)", "anyone_update_epochs_bound_tx.sh", &args![other, g, b, i, "none"],
+              instruction::update_epochs_bound(&entry));
 
     c.compare("MeasureRewardRate", "anyone_measure_reward_rate_tx.sh", &args![other],
               instruction::measure_reward_rate(false));
@@ -281,10 +281,10 @@ fn builders_match_the_scripts() {
 
     c.compare("ReAuthorize (metadata)", "special_reauthorize_tx.sh",
               &args![other, admin, user, g, b, i, stake, token, "true"],
-              instruction::reauthorize(&staked_entry, &admin, &user, Some(&token), None));
+              instruction::reauthorize(&bound_entry, &admin, &user, Some(&token), None));
     c.compare("ReAuthorize (stake account only, token account given)", "special_reauthorize_tx.sh",
               &args![other, admin, user, g, b, i, stake, shinobi_immortals::id::SYSTEM_PROGRAM, "false", token],
-              instruction::reauthorize(&staked_entry, &admin, &user, None, Some(&token)));
+              instruction::reauthorize(&bound_entry, &admin, &user, None, Some(&token)));
 
     // Every instruction was compared
     let all_codes: BTreeSet<u8> = (0..=22).collect();

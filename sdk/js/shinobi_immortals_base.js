@@ -806,14 +806,14 @@ const INSTRUCTION_BUY = 9;
 const INSTRUCTION_REFUND = 10;
 const INSTRUCTION_BID = 11;
 const INSTRUCTION_CLAIM_LOSING = 12;
-const INSTRUCTION_STAKE = 13;
-const INSTRUCTION_DESTAKE = 14;
+const INSTRUCTION_BIND = 13;
+const INSTRUCTION_RELEASE = 14;
 const INSTRUCTION_THAW = 15;
 const INSTRUCTION_HARVEST = 16;
 const INSTRUCTION_LEVEL_UP = 17;
 const INSTRUCTION_SETTLE_WINNING_BID = 18;
 const INSTRUCTION_DELEGATE = 19;
-const INSTRUCTION_UPDATE_EPOCHS_STAKED = 20;
+const INSTRUCTION_UPDATE_EPOCHS_BOUND = 20;
 const INSTRUCTION_MEASURE_REWARD_RATE = 21;
 const INSTRUCTION_REAUTHORIZE = 22;
 
@@ -1047,10 +1047,10 @@ function decode_entry(data)
     entry.most_recent_ki_applied_window = buffer_le_u64(data, 3224);
     entry.ki_applied_this_window = buffer_le_u64(data, 3232);
     entry.total_level_credits = buffer_le_u64(data, 3240);
-    // The number of whole epochs that the entry has been staked with stake active at Shinobi Systems, as last
+    // The number of whole epochs that the entry has been bound with stake active at Shinobi Systems, as last
     // counted by the program, and the epoch up to which it has been counted (see sdk/c/inc/shinobi_immortals/entry.h)
-    entry.epochs_staked = buffer_le_u64(data, 3248);
-    entry.epochs_staked_counted_to_epoch = buffer_le_u64(data, 3256);
+    entry.epochs_bound = buffer_le_u64(data, 3248);
+    entry.epochs_bound_counted_to_epoch = buffer_le_u64(data, 3256);
 
     entry.metadata_random = [ buffer_le_u32(data, 308),
                              buffer_le_u32(data, 312),
@@ -1951,7 +1951,7 @@ function compute_level_credits_ki_needed(level_1_credits, ki_factor, reward_bps,
 //                nothing.
 //   level     -- the level index that the entry would then be at
 // program_state is as decoded by decode_program_state.  This does not check that the entry is in a state in which it can
-// be levelled up, nor that the Ki is available.  LevelUp first harvests the Ki of a staked entry, which can then be
+// be levelled up, nor that the Ki is available.  LevelUp first harvests the Ki of a bound entry, which can then be
 // applied too; this does not add it to ki_to_apply (see Entry.get_harvestable_ki in shinobi_immortals.js).
 function compute_level_up(entry, program_state, unix_timestamp, ki_to_apply)
 {
@@ -2015,7 +2015,7 @@ function compute_level_up(entry, program_state, unix_timestamp, ki_to_apply)
 // credit window, all of the Ki earned in it is harvested and applied to the entry.  That is the most effective use of the
 // Ki, since the credits that Ki earns diminish with how much of it is applied within a window.  The parameters are:
 //
-//   entry         -- the entry, at its current level and with its current credits.  It need not be staked.
+//   entry         -- the entry, at its current level and with its current credits.  It need not be bound.
 //   program_state -- as decoded by decode_program_state
 //   options       -- an object of:
 //     unix_timestamp        -- the time to start from
@@ -2722,10 +2722,10 @@ function make_claim_losing_instruction(entry, wallet_address, keep_bid_marker)
 }
 
 
-// Accounts and data here must match those of scripts/user_stake_tx.sh.  The wallet must be both the owner of the
+// Accounts and data here must match those of scripts/user_bind_tx.sh.  The wallet must be both the owner of the
 // entry's token (held in its associated token account) and the withdraw authority of the stake account.  vote_address
 // is the cluster's Shinobi Systems vote account (see g_shinobi_systems_vote_address, the default).
-function make_stake_instruction(entry, stake_address, wallet_address, vote_address)
+function make_bind_instruction(entry, stake_address, wallet_address, vote_address)
 {
     let accounts = [
         // The block
@@ -2734,7 +2734,7 @@ function make_stake_instruction(entry, stake_address, wallet_address, vote_addre
         account_meta(entry_address_of(entry), false, true),
         // The token owner, which must also be the withdraw authority of the stake account
         account_meta(wallet_address, true, false),
-        // The token account holding the entry's token, which is frozen for as long as the entry is staked
+        // The token account holding the entry's token, which is frozen for as long as the entry is bound
         account_meta(get_associated_token_address(wallet_address, entry.mint_address), false, true),
         // The stake account
         account_meta(stake_address, false, true),
@@ -2757,14 +2757,14 @@ function make_stake_instruction(entry, stake_address, wallet_address, vote_addre
     ];
 
     // The instruction data is just the instruction code
-    let data = [ INSTRUCTION_STAKE ];
+    let data = [ INSTRUCTION_BIND ];
 
     return make_instruction(accounts, data);
 }
 
 
-// Accounts and data here must match those of scripts/user_destake_tx.sh
-function make_destake_instruction(entry, wallet_address, no_ki_harvest, no_thaw)
+// Accounts and data here must match those of scripts/user_release_tx.sh
+function make_release_instruction(entry, wallet_address, no_ki_harvest, no_thaw)
 {
     let accounts = [
         // The funding account, which pays for the Ki destination account if it does not exist yet
@@ -2801,7 +2801,7 @@ function make_destake_instruction(entry, wallet_address, no_ki_harvest, no_thaw)
 
     // The instruction data is the instruction code, then the no_ki_harvest flag (1 = do not harvest Ki), then the
     // no_thaw flag (1 = leave the token account frozen)
-    let data = [ INSTRUCTION_DESTAKE, (no_ki_harvest ? 1 : 0), (no_thaw ? 1 : 0) ];
+    let data = [ INSTRUCTION_RELEASE, (no_ki_harvest ? 1 : 0), (no_thaw ? 1 : 0) ];
 
     return make_instruction(accounts, data);
 }
@@ -2897,7 +2897,7 @@ function make_level_up_instruction(entry, ki_to_apply, wallet_address)
         account_meta(g_spl_token_program_address, false, false),
         // The Metaplex program
         account_meta(g_metaplex_program_address, false, false),
-        // The entry's stake account; for an entry that is not staked this is the system program address, which is
+        // The entry's stake account; for an entry that is not bound this is the system program address, which is
         // the placeholder that LevelUp expects
         account_meta(entry.owned_stake_account, false, false),
         // The system program
@@ -3011,22 +3011,22 @@ function make_delegate_instruction(entry, vote_address)
 }
 
 
-// Returns the UpdateEpochsStaked instruction for the entry, which brings its epochs_staked up to date.  Another
+// Returns the UpdateEpochsBound instruction for the entry, which brings its epochs_bound up to date.  Another
 // program's transaction (for example, a game's) can include it before its own instruction, after which that program
-// can rely on the entry's epochs_staked being exact.  Accounts and data here must match those of
-// scripts/anyone_update_epochs_staked_tx.sh
-function make_update_epochs_staked_instruction(entry)
+// can rely on the entry's epochs_bound being exact.  Accounts and data here must match those of
+// scripts/anyone_update_epochs_bound_tx.sh
+function make_update_epochs_bound_instruction(entry)
 {
     let accounts = [
         // The entry
         account_meta(entry_address_of(entry), false, true),
-        // The entry's stake account; for an entry that is not staked this is the system program address, which is
-        // a placeholder that UpdateEpochsStaked does not use
+        // The entry's stake account; for an entry that is not bound this is the system program address, which is
+        // a placeholder that UpdateEpochsBound does not use
         account_meta(entry.owned_stake_account, false, false)
     ];
 
     // The instruction data is just the instruction code
-    let data = [ INSTRUCTION_UPDATE_EPOCHS_STAKED ];
+    let data = [ INSTRUCTION_UPDATE_EPOCHS_BOUND ];
 
     return make_instruction(accounts, data);
 }
@@ -3078,13 +3078,13 @@ function make_measure_reward_rate_instruction(require_measured, vote_address)
 // Accounts and data here must match those of scripts/special_reauthorize_tx.sh.  Moves an entry to being managed by
 // another program, which requires the signatures of both the admin and the owner of the entry's token.
 //
-// If the entry is staked, its stake account is returned to token_owner_address (it cannot be sent anywhere else), and
-// its token account is thawed, exactly as Destake would do, except that no Ki is harvested.  A Harvest instruction may
+// If the entry is bound, its stake account is returned to token_owner_address (it cannot be sent anywhere else), and
+// its token account is thawed, exactly as Release would do, except that no Ki is harvested.  A Harvest instruction may
 // be included before this one so that no Ki is lost.
 //
 // If reauthorize_metadata is true, the entry's Metaplex metadata update authority, and its mint's freeze authority, are
 // passed to new_metadata_authority_address, and the entry is retired from this program.  If it is false, only the
-// stake account is returned (so the entry must be staked), and new_metadata_authority_address is ignored; this exists
+// stake account is returned (so the entry must be bound), and new_metadata_authority_address is ignored; this exists
 // so that the stake account can be recovered even if the Metaplex program were ever to fail.
 //
 // token_address is the token account that holds the entry's token; if it is not given, the token owner's associated
@@ -3112,13 +3112,13 @@ function make_reauthorize_instruction(entry, admin_address, token_owner_address,
         account_meta(admin_address, true, false),
         // The entry
         account_meta(entry_address_of(entry), false, true),
-        // The token owner, who must sign, and who receives the stake account if the entry is staked
+        // The token owner, who must sign, and who receives the stake account if the entry is bound
         account_meta(token_owner_address, true, false),
-        // The token account holding the entry's token, which is thawed if the entry is staked
+        // The token account holding the entry's token, which is thawed if the entry is bound
         account_meta(token_address, false, true),
         // The entry's Metaplex metadata, whose update authority is changed
         account_meta(entry.metaplex_metadata_address, false, true),
-        // The entry's stake account; for an entry that is not staked this is the system program address, which the
+        // The entry's stake account; for an entry that is not bound this is the system program address, which the
         // program ignores
         account_meta(entry.owned_stake_account, false, true),
         // The program authority
@@ -3609,14 +3609,14 @@ export {
     INSTRUCTION_REFUND,
     INSTRUCTION_BID,
     INSTRUCTION_CLAIM_LOSING,
-    INSTRUCTION_STAKE,
-    INSTRUCTION_DESTAKE,
+    INSTRUCTION_BIND,
+    INSTRUCTION_RELEASE,
     INSTRUCTION_THAW,
     INSTRUCTION_HARVEST,
     INSTRUCTION_LEVEL_UP,
     INSTRUCTION_SETTLE_WINNING_BID,
     INSTRUCTION_DELEGATE,
-    INSTRUCTION_UPDATE_EPOCHS_STAKED,
+    INSTRUCTION_UPDATE_EPOCHS_BOUND,
     INSTRUCTION_MEASURE_REWARD_RATE,
     INSTRUCTION_REAUTHORIZE,
     ACCOUNT_TYPE_AUTHORITY,
@@ -3683,14 +3683,14 @@ export {
     make_refund_instruction,
     make_bid_instruction,
     make_claim_losing_instruction,
-    make_stake_instruction,
-    make_destake_instruction,
+    make_bind_instruction,
+    make_release_instruction,
     make_thaw_instruction,
     make_harvest_instruction,
     make_level_up_instruction,
     make_settle_winning_bid_instruction,
     make_delegate_instruction,
-    make_update_epochs_staked_instruction,
+    make_update_epochs_bound_instruction,
     make_measure_reward_rate_instruction,
     make_reauthorize_instruction,
     g_recent_blockhashes_sysvar_address,

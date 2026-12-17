@@ -1,9 +1,9 @@
 #!/bin/bash
 
 # Emits an encoded transaction that thaws the token account holding an entry's token.  This is only needed after a
-# destake that left the token account frozen (user_destake_tx.sh with no_thaw).  It must be signed by the owner of the
-# token account, and only succeeds if the entry is not staked and the token account is frozen.  The entry cannot be
-# staked again until its token account has been thawed.
+# release that left the token account frozen (user_release_tx.sh with no_thaw).  It must be signed by the owner of the
+# token account, and only succeeds if the entry is not bound and the token account is frozen.  The entry cannot be
+# bound again until its token account has been thawed.
 
 # Load the definitions shared by these scripts
 . "$(dirname "$0")/common.sh" || exit

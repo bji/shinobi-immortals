@@ -17,9 +17,9 @@ KI_AMOUNT is the most Ki to contribute, in whole Ki: 10 means ten Ki.  Only as m
 burned; any more than that would earn nothing, and is neither burned nor required to be in the Ki account.
 The contribution earns level credits even if no level threshold is crossed.
 
-If the entry is staked, <STAKE_ACCOUNT_PUBKEY> must be its stake account: the Ki that it has earned is harvested
+If the entry is bound, <STAKE_ACCOUNT_PUBKEY> must be its stake account: the Ki that it has earned is harvested
 into the user's Ki account (which is created if it does not exist yet) before the contribution is applied.  If the
-entry is not staked, it may be omitted or given as "none".
+entry is not bound, it may be omitted or given as "none".
 
 If <TOKEN_PUBKEY> is not provided, it is assumed to be the Associated Token Account.
 
@@ -44,7 +44,7 @@ require "$KI_AMOUNT"
 # Set the addresses used below
 compute_user_pubkeys
 
-# The stake account is not used if the entry is not staked; the system program serves as a placeholder
+# The stake account is not used if the entry is not bound; the system program serves as a placeholder
 if [ -z "$STAKE_ACCOUNT_PUBKEY" ] || [ "$STAKE_ACCOUNT_PUBKEY" = "none" ]; then
        STAKE_ACCOUNT_PUBKEY=$SYSTEM_PROGRAM_PUBKEY
 fi

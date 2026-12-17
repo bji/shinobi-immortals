@@ -4,7 +4,7 @@
 ## Introduction
 
 This repository implements the Shinobi Immortals on-chain program.  It implements all
-functionality related to the creation, initial purchase, staking, Ki harvesting, and
+functionality related to the creation, initial purchase, binding of stake accounts, Ki harvesting, and
 levelling of Shinobi Immortals digital assets.
 
 

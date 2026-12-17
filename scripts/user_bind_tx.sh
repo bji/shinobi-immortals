@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Emits an encoded transaction that performs an entry stake.  The stake account withdrawal authority must be the
+# Emits an encoded transaction that binds a stake account to an entry.  The stake account withdrawal authority must be the
 # user pubkey.
 
 # Load the definitions shared by these scripts
@@ -11,7 +11,7 @@ function usage ()
 {
     cat <<EOF
 
-Usage: user_stake_tx.sh <USER_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX> <STAKE_ACCOUNT_PUBKEY> \\
+Usage: user_bind_tx.sh <USER_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> <ENTRY_INDEX> <STAKE_ACCOUNT_PUBKEY> \\
                         [<TOKEN_PUBKEY>]
 
 If <TOKEN_PUBKEY> is not provided, it is assumed to be the Associated Token Account.
@@ -49,7 +49,7 @@ solxact encode                                                                  
         account $ENTRY_PUBKEY w                                                                                       \
         // The token owner, which must also be the withdraw authority of the stake account //                         \
         account $USER_PUBKEY s                                                                                        \
-        // The token account is writable because it is frozen for as long as the entry is staked //                   \
+        // The token account is writable because it is frozen for as long as the entry is bound //                   \
         account $TOKEN_PUBKEY w                                                                                       \
         account $STAKE_ACCOUNT_PUBKEY w                                                                               \
         account $SHINOBI_SYSTEMS_VOTE_PUBKEY                                                                          \
@@ -61,5 +61,5 @@ solxact encode                                                                  
         // The entry mint and the SPL Token program are needed to freeze the token account //                         \
         account $ENTRY_MINT_PUBKEY                                                                                    \
         account $SPL_TOKEN_PROGRAM_PUBKEY                                                                             \
-        // Instruction code 13 = Stake //                                                                             \
+        // Instruction code 13 = Bind  //                                                                             \
         u8 13

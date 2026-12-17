@@ -31,7 +31,7 @@
 // - Bid accounts.  The lamports of a bid account are the bid, so lamports transferred to one cannot be told apart from
 //   it.  They go back to the bidder: with the bid when a losing bid is claimed, and as the excess beyond the bid
 //   when a winning bid is settled (see SettleWinningBid).
-// - Stake accounts that users have staked to their entries.  These belong to their users, and the admin must never be
+// - Stake accounts that users have bound to their entries.  These belong to their users, and the admin must never be
 //   able to withdraw from them.
 // - Mint and token accounts.  These are owned by the SPL Token program.
 // - The reference stake account (see MeasureRewardRate).  It is owned by the stake program, and nothing ever withdraws

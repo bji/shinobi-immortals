@@ -13,14 +13,14 @@
 // delegated stake over the entry's Ki baseline is Shinobi Systems staking rewards that Ki is due on.
 //
 // A deactivating or deactivated stake account that is delegated to Shinobi Systems is included deliberately.  This
-// program only ever deactivates a stake account that is delegated to some other validator (see user_stake), but
+// program only ever deactivates a stake account that is delegated to some other validator (see user_bind), but
 // anyone can deactivate stake that is delegated to Shinobi Systems with the Stake program's DeactivateDelinquent
 // instruction, if the Shinobi Systems validator has been delinquent for long enough.  The rewards that the stake
 // account earned at Shinobi Systems before that, including those of the epoch in which it was deactivated (during
 // which it was still effective), are still owed Ki.
 //
 // A stake account delegated to any other validator never earns Ki.  Such a stake account can only be one that
-// user_stake accepted while it was delegated elsewhere, and deactivated; it may still earn that validator's rewards
+// user_bind accepted while it was delegated elsewhere, and deactivated; it may still earn that validator's rewards
 // for the epoch in which it was deactivated, and those must not be paid as Ki.
 static bool is_delegated_to_shinobi_systems(const Stake *stake)
 {
@@ -30,22 +30,22 @@ static bool is_delegated_to_shinobi_systems(const Stake *stake)
 }
 
 
-// Brings entry->epochs_staked up to date, given [stake], the stake account that the entry holds, as it is now.  The
-// epochs counted are those from entry->epochs_staked_counted_to_epoch up to but not including current_epoch (only
+// Brings entry->epochs_bound up to date, given [stake], the stake account that the entry holds, as it is now.  The
+// epochs counted are those from entry->epochs_bound_counted_to_epoch up to but not including current_epoch (only
 // completed epochs are counted), in which the stake account's delegation to Shinobi Systems was effective.  A
 // delegation is effective from the epoch after its activation epoch (the epoch in which it was delegated), through its
 // deactivation epoch (during which it is still effective, and earns rewards; it is inactive from the next epoch).
 // Warmup and cooldown rate limits are ignored: a delegation is treated as wholly effective in every such epoch.
-// Afterwards, entry->epochs_staked_counted_to_epoch is current_epoch, so that no epoch is ever counted twice.
+// Afterwards, entry->epochs_bound_counted_to_epoch is current_epoch, so that no epoch is ever counted twice.
 //
 // This must be called with the stake account as it was throughout the epochs being counted, before anything changes
 // its delegation; anyone_delegate, which re-delegates it, calls this first.  The stake account's delegation can
 // otherwise only change while this program holds it through the Stake program's DeactivateDelinquent instruction,
 // which only sets its deactivation epoch, which this then accounts for.
-static void count_epochs_staked(const Stake *stake, SI_Entry *entry, uint64_t current_epoch)
+static void count_epochs_bound(const Stake *stake, SI_Entry *entry, uint64_t current_epoch)
 {
     // The first epoch not yet considered
-    uint64_t first_epoch = entry->epochs_staked_counted_to_epoch;
+    uint64_t first_epoch = entry->epochs_bound_counted_to_epoch;
 
     // Only a delegation to Shinobi Systems counts (see is_delegated_to_shinobi_systems)
     if (is_delegated_to_shinobi_systems(stake)) {
@@ -71,14 +71,14 @@ static void count_epochs_staked(const Stake *stake, SI_Entry *entry, uint64_t cu
         // ever been, so the sum cannot realistically overflow; but saturate rather than wrap, to be certain.
         if (end_epoch > first_epoch) {
             uint64_t count = end_epoch - first_epoch;
-            entry->epochs_staked = ((UINT64_MAX - entry->epochs_staked) < count) ?
-                UINT64_MAX : (entry->epochs_staked + count);
+            entry->epochs_bound = ((UINT64_MAX - entry->epochs_bound) < count) ?
+                UINT64_MAX : (entry->epochs_bound + count);
         }
     }
 
     // Every epoch before the current one has now been considered.  Never move backwards.
-    if (current_epoch > entry->epochs_staked_counted_to_epoch) {
-        entry->epochs_staked_counted_to_epoch = current_epoch;
+    if (current_epoch > entry->epochs_bound_counted_to_epoch) {
+        entry->epochs_bound_counted_to_epoch = current_epoch;
     }
 }
 
@@ -95,9 +95,9 @@ static void harvest_ki(const Stake *stake, const SI_Block *block, SI_Entry *entr
                        const Clock *clock, const SolAccountInfo *transaction_accounts,
                        int transaction_accounts_len)
 {
-    // Every instruction that harvests Ki has the stake account at hand, so bring the count of epochs staked up to date
+    // Every instruction that harvests Ki has the stake account at hand, so bring the count of epochs bound up to date
     // as well.  This is done first, since it does not depend on whether any Ki is harvested.
-    count_epochs_staked(stake, entry, clock->epoch);
+    count_epochs_bound(stake, entry, clock->epoch);
 
     // Only a stake account delegated to Shinobi Systems earns Ki (see is_delegated_to_shinobi_systems).  Whether it is
     // deactivating or deactivated does not matter: what it earned at Shinobi Systems before then is still owed Ki.
@@ -130,7 +130,7 @@ static void harvest_ki(const Stake *stake, const SI_Block *block, SI_Entry *entr
         SI_compute_effective_stake_earnings(actual_earnings_lamports, stake->stake.delegation.stake);
 
     // The entry's life span, in whole days: from the time at which its block was completed to the current time.  The
-    // block was completed before the entry was unveiled, and so before it could be staked, so the current time is
+    // block was completed before the entry was unveiled, and so before it could be bound, so the current time is
     // normally later; but Clock.unix_timestamp is an estimate that could in principle step backwards slightly, so a
     // current time earlier than the block's completion is treated as a life span of zero.
     uint64_t lifespan_days = (clock->unix_timestamp > block->block_start_timestamp) ?

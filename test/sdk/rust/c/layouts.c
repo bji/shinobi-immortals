@@ -214,8 +214,8 @@ int main(void)
     FIELD(SI_Entry, entry, most_recent_ki_applied_window, Unsigned);
     FIELD(SI_Entry, entry, ki_applied_this_window, Unsigned);
     FIELD(SI_Entry, entry, total_level_credits, Unsigned);
-    FIELD(SI_Entry, entry, epochs_staked, Unsigned);
-    FIELD(SI_Entry, entry, epochs_staked_counted_to_epoch, Unsigned);
+    FIELD(SI_Entry, entry, epochs_bound, Unsigned);
+    FIELD(SI_Entry, entry, epochs_bound_counted_to_epoch, Unsigned);
     END();
 
     DECLARE(SI_Bid, bid);

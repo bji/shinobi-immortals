@@ -67,7 +67,7 @@ SHA2561=`compute_metadata_sha256 $METADATA $SALT1`
 SHA2562=`compute_metadata_sha256 $METADATA_NO_CREDITS $SALT2`
 SHA2563=`compute_metadata_sha256 $METADATA_FLAT $SALT3`
 
-# This must be set so that user_stake_tx.sh will use the correct vote account
+# This must be set so that user_bind_tx.sh will use the correct vote account
 export SHINOBI_SYSTEMS_VOTE_PUBKEY=$VOTE_PUBKEY
 
 # Create accounts and block
@@ -213,9 +213,9 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user1 stake entry 0
+    # rich_user1 bind entry 0
     assert user_level_up_setup_16_0_r                                                                                \
-    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_stake_tx.sh                                                 \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 16 0 0 $LEDGER/delegated4_stake.json                                                     \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -227,7 +227,7 @@ if [ -z "$TESTS" ]; then
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user2.json                                                                       \
         | solxact submit l 2>&1`
-    # rich_user1 buy entry 3 (not staked)
+    # rich_user1 buy entry 3 (not bound)
     assert user_level_up_setup_16_0_t                                                                                \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_buy_tx.sh                                                   \
          $ADMIN_PUBKEY $RICH_USER1_PUBKEY 16 0 3 \`lamports_from_sol 1001\`                                          \
@@ -235,10 +235,10 @@ if [ -z "$TESTS" ]; then
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
 
-    # 16 0 0 is owned and staked by rich_user1
+    # 16 0 0 is owned and bound by rich_user1
     # 16 0 1 is owned by rich_user2
     # 16 0 2 is not owned, and has metadata with which no contribution can earn level credits
-    # 16 0 3 is owned (not staked) by rich_user1, and has metadata whose level credit curve is flat from the first Ki
+    # 16 0 3 is owned (not bound) by rich_user1, and has metadata whose level credit curve is flat from the first Ki
 fi
 
 
@@ -696,7 +696,7 @@ function apply_level_ki_and_check ()
         echo "FAIL: $test_name incorrect level for lifetime credits $expected"
         exit 1
     fi
-    # Entry 16 0 0 is staked, so LevelUp first harvests any Ki earned since the last harvest into the same Ki
+    # Entry 16 0 0 is bound, so LevelUp first harvests any Ki earned since the last harvest into the same Ki
     # account, at the ki_factor of the level before the contribution.  A harvest that mints anything moves the Ki
     # baseline up to the delegated stake at the time; the Ki minted is computed from that independently.
     ki_baseline_after=`entry_ki_baseline`
@@ -862,7 +862,7 @@ if should_run_test user_level_up_later_window; then
 fi
 
 
-# Levelling up a staked entry requires its stake account, since LevelUp harvests the Ki that the stake account has
+# Levelling up a bound entry requires its stake account, since LevelUp harvests the Ki that the stake account has
 # earned before applying the contribution.  Supplying some other account fails.
 # 0x456 = 1110 = Error_InvalidAccount_First + 10
 if should_run_test user_level_up_wrong_stake_account; then
@@ -876,7 +876,7 @@ if should_run_test user_level_up_wrong_stake_account; then
 fi
 
 
-# LevelUp on a staked entry first harvests the Ki earned since the last harvest, at the ki_factor of the entry's level
+# LevelUp on a bound entry first harvests the Ki earned since the last harvest, at the ki_factor of the entry's level
 # before the contribution, so that rewards are always paid at the level at which they were earned.  Wait for the next
 # epoch's rewards, without harvesting them, then level up: the Ki baseline must move, and the Ki account must gain
 # exactly the harvested Ki less the Ki applied (both checked by apply_level_ki_and_check).
@@ -921,7 +921,7 @@ if should_run_test user_level_up_harvests_first; then
 fi
 
 
-# LevelUp on a staked entry creates the Ki source account, as the token owner's associated Ki token account, if it does
+# LevelUp on a bound entry creates the Ki source account, as the token owner's associated Ki token account, if it does
 # not exist yet, so that a user who has never held Ki can level up using only the Ki that the entry has earned.  The
 # token owner, rich_user1, already has a Ki account from the tests above, so that is first emptied, by transferring its
 # Ki to rich_user2, and closed.  The Ki is transferred back afterwards, for the tests that follow.
@@ -1124,7 +1124,7 @@ if should_run_test user_level_up_excess_not_burned; then
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
     AFTER=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 3)
-    # Exactly 1 Ki (10 base units) was burned; entry 16 0 3 is not staked, so nothing was harvested
+    # Exactly 1 Ki (10 base units) was burned; entry 16 0 3 is not bound, so nothing was harvested
     if [ "`get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`" != "$((BALANCE - 10))" ]; then
         echo "FAIL: $TEST_NAME: did not burn exactly 1 Ki: balance went from $BALANCE to" \
              "`get_token_balance $KI_MINT_PUBKEY $RICH_USER1_PUBKEY`"

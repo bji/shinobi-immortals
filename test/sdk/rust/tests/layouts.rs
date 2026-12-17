@@ -167,8 +167,8 @@ fn rust_structure(name: &str, bytes: &[u8]) -> (usize, usize, Fields) {
             field!(f, Entry, x, most_recent_ki_applied_window, value);
             field!(f, Entry, x, ki_applied_this_window, value);
             field!(f, Entry, x, total_level_credits, value);
-            field!(f, Entry, x, epochs_staked, value);
-            field!(f, Entry, x, epochs_staked_counted_to_epoch, value);
+            field!(f, Entry, x, epochs_bound, value);
+            field!(f, Entry, x, epochs_bound_counted_to_epoch, value);
             // The nested structures' own sizes, which the C program gives only as the sizes of these fields
             assert_eq!(size_of::<EntryAuction>(), size_of_val(&x.auction));
             assert_eq!(size_of::<EntryOwned>(), size_of_val(&x.owned));

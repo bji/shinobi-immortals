@@ -234,7 +234,7 @@ function use_packages(results_name)
 
 
 // Returns an entry, as decode_entry would return it, for an entry of a block; the builders take entries in this form.
-// stake_account is the entry's stake account if it is staked, or null if it is not.
+// stake_account is the entry's stake account if it is bound, or null if it is not.
 function make_entry(group_number, block_number, entry_index, stake_account)
 {
     let mint_address = Base.get_entry_mint_address(Base.get_block_address(group_number, block_number), entry_index);
@@ -259,7 +259,7 @@ function sample_instructions()
     let stake = random_address(), token = random_address();
     let g = random_int(0x100000000), b = random_int(0x100000000), i = random_int(0x10000);
     let entry = make_entry(g, b, i, null);
-    let staked_entry = make_entry(g, b, i, stake);
+    let bound_entry = make_entry(g, b, i, stake);
     let block_address = Base.get_block_address(g, b);
     let config = {
         group_number : g, block_number : b, total_entry_count : 10, total_veiled_count : 5,
@@ -289,18 +289,18 @@ function sample_instructions()
         [ "Bid", user, Base.make_bid_instruction(entry, 1000n, random_bigint(64), user) ],
         [ "ClaimLosing", user, Base.make_claim_losing_instruction(entry, user) ],
         [ "ClaimLosing (keeping the bid marker)", user, Base.make_claim_losing_instruction(entry, user, true) ],
-        [ "Stake", user, Base.make_stake_instruction(entry, stake, user) ],
-        [ "Destake", user, Base.make_destake_instruction(staked_entry, user, false, true) ],
+        [ "Bind", user, Base.make_bind_instruction(entry, stake, user) ],
+        [ "Release", user, Base.make_release_instruction(bound_entry, user, false, true) ],
         [ "Thaw", user, Base.make_thaw_instruction(entry, user) ],
-        [ "Harvest", user, Base.make_harvest_instruction(staked_entry, user) ],
-        [ "LevelUp", user, Base.make_level_up_instruction(staked_entry, random_bigint(64), user) ],
+        [ "Harvest", user, Base.make_harvest_instruction(bound_entry, user) ],
+        [ "LevelUp", user, Base.make_level_up_instruction(bound_entry, random_bigint(64), user) ],
         [ "SettleWinningBid", other, Base.make_settle_winning_bid_instruction(entry, user, admin, other) ],
         [ "SettleWinningBid (by the bidder)", user,
           Base.make_settle_winning_bid_instruction(entry, user, admin, user) ],
-        [ "Delegate", other, Base.make_delegate_instruction(staked_entry) ],
-        [ "UpdateEpochsStaked", other, Base.make_update_epochs_staked_instruction(staked_entry) ],
+        [ "Delegate", other, Base.make_delegate_instruction(bound_entry) ],
+        [ "UpdateEpochsBound", other, Base.make_update_epochs_bound_instruction(bound_entry) ],
         [ "MeasureRewardRate", other, Base.make_measure_reward_rate_instruction(true) ],
-        [ "ReAuthorize", user, Base.make_reauthorize_instruction(staked_entry, admin, user, other, true) ],
+        [ "ReAuthorize", user, Base.make_reauthorize_instruction(bound_entry, admin, user, other, true) ],
         // System program instructions of durable nonce accounts
         [ "Transfer", user, Base.make_transfer_instruction(user, other, 12345) ],
         [ "CreateAccountWithSeed", user,

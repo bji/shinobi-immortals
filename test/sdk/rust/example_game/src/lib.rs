@@ -13,7 +13,7 @@
 //! Accounts: 0, the player (signer); 1, the Immortal's entry; 2, the token account holding it; 3, the entry's block.
 //!
 //! The report is the instruction's return data, as little-endian values: the level (u8), attack (u8), defense (u8),
-//! form (u32), the first random number (u32), epochs staked (u64), and the time at which the Immortal's life began
+//! form (u32), the first random number (u32), epochs bound (u64), and the time at which the Immortal's life began
 //! (i64).
 
 use shinobi_immortals::account_info::{load_block_of_entry, verify_immortal};
@@ -49,7 +49,7 @@ pub fn process_instruction(_program_id: &Address, accounts: &[AccountInfo], _dat
     report.push(level.defense());
     report.extend_from_slice(&level.form.to_le_bytes());
     report.extend_from_slice(&entry.metadata.random[0].to_le_bytes());
-    report.extend_from_slice(&entry.epochs_staked.to_le_bytes());
+    report.extend_from_slice(&entry.epochs_bound.to_le_bytes());
     report.extend_from_slice(&block.block_start_timestamp.to_le_bytes());
     solana_cpi::set_return_data(&report);
 

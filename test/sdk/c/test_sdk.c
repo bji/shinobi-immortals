@@ -126,7 +126,7 @@ static size_t base64_arg(const char *string, uint8_t *bytes, size_t capacity)
 }
 
 // Returns the entry [entry_index] of the block [block_number] of group [group_number], with the addresses that the
-// program gives it, and staked with [stake_account] if it is not 0 (null): what the builders need of an entry
+// program gives it, and bound to [stake_account] if it is not 0 (null): what the builders need of an entry
 static SI_Entry make_entry(const char *group_number, const char *block_number, const char *entry_index,
                            const char *stake_account)
 {
@@ -311,13 +311,13 @@ static int instruction_command(int argc, char **argv)
         // The script reclaims the bid marker only if given "true"
         error = SI_build_claim_losing(&ix, &entry, &user, !((n > 4) && !strcmp(a[4], "true")));
     }
-    else if (!strcmp(script, "user_stake_tx.sh")) {
+    else if (!strcmp(script, "user_bind_tx.sh")) {
         NEED(5);
         SolPubkey user = address_arg(a[0]), stake = address_arg(a[4]);
         SI_Entry entry = make_entry(a[1], a[2], a[3], 0);
-        error = SI_build_stake(&ix, &entry, &stake, &user);
+        error = SI_build_bind(&ix, &entry, &stake, &user);
     }
-    else if (!strcmp(script, "user_destake_tx.sh")) {
+    else if (!strcmp(script, "user_release_tx.sh")) {
         NEED(5);
         SolPubkey user = address_arg(a[0]);
         SI_Entry entry = make_entry(a[1], a[2], a[3], a[4]);
@@ -326,7 +326,7 @@ static int instruction_command(int argc, char **argv)
             no_ki_harvest |= !strcmp(a[i], "no_ki_harvest");
             no_thaw |= !strcmp(a[i], "no_thaw");
         }
-        error = SI_build_destake(&ix, &entry, &user, no_ki_harvest, no_thaw);
+        error = SI_build_release(&ix, &entry, &user, no_ki_harvest, no_thaw);
     }
     else if (!strcmp(script, "user_thaw_tx.sh")) {
         NEED(4);
@@ -358,10 +358,10 @@ static int instruction_command(int argc, char **argv)
         SI_Entry entry = make_entry(a[1], a[2], a[3], a[4]);
         error = SI_build_delegate(&ix, &entry);
     }
-    else if (!strcmp(script, "anyone_update_epochs_staked_tx.sh")) {
+    else if (!strcmp(script, "anyone_update_epochs_bound_tx.sh")) {
         NEED(4);
         SI_Entry entry = make_entry(a[1], a[2], a[3], (n > 4) ? a[4] : 0);
-        error = SI_build_update_epochs_staked(&ix, &entry);
+        error = SI_build_update_epochs_bound(&ix, &entry);
     }
     else if (!strcmp(script, "anyone_measure_reward_rate_tx.sh")) {
         NEED(1);
@@ -820,7 +820,7 @@ static void checked_cast_tests(void)
           (SI_verify_immortal(&program_id, (uint8_t *) entry, sizeof(*entry), &spl_token, token, sizeof(token),
                               &wallet, &verified) == SI_CheckedCastError_None) && (verified == entry));
     token[108] = 2;
-    check("a staked Immortal (frozen token account) is verified",
+    check("a bound Immortal (frozen token account) is verified",
           SI_verify_immortal(&program_id, (uint8_t *) entry, sizeof(*entry), &spl_token, token, sizeof(token),
                              &wallet, &verified) == SI_CheckedCastError_None);
     check("another wallet's Immortal is refused",
@@ -914,10 +914,10 @@ static void state_tests(void)
     entry.purchase_price_lamports = 10;
     check("owned", SI_entry_state(&entry, &block, 2050) == SI_EntryState_Owned);
     entry.owned.stake_account.x[5] = 1;
-    check("owned and staked", SI_entry_state(&entry, &block, 2050) == SI_EntryState_OwnedAndStaked);
-    entry.epochs_staked_counted_to_epoch = 7;
-    check("epochs_staked is current", SI_entry_epochs_staked_is_current(&entry, 7));
-    check("epochs_staked is not current", !SI_entry_epochs_staked_is_current(&entry, 8));
+    check("owned and bound", SI_entry_state(&entry, &block, 2050) == SI_EntryState_OwnedAndBound);
+    entry.epochs_bound_counted_to_epoch = 7;
+    check("epochs_bound is current", SI_entry_epochs_bound_is_current(&entry, 7));
+    check("epochs_bound is not current", !SI_entry_epochs_bound_is_current(&entry, 8));
     entry.reauthorized = true;
     check("reauthorized", SI_entry_state(&entry, &block, 2050) == SI_EntryState_Reauthorized);
 

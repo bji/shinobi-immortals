@@ -10,8 +10,8 @@
  *
  * It verifies that the entry is a genuine Shinobi Immortal, not reauthorized to another program, and that the player
  * owns it (which is all that a game needs to trust it), and reads its level and current form.  It then has the
- * Shinobi Immortals program bring the Immortal's epochs_staked up to date, by invoking UpdateEpochsStaked, as a game
- * that rewards Immortals for time staked would; the entry account must then be writable, and if the Immortal is staked,
+ * Shinobi Immortals program bring the Immortal's epochs_bound up to date, by invoking UpdateEpochsBound, as a game
+ * that rewards Immortals for time bound would; the entry account must then be writable, and if the Immortal is bound,
  * its stake account must be passed too (as account 4).
  *
  * The Solana build compiles a single source file, so this is built as a single translation unit: it includes the C
@@ -76,13 +76,13 @@ uint64_t entrypoint(const uint8_t *input)
     if (!level) {
         return ERROR_NOT_UNVEILED;
     }
-    sol_log_64(entry->level, level->form, SI_level_attack(level), SI_level_defense(level), entry->epochs_staked);
+    sol_log_64(entry->level, level->form, SI_level_attack(level), SI_level_defense(level), entry->epochs_bound);
 
-    // Bring its epochs_staked up to date, by invoking the Shinobi Immortals program.  An SI_Instruction has room for
+    // Bring its epochs_bound up to date, by invoking the Shinobi Immortals program.  An SI_Instruction has room for
     // any instruction of the program (it takes about 2 KB of this function's 4 KB stack frame), and the builder
     // initializes it.  The accounts passed to this program include all of those that the instruction needs.
     SI_Instruction update;
-    if (SI_build_update_epochs_staked(&update, entry) != SI_BuildError_None) {
+    if (SI_build_update_epochs_bound(&update, entry) != SI_BuildError_None) {
         return ERROR_BUILD;
     }
 

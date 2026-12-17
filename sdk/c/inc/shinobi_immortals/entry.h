@@ -22,10 +22,10 @@ typedef enum SI_EntryState
     SI_EntryState_WaitingToBeClaimed         = 6,
     // Entry is past its auction end period but is not owned
     SI_EntryState_Unowned                    = 7,
-    // Entry is owned and unveiled, but not staked
+    // Entry is owned and unveiled, but not bound
     SI_EntryState_Owned                      = 8,
-    // Entry is owned, unveiled, and staked
-    SI_EntryState_OwnedAndStaked             = 9,
+    // Entry is owned, unveiled, and bound
+    SI_EntryState_OwnedAndBound             = 9,
     // Entry's metadata has been reauthorized to another program.  This is a terminal state: the entry is retired, and
     // this program will not perform any further operation on it, other than letting losing bidders reclaim their bids.
     SI_EntryState_Reauthorized               = 10
@@ -40,7 +40,7 @@ typedef struct
     // Attack and defense skill (top 4 bits = attack, bottom 4 = defense)
     uint8_t skill;
 
-    // This is the number of Ki tokens earned per 1 SOL of stake rewards earned by stake accounts staked to the entry.
+    // This is the number of Ki tokens earned per 1 SOL of stake rewards earned by stake accounts bound to the entry.
     uint32_t ki_factor;
 
     // Name of the entry at each level.  32 bytes is the Metaplex metadata maximum name length.  The name is padded
@@ -159,7 +159,7 @@ typedef struct
 
     // This is set to true by ReAuthorize when it moves the entry's Metaplex metadata update authority away from this
     // program, and is never cleared.  Once it is set, the entry is in the SI_EntryState_Reauthorized state: it is
-    // retired from this program, which will not stake it, level it up, or operate on it in any other way, since the
+    // retired from this program, which will not bind it, level it up, or operate on it in any other way, since the
     // entry is from then on managed by whichever program received its metadata.
     bool reauthorized;
 
@@ -205,24 +205,24 @@ typedef struct
     // Lifetime level credits in tenths of a credit. Never deducted or reset on level-up or transfer.
     uint64_t total_level_credits;
 
-    // The number of whole epochs for which this entry has been staked with stake that was active and delegated to the
+    // The number of whole epochs for which this entry has been bound, with stake that was active and delegated to the
     // Shinobi Systems validator: epochs during the whole of which the entry held the stake account, and in which that
     // stake account's delegation to Shinobi Systems was effective.  This is a permanent record of the entry's history
     // that other programs (for example, games) may use; it belongs to the entry, not its owner, so it is never reset,
     // including when the entry is transferred.
     //
     // It is brought up to date only by instructions that examine the entry's stake account: Harvest, LevelUp (of a
-    // staked entry), Destake, Delegate, ReAuthorize, and UpdateEpochsStaked, which exists only to do this (see
-    // count_epochs_staked in util_ki.c).  So while the entry is staked, epochs since epochs_staked_counted_to_epoch may
-    // not have been counted yet.  A reader that needs the exact value can execute UpdateEpochsStaked earlier in the
+    // bound entry), Release, Delegate, ReAuthorize, and UpdateEpochsBound, which exists only to do this (see
+    // count_epochs_bound in util_ki.c).  So while the entry is bound, epochs since epochs_bound_counted_to_epoch may
+    // not have been counted yet.  A reader that needs the exact value can execute UpdateEpochsBound earlier in the
     // same transaction, or else count them itself from the stake account, in the same way.
-    uint64_t epochs_staked;
+    uint64_t epochs_bound;
 
-    // Every epoch before this one has already been considered for epochs_staked, and will never be counted again.
-    // Stake sets it to the epoch after the one in which the entry is staked, so that only epochs during the whole of
-    // which the entry held the stake account are counted.  Only meaningful while the entry is staked.  (This is not
-    // part of owned, because owned is zeroed by Destake.)
-    uint64_t epochs_staked_counted_to_epoch;
+    // Every epoch before this one has already been considered for epochs_bound, and will never be counted again.
+    // Bind sets it to the epoch after the one in which the entry is bound, so that only epochs during the whole of
+    // which the entry held the stake account are counted.  Only meaningful while the entry is bound.  (This is not
+    // part of owned, because owned is zeroed by Release.)
+    uint64_t epochs_bound_counted_to_epoch;
 
 } SI_Entry;
 

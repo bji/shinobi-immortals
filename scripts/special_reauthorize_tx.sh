@@ -14,14 +14,14 @@ Usage: special_reauthorize_tx.sh <FEE_PAYER_PUBKEY> <ADMIN_PUBKEY> <USER_PUBKEY>
                                  <ENTRY_INDEX> <ENTRY_STAKE_ACCOUNT_PUBKEY> <NEW_METADATA_AUTHORITY_PUBKEY> \\
                                  <REAUTHORIZE_METADATA> [<TOKEN_PUBKEY>]
 
-If the entry is staked, its stake account is returned to <USER_PUBKEY>, without harvesting Ki.  It cannot be sent
+If the entry is bound, its stake account is returned to <USER_PUBKEY>, without harvesting Ki.  It cannot be sent
 anywhere else.
 <REAUTHORIZE_METADATA> is "true" to also set the Metaplex metadata update authority of the entry to
 <NEW_METADATA_AUTHORITY_PUBKEY>, or "false" to only return the entry's stake account without invoking the Metaplex
-Metadata program at all.  "false" is only valid for a staked entry, and <NEW_METADATA_AUTHORITY_PUBKEY> is then
+Metadata program at all.  "false" is only valid for a bound entry, and <NEW_METADATA_AUTHORITY_PUBKEY> is then
 ignored.
 If <TOKEN_PUBKEY> is not provided, it is assumed to be the Associated Token Account.
-If the entry is not staked, then any key can be passed in for <ENTRY_STAKE_ACCOUNT_PUBKEY>, it will be ignored.
+If the entry is not bound, then any key can be passed in for <ENTRY_STAKE_ACCOUNT_PUBKEY>, it will be ignored.
 
 EOF
     exit 1
@@ -70,7 +70,7 @@ solxact encode                                                                  
         account $ADMIN_PUBKEY s                                                                                       \
         account $ENTRY_PUBKEY w                                                                                       \
         account $USER_PUBKEY s                                                                                        \
-        // The token account is writable because it is thawed if the entry is staked //                               \
+        // The token account is writable because it is thawed if the entry is bound  //                               \
         account $TOKEN_PUBKEY w                                                                                       \
         account $ENTRY_METADATA_PUBKEY w                                                                              \
         account $ENTRY_STAKE_ACCOUNT_PUBKEY w                                                                         \

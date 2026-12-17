@@ -3,7 +3,7 @@
 //! Shinobi Immortals are unique digital assets (each the single token of its own SPL Token mint) that are managed by
 //! the Shinobi Immortals program.  The program records everything about each Immortal in an [`Entry`] account: its
 //! level, its form, skill, and Ki factor at each level, random numbers for other programs to use, whether it is
-//! staked, and how long it has been staked.  This crate lets other programs, and in particular on-chain games that use
+//! bound to a stake account, and how long it has been bound.  This crate lets other programs, and in particular on-chain games that use
 //! Immortals as game pieces, read and trust that information.
 //!
 //! # What is here
@@ -51,12 +51,12 @@
 //!   entries.
 //! - **Reauthorization.**  An entry whose `reauthorized` flag is set has been moved to another program, and its
 //!   entry account here is no longer maintained.  [`load::verify_immortal`] rejects such entries.
-//! - **Staking.**  `owned.stake_account` is the entry's stake account, or all zeroes if it is not staked
-//!   ([`Entry::is_staked`]).  A staked Immortal's token account is frozen, so it cannot be transferred.
-//! - **Epochs staked.**  `epochs_staked` is brought up to date only by some instructions, so while the entry is staked
-//!   it may lag behind.  A game that needs the exact value can have the client put the program's UpdateEpochsStaked
-//!   instruction ([`instruction::update_epochs_staked`]) before the game's own instruction in the same transaction,
-//!   and then check [`Entry::epochs_staked_is_current`].
+//! - **Binding.**  `owned.stake_account` is the entry's stake account, or all zeroes if it is not bound
+//!   ([`Entry::is_bound`]).  A bound Immortal's token account is frozen, so it cannot be transferred.
+//! - **Epochs bound.**  `epochs_bound` is brought up to date only by some instructions, so while the entry is bound
+//!   it may lag behind.  A game that needs the exact value can have the client put the program's UpdateEpochsBound
+//!   instruction ([`instruction::update_epochs_bound`]) before the game's own instruction in the same transaction,
+//!   and then check [`Entry::epochs_bound_is_current`].
 //! - **The block.**  The entry's block (`block_pubkey`) holds the time at which the entry's life began
 //!   (`block_start_timestamp`); [`load::load_block_of_entry`] loads it from a block account given with an entry,
 //!   checking that it is the entry's.

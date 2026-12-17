@@ -100,7 +100,7 @@ SI_CheckedCastError SI_check_immortal(const SI_Entry *entry, const SolPubkey *to
 //
 // The entry is checked as SI_checked_cast_entry checks it.  The token account must be an SPL Token account for the
 // entry's mint, owned by [wallet], holding the token.  Each Immortal's mint has exactly one token, ever, so the account
-// that holds it is the only one that can.  A staked Immortal's token account is frozen, and is accepted.
+// that holds it is the only one that can.  A bound Immortal's token account is frozen, and is accepted.
 //
 // This does not check that [wallet] signed the transaction; a program that needs that must check it itself.
 SI_CheckedCastError SI_verify_immortal(const SolPubkey *entry_owner, const uint8_t *entry_data,
