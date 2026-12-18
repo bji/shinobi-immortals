@@ -3158,11 +3158,16 @@ function make_reauthorize_instruction(entry, admin_address, token_owner_address,
 // This is a feature of the Solana runtime; the Shinobi Immortals program knows nothing of it, and its instructions are
 // unchanged in a transaction that uses a nonce.
 //
-// Each wallet has at most one nonce account that the SDK uses, at an address derived from the wallet's address (with
-// the system program's CreateAccountWithSeed), so that it can always be found from the wallet's address alone, with
-// nothing to remember.  Creating an account at that address needs the wallet's signature, so nobody else can create it.
-// Its authority is the wallet itself, so the wallet, which signs every transaction as fee payer anyway, is the only
-// signer that a nonce transaction needs.
+// A wallet's nonce accounts are at addresses derived from the wallet's address (with the system program's
+// CreateAccountWithSeed), so that they can always be found from the wallet's address alone, with nothing to remember.
+// Creating an account at such an address needs the wallet's signature, so nobody else can create it.  Its authority is
+// the wallet itself, so the wallet, which signs every transaction as fee payer anyway, is the only signer that a nonce
+// transaction needs.
+//
+// A wallet may have up to MAX_NONCE_ACCOUNTS of them, numbered from 0.  Most need only number 0, the "wallet's nonce
+// account", whose seed is NONCE_ACCOUNT_SEED, as it always has been.  The others (seed NONCE_ACCOUNT_SEED + "-" + the
+// number) are for signing a batch of transactions offline in one round trip: a nonce value can be used by only one
+// outstanding transaction, so a batch of several transactions needs one nonce account for each of them.
 //
 // The functions here only derive the address, decode the account, and build the system program instructions that
 // create, initialize, and close it; shinobi_immortals.js uses them (see the Wallet methods create_nonce, delete_nonce,
@@ -3174,6 +3179,11 @@ const g_recent_blockhashes_sysvar_address = "SysvarRecentB1ockHashes111111111111
 // The seed from which the address of a wallet's nonce account is derived (with the wallet's address as base, and the
 // system program as owner).  Changing it would make the SDK lose track of every existing nonce account.
 const NONCE_ACCOUNT_SEED = "shinobi-immortals-nonce";
+
+// The most nonce accounts that the SDK looks for in a wallet (numbers 0 to MAX_NONCE_ACCOUNTS - 1).  Each costs its
+// rent exempt minimum (about 0.0015 SOL, returned when it is closed), and the largest batch that the web site makes
+// (Harvest all) needs one for each of its transactions, of which a wallet of 100 Immortals needs about 16.
+const MAX_NONCE_ACCOUNTS = 16;
 
 // The size of a nonce account's data: the version (u32), the state (u32), and for an initialized account, the
 // authority (32 bytes), the nonce value (32 bytes), and the lamports per signature at the time it was set (u64)
@@ -3222,10 +3232,25 @@ function create_address_with_seed(base_address, seed, owner_address)
 }
 
 
-// Returns the address of the nonce account of the wallet at wallet_address (see "Durable nonce accounts" above)
-function get_nonce_account_address(wallet_address)
+// Returns the seed of the wallet's nonce account number index (0 if not given; see "Durable nonce accounts" above)
+function get_nonce_account_seed(index)
 {
-    return create_address_with_seed(to_address(wallet_address), NONCE_ACCOUNT_SEED, g_system_program_address);
+    index = (index == null) ? 0 : Number(index);
+    if (!Number.isInteger(index) || (index < 0) || (index >= MAX_NONCE_ACCOUNTS)) {
+        throw new Error("Invalid nonce account number: " + index);
+    }
+
+    // Number 0 keeps the seed that the wallet's single nonce account has always had
+    return (index == 0) ? NONCE_ACCOUNT_SEED : (NONCE_ACCOUNT_SEED + "-" + index);
+}
+
+
+// Returns the address of nonce account number index (0 if not given) of the wallet at wallet_address (see "Durable
+// nonce accounts" above)
+function get_nonce_account_address(wallet_address, index)
+{
+    return create_address_with_seed(to_address(wallet_address), get_nonce_account_seed(index),
+                                    g_system_program_address);
 }
 
 
@@ -3264,6 +3289,37 @@ function decode_nonce_account(data)
 function make_system_instruction(accounts, data)
 {
     return { programAddress : g_system_program_address, accounts : accounts, data : Uint8Array.from(data) };
+}
+
+
+// The compute budget program, whose instructions set a transaction's compute unit limit and its price (the priority
+// fee).  Some wallets (Phantom among them) add these to a transaction that has none before signing it, which changes
+// the transaction that the person reviewed; a transaction that already has them is left alone.  So a transaction
+// for such a wallet to sign is made with them (Wallet.set_compute_unit_price).
+const COMPUTE_BUDGET_PROGRAM_ADDRESS = "ComputeBudget111111111111111111111111111111";
+// What the runtime allows each instruction when a transaction sets no limit, and the most a transaction may have
+const DEFAULT_COMPUTE_UNITS_PER_INSTRUCTION = 200000;
+const MAX_COMPUTE_UNITS = 1400000;
+
+// Returns the compute budget instructions for a transaction of instruction_count other instructions, at
+// unit_price_micro_lamports (a BigInt or number) per compute unit: { instructions (SetComputeUnitLimit then
+// SetComputeUnitPrice, to go first in the transaction), unit_limit, fee_lamports (the priority fee that they cost, at
+// most, as a BigInt) }.  The limit is what the runtime would allow without them, so that nothing that ran before
+// runs short; the priority fee is charged on the limit, not on the units used.
+function make_compute_budget_instructions(instruction_count, unit_price_micro_lamports)
+{
+    let unit_limit = Math.min(MAX_COMPUTE_UNITS, DEFAULT_COMPUTE_UNITS_PER_INSTRUCTION * Math.max(1, instruction_count));
+    let price = BigInt(unit_price_micro_lamports);
+    let program = to_address(COMPUTE_BUDGET_PROGRAM_ADDRESS);
+    return {
+        instructions : [
+            { programAddress : program, accounts : [ ], data : Uint8Array.from([ 2, ...u32_to_le_bytes(unit_limit) ]) },
+            { programAddress : program, accounts : [ ], data : Uint8Array.from([ 3, ...u64_to_le_bytes(price) ]) }
+        ],
+        unit_limit : unit_limit,
+        // Micro-lamports, rounded up to whole lamports, as the runtime charges them
+        fee_lamports : (BigInt(unit_limit) * price + 999999n) / 1000000n
+    };
 }
 
 
@@ -3695,6 +3751,8 @@ export {
     make_reauthorize_instruction,
     g_recent_blockhashes_sysvar_address,
     NONCE_ACCOUNT_SEED,
+    MAX_NONCE_ACCOUNTS,
+    get_nonce_account_seed,
     NONCE_ACCOUNT_SIZE,
     NONCE_VERSION_LEGACY,
     NONCE_VERSION_CURRENT,
@@ -3702,6 +3760,8 @@ export {
     get_nonce_account_address,
     decode_nonce_account,
     make_transfer_instruction,
+    make_compute_budget_instructions,
+    COMPUTE_BUDGET_PROGRAM_ADDRESS,
     make_create_account_with_seed_instruction,
     make_allocate_with_seed_instruction,
     make_initialize_nonce_account_instruction,
