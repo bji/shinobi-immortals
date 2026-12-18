@@ -14,8 +14,8 @@
 // compute each expected result with the Solana crates themselves.  They are made anew on every run, from the run's
 // seed: the same edge cases every time, and new random values.
 // - program derived addresses, and every address derivation function, against "solxact pda"
-// - addresses with seed (of the system program's CreateAccountWithSeed), and the address of a wallet's nonce account,
-//   against "solana create-address-with-seed"
+// - addresses with seed (of the system program's CreateAccountWithSeed), and the addresses of a wallet's nonce account
+//   and of its stake accounts made from SOL, against "solana create-address-with-seed"
 
 const crypto = require("crypto");
 const { execFileSync } = require("child_process");
@@ -306,6 +306,12 @@ address = random_address();
 results.check("get_nonce_account_address matches solana create-address-with-seed",
               Base.get_nonce_account_address(address) ==
               solana_address_with_seed(address, Base.NONCE_ACCOUNT_SEED, Base.g_system_program_address));
+
+results.check("get_stake_account_address matches solana create-address-with-seed",
+              [ 0, 7, Base.MAX_STAKE_ACCOUNT_NUMBER ].every((index) =>
+                  Base.get_stake_account_address(address, index) ==
+                  solana_address_with_seed(address, Base.STAKE_ACCOUNT_SEED + "-" + index,
+                                           Base.g_stake_program_address)));
 
 results.check_throws("create_address_with_seed rejects a seed longer than 32 bytes",
                      () => Base.create_address_with_seed(address, "x".repeat(33), Base.g_system_program_address),

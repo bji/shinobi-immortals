@@ -314,7 +314,10 @@ function sample_instructions()
         [ "AdvanceNonceAccount", user,
           Base.make_advance_nonce_account_instruction(Base.get_nonce_account_address(user), user) ],
         [ "WithdrawNonceAccount", user,
-          Base.make_withdraw_nonce_account_instruction(Base.get_nonce_account_address(user), user, user, 1447680) ]
+          Base.make_withdraw_nonce_account_instruction(Base.get_nonce_account_address(user), user, user, 1447680) ],
+        // The stake program's instruction of stake accounts made from SOL
+        [ "InitializeStake", user,
+          Base.make_initialize_stake_instruction(Base.get_stake_account_address(user, 0), user, user) ]
     ].map(([ name, signer, instruction ]) => ({ name, signer, instruction }));
 }
 

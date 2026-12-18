@@ -17,6 +17,8 @@
 //   otherwise (no account, an unusable one, set_use_nonce(false), the nonce in use by another transaction, or a
 //   transaction that would be too large) with a recent blockhash; a nonce value that changes before the transaction
 //   is signed, or before it is sent, has it built and signed again with the new value
+// - Binding with SOL: bind_entry_with_sol sends CreateAccountWithSeed and Initialize of the wallet's lowest free stake
+//   account address, then Bind of it, signed by the wallet alone; and refuses too little stake, or too little SOL
 //
 // This needs @solana/kit from npm (see package.json), and solxact; it is skipped if @solana/kit is not installed.
 
@@ -47,6 +49,9 @@ const ADMIN = random_address();
 
 // The rent exempt minimum that the mock cluster gives for any account size
 const RENT_EXEMPT_MINIMUM = 1447680;
+
+// The stake program's minimum delegation that the mock cluster gives
+const MINIMUM_DELEGATION = 1000000000;
 
 // Returns a mock cluster, as { cluster, sent, blockhashes, set_block_height, accounts }: sent records each transaction
 // sent (as its wire bytes), blockhashes each blockhash given out, set_block_height sets the cluster's block height,
@@ -84,7 +89,19 @@ function make_cluster(send_error)
                                lamports : account.lamports, owner : account.owner, rentEpoch : 0,
                                space : account.data.length } };
         },
+        getMultipleAccounts : ([ addresses ]) => {
+            return { context : { slot : 1 },
+                     value : addresses.map((address) => {
+                         let account = accounts.get(address);
+                         return (account == null) ? null :
+                             { data : [ Buffer.from(account.data).toString("base64"), "base64" ], executable : false,
+                               lamports : account.lamports, owner : account.owner, rentEpoch : 0,
+                               space : account.data.length };
+                     }) };
+        },
+        getBalance : ([ address ]) => ({ context : { slot : 1 }, value : accounts.get(address)?.lamports ?? 0 }),
         getMinimumBalanceForRentExemption : () => RENT_EXEMPT_MINIMUM,
+        getStakeMinimumDelegation : () => ({ context : { slot : 1 }, value : MINIMUM_DELEGATION }),
         sendTransaction : ([ wire_base64 ]) => {
             let wire = Buffer.from(wire_base64, "base64");
             sent.push(wire);
@@ -563,6 +580,70 @@ async function main()
                       (Kit.getCompiledTransactionMessageDecoder().decode(
                           Kit.getTransactionDecoder().decode(mock.sent[0]).messageBytes).lifetimeToken ==
                        mock.blockhashes[1]));
+    }
+
+
+    // Binding with SOL -----------------------------------------------------------------------------------------------
+
+    // bind_entry_with_sol sends CreateAccountWithSeed and Initialize of the wallet's lowest free stake account number,
+    // then Bind of that stake account, passing over an address that holds an account and one that holds only lamports
+    // sent to it, and across the first group of addresses read at once (100)
+    for (let [ description, taken, expected_index ] of [
+        [ "with no stake account made from SOL yet", [ ], 0 ],
+        [ "passing over an account, and lamports sent to an address", [ 0, 1 ], 2 ],
+        [ "passing over the first 100 addresses", Array.from({ length : 100 }, (_, i) => i), 100 ]
+    ]) {
+        let mock = make_cluster();
+        mock.accounts.set(user, { lamports : 5 * 1000000000, owner : Base.g_system_program_address,
+                                  data : new Uint8Array(0) });
+        for (let index of taken) {
+            mock.accounts.set(Base.get_stake_account_address(user, index),
+                              (index == 1) ? { lamports : 1, owner : Base.g_system_program_address,
+                                               data : new Uint8Array(0) } :
+                              { lamports : RENT_EXEMPT_MINIMUM, owner : Base.g_stake_program_address,
+                                data : new Uint8Array(200) });
+        }
+        let wallet = make_wallet(mock, user);
+        let made = await wallet.make_bind_with_sol_instructions(entry, 2 * 1000000000);
+        let stake_address = Base.get_stake_account_address(user, expected_index);
+        let expected = [ ...Base.make_create_stake_account_instructions(user, expected_index, 2000000000n,
+                                                                        RENT_EXEMPT_MINIMUM),
+                         Base.make_bind_instruction(entry, stake_address, user) ];
+        results.check("make_bind_with_sol_instructions " + description + ": the terms",
+                      (made.index == expected_index) && (made.stake_address == stake_address) &&
+                      (made.stake_lamports == 2000000000n) &&
+                      (made.rent_exempt_minimum == BigInt(RENT_EXEMPT_MINIMUM)) &&
+                      (made.total_lamports == 2000000000n + BigInt(RENT_EXEMPT_MINIMUM)) &&
+                      (made.minimum_delegation == BigInt(MINIMUM_DELEGATION)), to_json({ ...made, instructions : 0 }));
+        let signature = await wallet.bind_entry_with_sol(entry, 2 * 1000000000, user_signer);
+        let decoded = (mock.sent.length == 1) ? await decode_sent_message(mock.sent[0]) : null;
+        results.check("bind_entry_with_sol " + description + ": sends the builders' instructions",
+                      (decoded != null) &&
+                      (to_json(decoded.instructions) == to_json(expected_instructions(expected, user))),
+                      (decoded == null) ? "not sent" : to_json(decoded.instructions).substring(0, 400));
+        results.check("bind_entry_with_sol " + description + ": the wallet alone signs, validly",
+                      (decoded != null) && (decoded.fee_payer == user) && decoded.signatures_valid &&
+                      (Kit.getTransactionDecoder().decode(mock.sent[0]).signatures[user] != null) &&
+                      (Object.keys(Kit.getTransactionDecoder().decode(mock.sent[0]).signatures).length == 1) &&
+                      (signature == Base.base58_encode(mock.sent[0].subarray(1, 65))));
+    }
+    {
+        let mock = make_cluster();
+        mock.accounts.set(user, { lamports : 5 * 1000000000, owner : Base.g_system_program_address,
+                                  data : new Uint8Array(0) });
+        await check_rejects("bind_entry_with_sol below the minimum delegation is refused", mock,
+                            () => make_wallet(mock, user).bind_entry_with_sol(entry, MINIMUM_DELEGATION - 1,
+                                                                              user_signer),
+                            "The least that can be staked is 1 SOL");
+        // Exactly the stake and the rent exempt minimum is enough (the fee is left to the cluster to refuse)
+        await check_rejects("bind_entry_with_sol of more than the wallet holds is refused", mock,
+                            () => make_wallet(mock, user).bind_entry_with_sol(entry, 5 * 1000000000 -
+                                                                              RENT_EXEMPT_MINIMUM + 1, user_signer),
+                            "The wallet holds 5 SOL");
+        let made = await make_wallet(mock, user).make_bind_with_sol_instructions(entry, 5 * 1000000000 -
+                                                                                 RENT_EXEMPT_MINIMUM);
+        results.check("make_bind_with_sol_instructions of all that the wallet holds",
+                      made.total_lamports == 5000000000n);
     }
 
 

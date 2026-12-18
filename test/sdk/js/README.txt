@@ -26,7 +26,8 @@ the program tests use:
                                Solana's own (see reference/), and signature verification also against Node's
                                ed25519; program derived addresses, including every address derivation function
                                of the SDK, against "solxact pda"; and addresses with seed, including the address of
-                               a wallet's durable nonce account, against "solana create-address-with-seed".
+                               a wallet's durable nonce account and of its stake accounts made from SOL, against
+                               "solana create-address-with-seed".
 
   test_program_consistency.js  The instruction codes, data types, WithdrawExcess account types, whitelist limit, and
                                level credit constants against the program's C source, and that every instruction has a
@@ -44,8 +45,9 @@ the program tests use:
   test_instructions.js         Every instruction builder, with its options, against the transaction that the
                                corresponding script in scripts/ makes, decoded by "solxact decode": the program, every
                                account and its permissions, and the data.  The system program instructions of durable
-                               nonce accounts, for which there are no scripts, are compared with the transactions
-                               that "solxact encode" makes from the system program's instruction layouts.
+                               nonce accounts, and the system and stake program instructions that make a stake
+                               account from SOL, for which there are no scripts, are compared with the transactions
+                               that "solxact encode" makes from those programs' instruction layouts.
 
   test_kit.js (npm)            That the SDK's instructions work directly with @solana/kit: each kind is put into
                                legacy and version 0 transactions by @solana/kit, and decoded back unchanged.
@@ -70,7 +72,10 @@ the program tests use:
                                told so; that it is made with a blockhash instead when the nonce account is missing or
                                unusable, set_use_nonce(false) was called, another transaction is using the nonce, or
                                the nonce would make it too large; and that a nonce value that changes before signing
-                               or sending has the transaction built and signed again.
+                               or sending has the transaction built and signed again.  Binding with SOL: that
+                               bind_entry_with_sol sends CreateAccountWithSeed, Initialize and Bind for the wallet's
+                               lowest free stake account address, signed by the wallet alone, and refuses an amount
+                               below the minimum delegation or beyond the wallet's balance.
 
   test_client_data.js (npm)    What the SDK gives the web sites for reading published data (the clients' repository,
                                www/design.txt sections 12 and 14), against a mock RPC server: that the summary of all

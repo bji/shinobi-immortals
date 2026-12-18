@@ -325,13 +325,54 @@ compare_encoded("WithdrawNonceAccount", USER,
                 Base.make_withdraw_nonce_account_instruction(NONCE, USER, OTHER, LAMPORTS));
 
 
+// Instructions of stake accounts made from SOL ------------------------------------------------------------------------
+//
+// The stake program's Initialize is compared, as the system program's instructions are above, with what "solxact
+// encode" makes from the stake program's instruction layout: the u32 enum index 0, then Authorized (the staker and the
+// withdrawer) and Lockup (unix_timestamp, epoch, and custodian), all zero for no lockup.
+
+const STAKE_PROGRAM = Base.g_stake_program_address;
+const NEW_STAKE = Base.get_stake_account_address(USER, 3);
+const NO_CUSTODIAN = "11111111111111111111111111111111";
+
+compare_encoded("Stake Initialize", USER,
+                [ "program", STAKE_PROGRAM, "account", NEW_STAKE, "w", "account", RENT,
+                  "enum", 0, "[", "pubkey", USER, "pubkey", OTHER, "i64", 0, "u64", 0, "pubkey", NO_CUSTODIAN, "]" ],
+                Base.make_initialize_stake_instruction(NEW_STAKE, USER, OTHER));
+
+// make_create_stake_account_instructions: CreateAccountWithSeed of the numbered seed, owned by the stake program and
+// holding the stake and the rent exempt minimum together, then Initialize with the wallet as both authorities
+{
+    const RENT_EXEMPT = 2282880n;
+    let instructions = Base.make_create_stake_account_instructions(USER, 3, LAMPORTS / 2n, RENT_EXEMPT);
+    results.check("make_create_stake_account_instructions gives two instructions", instructions.length == 2);
+    compare_encoded("make_create_stake_account_instructions: CreateAccountWithSeed", USER,
+                    [ "program", SYSTEM, "account", USER, "ws", "account", NEW_STAKE, "w", "account", USER, "s",
+                      "enum", 3, "[", "pubkey", USER, "string", Base.STAKE_ACCOUNT_SEED + "-3",
+                      "u64", (LAMPORTS / 2n) + RENT_EXEMPT, "u64", Base.STAKE_ACCOUNT_SIZE, "pubkey", STAKE_PROGRAM,
+                      "]" ],
+                    instructions[0]);
+    results.check("make_create_stake_account_instructions: Initialize with the wallet as both authorities",
+                  to_json(instructions[1]) == to_json(Base.make_initialize_stake_instruction(NEW_STAKE, USER, USER)));
+}
+
+results.check("get_stake_account_seed numbers its seeds", (Base.get_stake_account_seed(0) == "shinobi-immortals-stake-0") &&
+              (Base.get_stake_account_seed(Base.MAX_STAKE_ACCOUNT_NUMBER).length == 32));
+results.check_throws("get_stake_account_seed rejects a negative number", () => Base.get_stake_account_seed(-1),
+                     "Invalid stake account number");
+results.check_throws("get_stake_account_seed rejects a number too large for the seed",
+                     () => Base.get_stake_account_seed(Base.MAX_STAKE_ACCOUNT_NUMBER + 1), "Invalid stake account number");
+results.check_throws("get_stake_account_seed rejects a fraction", () => Base.get_stake_account_seed(1.5),
+                     "Invalid stake account number");
+
+
 // Each builder appears above; this makes sure that a newly added builder is not left untested
 const TESTED_BUILDERS = [
     "initialize", "set_admin", "create_block", "add_entries_to_block", "set_metadata_bytes", "unveil_entries",
     "add_whitelist_entries", "delete_whitelist", "withdraw_excess", "buy", "refund", "bid", "claim_losing", "bind",
     "release", "thaw", "harvest", "level_up", "settle_winning_bid", "delegate", "update_epochs_bound",
     "measure_reward_rate", "reauthorize", "transfer", "create_account_with_seed", "allocate_with_seed",
-    "initialize_nonce_account", "advance_nonce_account", "withdraw_nonce_account"
+    "initialize_nonce_account", "advance_nonce_account", "withdraw_nonce_account", "initialize_stake"
 ].map((name) => "make_" + name + "_instruction");
 for (let builder of Object.keys(Base).filter((k) => /^make_\w+_instruction$/.test(k))) {
     results.check(builder + " is tested", TESTED_BUILDERS.includes(builder));

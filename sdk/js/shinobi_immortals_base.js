@@ -12,6 +12,8 @@
 // - Functions that build the program's instructions
 // - The address, decoding, and system program instructions of a wallet's durable nonce account, with which a
 //   transaction can be signed without the time limit of a recent blockhash
+// - The addresses and instructions of stake accounts made from the wallet's SOL, with which an Immortal can be bound
+//   without a stake account made beforehand
 //
 // This file has no dependencies.  Addresses are base58 strings, byte data is Uint8Array, and instructions are plain
 // objects in the form used by @solana/kit (see "Instructions" below), so that they can be used directly with that
@@ -3465,6 +3467,109 @@ function make_withdraw_nonce_account_instruction(nonce_address, authority_addres
 }
 
 
+// Stake accounts made from SOL ---------------------------------------------------------------------------------------
+//
+// An Immortal can be bound with SOL from the wallet rather than with a stake account that the wallet already has: one
+// transaction creates a stake account, initializes it with the wallet as its stake and withdraw authorities and no
+// lockup, and binds it (make_create_stake_account_instructions, then make_bind_instruction).  Bind accepts a stake
+// account that is only initialized, and delegates it to Shinobi Systems itself (program/user/user_bind.c), so the
+// stake account is never delegated anywhere else.
+//
+// Such a stake account is at an address derived from the wallet's address (with the system program's
+// CreateAccountWithSeed, owned by the stake program), as the wallet's nonce accounts are, rather than at the address
+// of a new key pair: so the wallet is the transaction's only signer, which offline signing (where nobody else is
+// there to sign) and durable nonces (where the transaction may be signed long after it is made) need.  The seeds are
+// numbered (STAKE_ACCOUNT_SEED + "-" + the number); each binding takes the lowest number whose address holds no
+// account (Wallet.make_bind_with_sol_instructions in shinobi_immortals.js finds it).  Once released, the stake account
+// is the wallet's like any other, and stays at its address until the wallet closes it; so a wallet that binds with SOL
+// again uses the next number.
+//
+// The stake account is found again as any of the wallet's stake accounts are (Wallet.get_stakes: the wallet is its
+// withdraw authority, or a bound Immortal of the wallet names it), so its number need not be remembered.
+
+// The seed from which the addresses of stake accounts made from SOL are derived (with the wallet's address as base,
+// and the stake program as owner), followed by "-" and the account's number.  Changing it changes nothing for existing
+// accounts (they are found without it), but the next number would start again from 0.
+const STAKE_ACCOUNT_SEED = "shinobi-immortals-stake";
+
+// The largest number that a stake account made from SOL may have, so that its seed fits in the 32 bytes allowed
+// (STAKE_ACCOUNT_SEED, "-", and up to 8 digits)
+const MAX_STAKE_ACCOUNT_NUMBER = 99999999;
+
+// The size of a stake account's data (the stake program's StakeStateV2)
+const STAKE_ACCOUNT_SIZE = 200;
+
+// The stake program's instruction code (the u32 enum discriminant of its bincode encoded instructions) for Initialize
+const STAKE_INSTRUCTION_INITIALIZE = 0;
+
+
+// Returns the seed of the stake account made from SOL with number index (see "Stake accounts made from SOL" above)
+function get_stake_account_seed(index)
+{
+    index = Number(index);
+    if (!Number.isInteger(index) || (index < 0) || (index > MAX_STAKE_ACCOUNT_NUMBER)) {
+        throw new Error("Invalid stake account number: " + index);
+    }
+
+    return STAKE_ACCOUNT_SEED + "-" + index;
+}
+
+
+// Returns the address of the stake account made from SOL with number index of the wallet at wallet_address (see "Stake
+// accounts made from SOL" above)
+function get_stake_account_address(wallet_address, index)
+{
+    return create_address_with_seed(to_address(wallet_address), get_stake_account_seed(index),
+                                    g_stake_program_address);
+}
+
+
+// Returns the stake program's Initialize instruction, which makes the stake account at stake_address (which must
+// belong to the stake program, have STAKE_ACCOUNT_SIZE bytes of data, all zero, and be rent exempt) an initialized
+// stake account, with staker_address as its stake authority, withdrawer_address as its withdraw authority, and no
+// lockup.  Nobody need sign it.
+function make_initialize_stake_instruction(stake_address, staker_address, withdrawer_address)
+{
+    let accounts = [
+        // The stake account
+        account_meta(stake_address, false, true),
+        // The rent sysvar, with which the account is checked to be rent exempt
+        account_meta(g_rent_sysvar_address, false, false)
+    ];
+
+    // The data is the instruction code, the authorities (Authorized: the staker, then the withdrawer), and the lockup
+    // (Lockup: unix_timestamp, epoch, and custodian), which is all zeros for no lockup
+    let data = [ ...u32_to_le_bytes(STAKE_INSTRUCTION_INITIALIZE),
+                 ...address_to_bytes(staker_address),
+                 ...address_to_bytes(withdrawer_address),
+                 ...u64_to_le_bytes(0),
+                 ...u64_to_le_bytes(0),
+                 ...new Uint8Array(32) ];
+
+    return { programAddress : g_stake_program_address, accounts : accounts, data : Uint8Array.from(data) };
+}
+
+
+// Returns the instructions that create the stake account made from SOL with number index of the wallet at
+// wallet_address, holding stake_lamports to delegate plus rent_exempt_minimum (the rent exempt minimum of
+// STAKE_ACCOUNT_SIZE bytes, which the stake program keeps back from the delegation), with the wallet as its stake and
+// withdraw authorities and no lockup: the system program's CreateAccountWithSeed, paid for by the wallet (which must
+// sign, as the base of the address), and the stake program's Initialize.  The amounts may be BigInts, numbers, or
+// decimal strings.  The account must not exist yet; anything at its address, even lamports sent there, makes
+// CreateAccountWithSeed fail.
+function make_create_stake_account_instructions(wallet_address, index, stake_lamports, rent_exempt_minimum)
+{
+    let stake_address = get_stake_account_address(wallet_address, index);
+
+    return [
+        make_create_account_with_seed_instruction(wallet_address, wallet_address, get_stake_account_seed(index),
+                                                  BigInt(stake_lamports) + BigInt(rent_exempt_minimum),
+                                                  STAKE_ACCOUNT_SIZE, g_stake_program_address),
+        make_initialize_stake_instruction(stake_address, wallet_address, wallet_address)
+    ];
+}
+
+
 // Byte encoding and decoding -----------------------------------------------------------------------------------------
 
 
@@ -3767,6 +3872,13 @@ export {
     make_initialize_nonce_account_instruction,
     make_advance_nonce_account_instruction,
     make_withdraw_nonce_account_instruction,
+    STAKE_ACCOUNT_SEED,
+    MAX_STAKE_ACCOUNT_NUMBER,
+    STAKE_ACCOUNT_SIZE,
+    get_stake_account_seed,
+    get_stake_account_address,
+    make_initialize_stake_instruction,
+    make_create_stake_account_instructions,
     buffer_le_u64,
     buffer_le_s64,
     buffer_le_u32,

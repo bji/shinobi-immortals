@@ -109,7 +109,10 @@ import {
     make_create_account_with_seed_instruction,
     make_allocate_with_seed_instruction,
     make_initialize_nonce_account_instruction,
-    make_withdraw_nonce_account_instruction
+    make_withdraw_nonce_account_instruction,
+    STAKE_ACCOUNT_SIZE,
+    get_stake_account_address,
+    make_create_stake_account_instructions
 } from "./shinobi_immortals_base.js";
 
 // The group of "special Immortals": vanity pieces that the admin makes, rather than ones that are made for users, which
@@ -122,6 +125,19 @@ const ENTRIES_AT_ONCE = 20;
 
 // The most bytes that a transaction may have on the wire (the size of an IPv6 packet's payload, less headers)
 const MAX_TRANSACTION_SIZE = 1232;
+
+// How many addresses of stake accounts made from SOL Wallet.get_bind_with_sol_terms reads at once (one
+// getMultipleAccounts, whose limit is 100), and how many it reads at most before giving up
+const STAKE_ACCOUNTS_AT_ONCE = 100;
+const STAKE_ACCOUNTS_SEARCHED = 1000;
+
+// Returns lamports (a BigInt) as a decimal number of SOL, exactly, without trailing zeros (for error messages)
+function lamports_to_sol_string(lamports)
+{
+    let whole = lamports / 1000000000n;
+    let fraction = (lamports % 1000000000n).toString().padStart(9, "0").replace(/0+$/, "");
+    return whole.toString() + ((fraction.length > 0) ? "." + fraction : "");
+}
 
 // The addresses of the nonce accounts that a transaction of this process is using: from when the transaction is built
 // with the nonce until it is sent or abandoned.  A nonce value can be used by only one transaction, so while one
@@ -316,6 +332,15 @@ class RpcConnection
     async get_minimum_balance_for_rent_exemption(data_length)
     {
         return this.execute(() => this.rpc.getMinimumBalanceForRentExemption(BigInt(data_length)).send(), 1024);
+    }
+
+    // Returns the least stake, in lamports (a BigInt), that the stake program allows a stake account to delegate (beyond
+    // its rent exempt minimum, which it keeps back): 1 SOL on mainnet and devnet in December 2026
+    async get_stake_minimum_delegation()
+    {
+        let result = await this.execute(() => this.rpc.getStakeMinimumDelegation({ commitment : "confirmed" }).send(),
+                                        1024);
+        return BigInt(result.value);
     }
 
     // Returns { blockhash, lastValidBlockHeight }: a recent blockhash, and the last block height (a BigInt) at which
@@ -2729,6 +2754,130 @@ class Wallet
             return make_bind_instruction(entry, stake_account, wallet_address,
                                           this.cluster.shinobi_systems_vote_address);
         }, signer);
+    }
+
+    // Binds the entry, which the wallet must own, to a new stake account made from the wallet's SOL, delegating
+    // stake_lamports (a BigInt, number, or decimal string) to Shinobi Systems.  The wallet pays stake_lamports plus the
+    // stake account's rent exempt minimum, which the stake program keeps back from the delegation and returns when the
+    // account is closed.  See make_bind_with_sol_instructions, which this signs and sends.
+    async bind_entry_with_sol(entry, stake_lamports, signer)
+    {
+        let { instructions } = await this.make_bind_with_sol_instructions(entry, stake_lamports);
+
+        return this.complete_tx(() => instructions, signer);
+    }
+
+    // Returns what a transaction that binds the entry to a new stake account made from the wallet's SOL holds, from
+    // fresh readings (see "Stake accounts made from SOL" in shinobi_immortals_base.js):
+    //
+    // {
+    //     stake_address : the new stake account's address,
+    //     index : its number,
+    //     stake_lamports : what is delegated (stake_lamports as given, as a BigInt),
+    //     rent_exempt_minimum : what the stake account holds beyond that, kept back from the delegation,
+    //     total_lamports : what the wallet pays into the stake account (the two together), besides the fee,
+    //     minimum_delegation : the least that the stake program allows to be delegated,
+    //     instructions : the system program's CreateAccountWithSeed, the stake program's Initialize, and Bind, for
+    //                    complete_tx or complete_batch
+    // }
+    //
+    // Throws an error if stake_lamports is less than the stake program's minimum delegation (Bind delegates the account,
+    // which would fail), or if the wallet does not hold total_lamports.  The entry's state is not checked here: Bind
+    // refuses an entry that the wallet does not own, or that is bound already.
+    async make_bind_with_sol_instructions(entry, stake_lamports)
+    {
+        let wallet_address = this.get_wallet_address();
+        if (wallet_address == null) {
+            throw new Error("No wallet");
+        }
+
+        stake_lamports = BigInt(stake_lamports);
+
+        let terms = await this.get_bind_with_sol_terms();
+
+        if (stake_lamports < terms.minimum_delegation) {
+            throw new Error("The least that can be staked is " + lamports_to_sol_string(terms.minimum_delegation) +
+                            " SOL");
+        }
+
+        let total_lamports = stake_lamports + terms.rent_exempt_minimum;
+        if (terms.balance < total_lamports) {
+            throw new Error("The wallet holds " + lamports_to_sol_string(terms.balance) + " SOL, and binding with " +
+                            lamports_to_sol_string(stake_lamports) + " SOL takes " +
+                            lamports_to_sol_string(total_lamports) + " SOL (with the stake account's rent exempt " +
+                            "minimum), besides the fee");
+        }
+
+        let instructions = [
+            ...make_create_stake_account_instructions(wallet_address, terms.index, stake_lamports,
+                                                      terms.rent_exempt_minimum),
+            make_bind_instruction(entry, terms.stake_address, wallet_address, this.cluster.shinobi_systems_vote_address)
+        ];
+
+        return {
+            stake_address : terms.stake_address,
+            index : terms.index,
+            stake_lamports,
+            rent_exempt_minimum : terms.rent_exempt_minimum,
+            total_lamports,
+            minimum_delegation : terms.minimum_delegation,
+            instructions
+        };
+    }
+
+    // Returns what binding with SOL depends on, apart from the amount, all read fresh, so that a caller that lets the
+    // amount change (such as the web site's review, as it is typed) can build the instructions for each amount without
+    // reading again (with make_create_stake_account_instructions and make_bind_instruction):
+    //
+    // {
+    //     stake_address : the address of the stake account that would be made: that of the lowest number whose
+    //                     address holds no account (see "Stake accounts made from SOL" in shinobi_immortals_base.js),
+    //     index : its number,
+    //     rent_exempt_minimum : the rent exempt minimum of a stake account, which it holds beyond its delegation,
+    //     minimum_delegation : the least that the stake program allows to be delegated,
+    //     balance : the wallet's SOL balance, in lamports
+    // }
+    //
+    // An address that holds lamports, but no account, is passed over too: anybody may send lamports to any address,
+    // and CreateAccountWithSeed refuses one that holds any.
+    async get_bind_with_sol_terms()
+    {
+        let wallet_address = this.get_wallet_address();
+        if (wallet_address == null) {
+            throw new Error("No wallet");
+        }
+
+        let found = null;
+        for (let first = 0; (found == null) && (first < STAKE_ACCOUNTS_SEARCHED); first += STAKE_ACCOUNTS_AT_ONCE) {
+            let indexes = Array.from({ length : STAKE_ACCOUNTS_AT_ONCE }, (_, i) => first + i);
+            let addresses = indexes.map((index) => get_stake_account_address(wallet_address, index));
+            let accounts = await run_fresh(this.cluster.rpc_connections, (rpc_connection) => {
+                return rpc_connection.get_multiple_accounts(addresses);
+            }, "fetch stake account addresses");
+            let i = accounts.findIndex((account) => (account == null) || (account.lamports == 0n));
+            if (i >= 0) {
+                found = { index : indexes[i], stake_address : addresses[i] };
+            }
+        }
+        if (found == null) {
+            throw new Error("Every one of the first " + STAKE_ACCOUNTS_SEARCHED + " addresses for a stake account " +
+                            "made from SOL is in use; close some of the wallet's stake accounts");
+        }
+
+        let [ rent_exempt_minimum, minimum_delegation, balance ] = await Promise.all([
+            this.cluster.rpc_connections.run((rpc_connection) => {
+                return rpc_connection.get_minimum_balance_for_rent_exemption(STAKE_ACCOUNT_SIZE);
+            }, "get rent exempt minimum"),
+            this.cluster.rpc_connections.run((rpc_connection) => {
+                return rpc_connection.get_stake_minimum_delegation();
+            }, "get stake minimum delegation"),
+            run_fresh(this.cluster.rpc_connections, (rpc_connection) => {
+                return rpc_connection.get_balance(wallet_address);
+            }, "get SOL balance")
+        ]);
+
+        return { ...found, rent_exempt_minimum : BigInt(rent_exempt_minimum),
+                 minimum_delegation : BigInt(minimum_delegation), balance : BigInt(balance) };
     }
 
     // Release normally harvests the Ki that the entry has earned before it returns the stake account.  If
