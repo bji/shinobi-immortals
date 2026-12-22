@@ -86,7 +86,7 @@ static uint64_t user_bind(const SolParameters *params)
     // Check to make sure that the entry token is owned by the token owner account.  A frozen token account is allowed
     // here only so that it can be refused with its own error below.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, true)) {
-        return SI_Error_InvalidAccount_First + 2;
+        return SI_Error_InvalidAccount_First + 3;
     }
 
     // The token account must not already be frozen.  The entry is not bound (checked above), so if it is frozen, it was

@@ -587,7 +587,8 @@ pub fn bid(entry: &Entry, minimum_bid_lamports: u64, maximum_bid_lamports: u64, 
 }
 
 
-/// ClaimLosing: returns `wallet`'s losing bid on `entry` (whose auction is over).  The bid marker is reclaimed too
+/// ClaimLosing: returns `wallet`'s losing bid on `entry`.  This is possible as soon as the bid is no longer the
+/// highest, even while the auction is still going on, and at any time after that.  The bid marker is reclaimed too
 /// (its tokens burned and its token account closed), unless `keep_bid_marker`, which is needed only if the bidder has
 /// already burned or closed it.  (`scripts/user_claim_losing_tx.sh`)
 pub fn claim_losing(entry: &Entry, wallet: &Address, keep_bid_marker: bool) -> Instruction {

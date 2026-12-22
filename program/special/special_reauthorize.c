@@ -66,7 +66,7 @@ static uint64_t special_reauthorize(const SolParameters *params)
     // Check to make sure that the entry token is owned by the token owner account.  If the entry is bound, then its
     // token account is frozen.
     if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, true)) {
-        return SI_Error_InvalidAccount_First + 3;
+        return SI_Error_InvalidAccount_First + 4;
     }
 
     // The token account that holds the token of a bound entry is frozen (see freeze_token_account), and must be

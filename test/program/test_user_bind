@@ -178,7 +178,7 @@ if should_run_test user_bind_entry_not_owned; then
     ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
     TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY ]`
     assert_fail user_bind_entry_not_owned                                                                           \
-    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44f'                     \
     `echo "encoding c                                                                                                \
            fee_payer $RICH_USER1_PUBKEY                                                                              \
            program $PROGRAM_PUBKEY                                                                                   \
