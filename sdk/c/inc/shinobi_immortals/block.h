@@ -43,7 +43,8 @@ typedef struct
     // then it enters an auction period of this many seconds, whose starting price is [minimum_price_lamports].  If
     // this is 0, the block has no auction: when an entry is first unveiled, if it is has not been sold already as a
     // veiled entry, it is immediately purchasable for a price that starts at [final_start_price_lamports] and decays
-    // to [minimum_price_lamports] over [final_sale_duration].
+    // to [minimum_price_lamports] over [final_sale_duration].  The whitelist period of a block with an
+    // auction is limited (see whitelist_duration).
     uint32_t auction_duration;
 
     // If the block has no auction (auction_duration is 0), this is the number of seconds over which an unveiled entry's
@@ -57,6 +58,15 @@ typedef struct
     // the AddWhitelistEntries instruction, which is only possible before the block is created; so the whitelist is
     // fixed from the moment that the block is created.  A block with a nonzero whitelist_duration can only be created
     // if its whitelist already exists and is non-empty (CreateBlock fails with SI_Error_WhitelistRequired otherwise).
+    //
+    // A whitelist never controls who may bid in an auction, so a block's whitelist period cannot be configured to
+    // extend into its auctions: if auction_duration is nonzero, then whitelist_duration must be no more than
+    // veiled_phase_duration, and must be 0 if total_veiled_count is 0 (CreateBlock fails with
+    // SI_Error_InvalidData_First + 11 otherwise).  Auctions can still begin during the whitelist period if all of the
+    // veiled entries are sold early.  So that the whitelist is always empty by then, the whitelist of a block with an
+    // auction must have no more than total_veiled_count entries, counting repeated pubkeys (CreateBlock fails with
+    // SI_Error_InvalidData_First + 12 otherwise).  Thus a whitelist never has any effect once a block with an auction
+    // has had any of its entries unveiled.
     //
     // If whitelist_duration is 0, then no whitelist is ever used for this block.  Otherwise, the whitelist period
     // lasts from the time that the block is complete (block_start_timestamp, which is when its last entry is added)

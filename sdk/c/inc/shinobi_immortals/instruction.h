@@ -556,7 +556,9 @@ SI_BuildError SI_build_set_admin(SI_Instruction *instruction, const SolPubkey *s
 // account is taken, it pays for the accounts that are created, and must also sign; if it is 0 (null), the admin pays.
 
 // CreateBlock: creates the block config->block_number of group config->group_number, with the configuration [config].
-// If its whitelist_duration is nonzero, the block's whitelist must already exist and not be empty.
+// If its whitelist_duration is nonzero, the block's whitelist must already exist and not be empty; and if
+// its auction_duration is also nonzero, the whitelist period must end by the end of the veiled phase, and
+// the whitelist must have no more entries than total_veiled_count (see whitelist_duration in block.h).
 // (scripts/admin_create_block_tx.sh)
 SI_BuildError SI_build_create_block(SI_Instruction *instruction, const SolPubkey *admin,
                                     const SI_BlockConfiguration *config, const SolPubkey *funding);

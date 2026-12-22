@@ -195,7 +195,10 @@ pub fn set_admin(superuser: &Address, new_admin: &Address) -> Instruction {
 
 /// CreateBlock: creates the block `config.block_number` of group `config.group_number`, with the configuration
 /// `config` (see [`BlockConfiguration`]; make one with `bytemuck::Zeroable::zeroed()` and set its fields).  If its
-/// `whitelist_duration` is nonzero, the block's whitelist must already exist and not be empty.
+/// `whitelist_duration` is nonzero, the block's whitelist must already exist and not be empty; and if
+/// `auction_duration` is also nonzero, the whitelist period must end by the end of the veiled phase, and
+/// the whitelist must have no more entries than `total_veiled_count` (see `whitelist_duration` in
+/// `sdk/c/inc/shinobi_immortals/block.h`).
 /// (`scripts/admin_create_block_tx.sh`)
 pub fn create_block(admin: &Address, config: &BlockConfiguration, funding: Option<&Address>) -> Instruction {
     let funding = funding.unwrap_or(admin);

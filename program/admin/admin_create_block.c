@@ -100,6 +100,22 @@ static uint64_t admin_create_block(const SolParameters *params)
         return SI_Error_InvalidData_First + 7;
     }
 
+    // If the block has both a whitelist and an auction, then its whitelist period must end by the end of its veiled
+    // phase.  A whitelist controls only who may buy (see user_buy.c); Bid never checks it, and is not meant to.  So a
+    // whitelist period that was configured to extend into the block's auctions would appear to restrict them to
+    // whitelisted accounts, when in fact anyone could bid in them.  Both periods begin when the block is completed, so
+    // their durations can be compared directly.  A block with no veiled entries has no veiled phase (its
+    // veiled_phase_duration has no effect), and its auctions can begin as soon as it is completed, so it cannot have
+    // both.
+    //
+    // This compares the periods as configured.  If all of the veiled entries are sold before the veiled phase would
+    // otherwise end, then entries can be unveiled, and so their auctions can begin, earlier than that.  The check of
+    // the number of whitelist entries below ensures that the whitelist is empty by then.
+    if ((config->whitelist_duration > 0) && (config->auction_duration > 0) &&
+        ((config->total_veiled_count == 0) || (config->whitelist_duration > config->veiled_phase_duration))) {
+        return SI_Error_InvalidData_First + 11;
+    }
+
     // If the block uses a whitelist, then its whitelist must already exist and have entries in it.  A whitelist can
     // only be created and added to before its block is created (see add_whitelist_entries), and a non-empty whitelist
     // cannot be deleted from the time its block is created until the block's whitelist period is over (see
@@ -117,6 +133,15 @@ static uint64_t admin_create_block(const SolParameters *params)
         const SI_Whitelist *whitelist = get_validated_whitelist(whitelist_account);
         if (!whitelist || (whitelist->count == 0)) {
             return SI_Error_WhitelistRequired;
+        }
+        // If the block has an auction, then its whitelist must have no more entries than there are veiled entries.
+        // Entries can only be unveiled during the whitelist period (which ends by the end of the veiled phase, as
+        // checked above) if all of the veiled entries have been sold during it, and each of those sales removed an
+        // entry from the whitelist, if it was not already empty.  So with this check, the whitelist is always either
+        // empty or past its period by the time that anything is unveiled, and so never restricts who may buy an entry
+        // that was auctioned but received no bids.
+        if ((config->auction_duration > 0) && (whitelist->count > config->total_veiled_count)) {
+            return SI_Error_InvalidData_First + 12;
         }
     }
 

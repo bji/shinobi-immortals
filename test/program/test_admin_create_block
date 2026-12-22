@@ -979,3 +979,106 @@ if should_run_test admin_create_block_whitelist; then
         exit 1
     fi
 fi
+
+
+# If a block has both a whitelist and an auction, its whitelist period must end by the end of its veiled phase, since a
+# whitelist does not control who may bid.  This is checked before the whitelist is looked at, so the refused blocks
+# need not have one.  0x51f = 1311 = Error_InvalidData_First + 11
+if should_run_test admin_create_block_whitelist_and_auction; then
+    # A whitelist period that is one second longer than the veiled phase
+    assert_fail admin_create_block_whitelist_into_auction                                                            \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x51f'                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
+         $ADMIN_PUBKEY 0 4 10 5 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                               \
+         \`lamports_from_sol 1\` 1 0 \`lamports_from_sol 1000\` $((24*60*60+1))                                      \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+
+    # No veiled entries, so auctions can begin immediately, whatever the veiled phase duration is
+    assert_fail admin_create_block_whitelist_auction_no_veiled                                                       \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x51f'                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
+         $ADMIN_PUBKEY 0 4 10 0 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                               \
+         \`lamports_from_sol 1\` 1 0 \`lamports_from_sol 1000\` 1                                                    \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+
+    # Neither failure created the block
+    BLOCK_0_4_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 0 u32 4 ]`
+    if [ -n "`get_account_data $BLOCK_0_4_PUBKEY`" ]; then
+        echo "FAIL: admin_create_block_whitelist_and_auction: a refused CreateBlock created block 0 4"
+        exit 1
+    fi
+
+    # A whitelist period exactly as long as the veiled phase is accepted
+    assert admin_create_block_whitelist_and_auction_setup                                                            \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
+         $ADMIN_PUBKEY 0 4 $RICH_USER1_PUBKEY                                                                        \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+    assert admin_create_block_whitelist_and_auction_success                                                          \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
+         $ADMIN_PUBKEY 0 4 10 5 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                               \
+         \`lamports_from_sol 1\` 1 0 \`lamports_from_sol 1000\` $((24*60*60))                                        \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+fi
+
+
+# If a block has both a whitelist and an auction, its whitelist must have no more entries than there are veiled entries,
+# so that the whitelist is empty if all of the veiled entries are sold, and entries unveiled, during the whitelist
+# period
+if should_run_test admin_create_block_whitelist_count; then
+    # The whitelists of blocks 0 5 and 0 6 each have two entries, which are the same pubkey: every entry counts
+    assert admin_create_block_whitelist_count_setup_0_5                                                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
+         $ADMIN_PUBKEY 0 5 $RICH_USER1_PUBKEY $RICH_USER1_PUBKEY                                                     \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+    assert admin_create_block_whitelist_count_setup_0_6                                                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_whitelist_entries_tx.sh                                \
+         $ADMIN_PUBKEY 0 6 $RICH_USER1_PUBKEY $RICH_USER1_PUBKEY                                                     \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+
+    # Two whitelist entries, but only one veiled entry.  0x520 = 1312 = Error_InvalidData_First + 12
+    assert_fail admin_create_block_whitelist_count_too_many                                                          \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x520'                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
+         $ADMIN_PUBKEY 0 5 10 1 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                               \
+         \`lamports_from_sol 1\` 1 0 \`lamports_from_sol 1000\` $((24*60*60))                                        \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+
+    # The failure did not create the block
+    BLOCK_0_5_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 0 u32 5 ]`
+    if [ -n "`get_account_data $BLOCK_0_5_PUBKEY`" ]; then
+        echo "FAIL: admin_create_block_whitelist_count: a refused CreateBlock created block 0 5"
+        exit 1
+    fi
+
+    # As many veiled entries as whitelist entries is accepted
+    assert admin_create_block_whitelist_count_equal                                                                  \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
+         $ADMIN_PUBKEY 0 5 10 2 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                               \
+         \`lamports_from_sol 1\` 1 0 \`lamports_from_sol 1000\` $((24*60*60))                                        \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+
+    # Without an auction, the number of whitelist entries is not limited
+    assert admin_create_block_whitelist_count_no_auction                                                             \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_create_block_tx.sh                                         \
+         $ADMIN_PUBKEY 0 6 10 1 $((24*60*60)) \`lamports_from_sol 1000\` $((24*60*60))                               \
+         \`lamports_from_sol 1\` 0 0 \`lamports_from_sol 1000\` $((24*60*60))                                        \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+fi

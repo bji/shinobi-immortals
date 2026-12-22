@@ -19,6 +19,9 @@ Usage: admin_create_block_tx.sh <ADMIN_PUBKEY> <GROUP_NUMBER> <BLOCK_NUMBER> \\
 AUCTION_DURATION is the number of seconds for which each unveiled entry is auctioned, or 0 for no auction.
 FINAL_SALE_DURATION is, for a block with no auction, the number of seconds over which an unveiled entry's price decays
 from FINAL_START_PRICE_LAMPORTS to MINIMUM_PRICE_LAMPORTS; it is not used for a block with an auction.
+WHITELIST_DURATION is the number of seconds for which only whitelisted accounts may buy, or 0 for no whitelist.  For
+a block with an auction, it must be no more than VEILED_PHASE_DURATION, and must be 0 if TOTAL_VEILED_COUNT is 0; and
+the whitelist must have no more entries than TOTAL_VEILED_COUNT.
 
 EOF
     exit 1

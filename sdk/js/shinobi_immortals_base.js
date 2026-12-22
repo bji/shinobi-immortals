@@ -2234,7 +2234,10 @@ const MAX_BLOCK_ENTRIES = 1000;
 //     auction_duration : seconds for which each unveiled entry is auctioned, or 0 for no auction,
 //     final_sale_duration : seconds over which an unveiled entry's price decays, if there is no auction,
 //     final_start_price_lamports : lamports,
-//     whitelist_duration : seconds; if nonzero, the block's whitelist must already exist and be non-empty
+//     whitelist_duration : seconds; if nonzero, the block's whitelist must already exist and be non-empty.  If
+//                          auction_duration is also nonzero, this must be no more than veiled_phase_duration, and
+//                          must be 0 if total_veiled_count is 0; and the whitelist must have no more entries than
+//                          total_veiled_count.
 // }
 function make_create_block_instruction(admin_address, config, funding_address)
 {
