@@ -59,10 +59,14 @@ static uint8_t *borsh_encode_u8(uint8_t *data, uint8_t value)
 }
 
 
+// Borsh adds no padding between fields, so a multi-byte integer can start at any byte offset.  Use
+// __builtin_memcpy for both encoding and decoding so the compiler can use unaligned loads and stores
+// without assuming the buffer is naturally aligned.  SBPF and Borsh both use little-endian integers.
+
 // Encode a u16 into a buffer, returning the new end of buffer pointer
 static uint8_t *borsh_encode_u16(uint8_t *data, uint16_t value)
 {
-    * (uint16_t *) data = value;
+    __builtin_memcpy(data, &value, sizeof(value));
 
     return &(data[BORSH_SIZE_U16]);
 }
@@ -71,7 +75,7 @@ static uint8_t *borsh_encode_u16(uint8_t *data, uint16_t value)
 // Encode a u32 into a buffer, returning the new end of buffer pointer
 static uint8_t *borsh_encode_u32(uint8_t *data, uint32_t value)
 {
-    * (uint32_t *) data = value;
+    __builtin_memcpy(data, &value, sizeof(value));
 
     return &(data[BORSH_SIZE_U32]);
 }
@@ -80,7 +84,7 @@ static uint8_t *borsh_encode_u32(uint8_t *data, uint32_t value)
 // Encode a u64 into a buffer, returning the new end of buffer pointer
 static uint8_t *borsh_encode_u64(uint8_t *data, uint64_t value)
 {
-    * (uint64_t *) data = value;
+    __builtin_memcpy(data, &value, sizeof(value));
 
     return &(data[BORSH_SIZE_U64]);
 }
@@ -173,7 +177,7 @@ static const uint32_t borsh_decode_u16(const uint8_t *data, uint32_t data_len, u
         return 0;
     }
 
-    *ret = * (uint16_t *) data;
+    __builtin_memcpy(ret, data, sizeof(*ret));
 
     return BORSH_SIZE_U16;
 }
@@ -187,7 +191,7 @@ static const uint32_t borsh_decode_u32(const uint8_t *data, uint32_t data_len, u
         return 0;
     }
 
-    *ret = * (uint32_t *) data;
+    __builtin_memcpy(ret, data, sizeof(*ret));
 
     return BORSH_SIZE_U32;
 }
@@ -201,7 +205,7 @@ static const uint32_t borsh_decode_u64(const uint8_t *data, uint32_t data_len, u
         return 0;
     }
 
-    *ret = * (uint64_t *) data;
+    __builtin_memcpy(ret, data, sizeof(*ret));
 
     return BORSH_SIZE_U64;
 }

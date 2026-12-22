@@ -103,10 +103,10 @@ static uint64_t user_level_up(const SolParameters *params)
         return SI_Error_InvalidAccount_First + 4;
     }
 
-    // If the entry is bound, harvest the Ki that its stake account has earned since the last harvest, before this
-    // instruction can change the entry's level.  harvest_ki pays all unharvested rewards at the ki_factor of the
-    // entry's current level, so if the level changed first, rewards earned at the old level would be paid at the new
-    // level's ki_factor.  Harvesting here means rewards are always paid at the level at which they were earned.
+    // If the entry is bound, harvest Ki before changing its level so that harvest_ki applies the current level's
+    // ki_factor to rewards already credited to the stake account.  Solana distributes each epoch's rewards over
+    // several blocks at the start of the next epoch.  If the entry levels up before its stake account receives
+    // those rewards, they earn Ki at the new level's ki_factor even though the staking occurred in the prior epoch.
     //
     // The harvested Ki goes to the Ki source account, which must be a Ki token account of the token owner (who has
     // signed), or else the token owner's associated Ki token account, which is created (paid for by the token owner)
