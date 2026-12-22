@@ -701,6 +701,56 @@ EOF
 }
 
 
+# Create a genesis fixture for a stake account that is actively delegated to a validator other than Shinobi Systems, with
+# less than the stake program's minimum delegation (1 SOL).  Such stake accounts exist, because the minimum was once
+# lower, but no sequence of transactions can make one now.  It holds 0.5 SOL beyond its rent exempt reserve.
+# Sets SMALL_STAKE_PUBKEY, and writes $FIXTURES/small_stake.json, and the key of its stake and withdraw authority,
+# $FIXTURES/small_stake_owner.json.
+# Byte offsets are those of the stake program's StakeStateV2.
+function make_small_stake_fixture ()
+{
+    local DATA_FILE=$FIXTURES/small_stake.bin
+    local i
+
+    # The rent exempt reserve, and the delegated stake; the bytes written below must match these
+    local RESERVE=2282880
+    local STAKE=500000000
+
+    solana-keygen new -o $FIXTURES/small_stake_owner.json --no-bip39-passphrase --silent
+    solana-keygen new -o $FIXTURES/small_stake_address.json --no-bip39-passphrase --silent
+    export SMALL_STAKE_PUBKEY=`solxact pubkey $FIXTURES/small_stake_address.json`
+    local OWNER_PUBKEY=`solxact pubkey $FIXTURES/small_stake_owner.json`
+
+    # Start with all zeroes, which leaves no lockup, and an activation epoch of 0
+    dd if=/dev/zero of=$DATA_FILE bs=200 count=1 status=none
+    # 0: the state (u32), 2 = Stake
+    poke_byte $DATA_FILE 0 2
+    # 4: the rent exempt reserve (u64), 2282880 = 0x22d580
+    poke_byte $DATA_FILE 4 $((0x80))
+    poke_byte $DATA_FILE 5 $((0xd5))
+    poke_byte $DATA_FILE 6 $((0x22))
+    # 12 and 44: the stake and withdraw authorities.  124: the vote account, which can be any address that is not the
+    # Shinobi Systems vote account; the stake account's own address will do.
+    pubkey_binary $OWNER_PUBKEY | dd of=$DATA_FILE bs=1 seek=12 conv=notrunc status=none
+    pubkey_binary $OWNER_PUBKEY | dd of=$DATA_FILE bs=1 seek=44 conv=notrunc status=none
+    pubkey_binary $SMALL_STAKE_PUBKEY | dd of=$DATA_FILE bs=1 seek=124 conv=notrunc status=none
+    # 156: the delegated stake (u64), 500000000 = 0x1dcd6500
+    poke_byte $DATA_FILE 157 $((0x65))
+    poke_byte $DATA_FILE 158 $((0xcd))
+    poke_byte $DATA_FILE 159 $((0x1d))
+    # 172: the deactivation epoch (u64), all ones = not deactivated
+    for i in `seq 172 179`; do poke_byte $DATA_FILE $i 255; done
+    # 180: the warmup and cooldown rate (f64), 0.25
+    poke_byte $DATA_FILE 186 $((0xd0))
+    poke_byte $DATA_FILE 187 $((0x3f))
+
+    # Write the account in the JSON format that solana-test-validator --account loads
+    cat > $FIXTURES/small_stake.json <<EOF
+{"pubkey":"$SMALL_STAKE_PUBKEY","account":{"lamports":$((RESERVE + STAKE)),"data":["`base64 < $DATA_FILE | tr -d '\n'`","base64"],"owner":"Stake11111111111111111111111111111111111111","executable":false,"rentEpoch":0,"space":200}}
+EOF
+}
+
+
 # The validator's current Clock.unix_timestamp, which is what the program uses to determine level credit windows.
 # The Clock sysvar's unix_timestamp is the signed 64 bit value at byte offset 32.
 function clock_unix_timestamp ()
@@ -791,6 +841,7 @@ function setup ()
     # validator is running.
     solana-keygen new -o $FIXTURES/program.json --no-bip39-passphrase --silent
     make_max_level_entry_fixture `solxact pubkey $FIXTURES/program.json`
+    make_small_stake_fixture
 
     # Start the test validator.  Its RPC port is the default, 8899 (and 8900 for its websocket), which the tests
     # use throughout, as is its faucet port, 9900.  Its gossip port and the range of its other ports are given
@@ -803,7 +854,8 @@ function setup ()
                           --gossip-port 8902 --dynamic-port-range 8910-8960                                          \
                           -u https://api.mainnet-beta.solana.com -c metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s      \
                           -c PwDiXFxQsGra4sFFTT8r1QWRMd4vfumiWC1jfWNfdYT                                             \
-                          --account $MAX_LEVEL_ENTRY_PUBKEY $FIXTURES/max_level_entry.json >/dev/null &
+                          --account $MAX_LEVEL_ENTRY_PUBKEY $FIXTURES/max_level_entry.json                           \
+                          --account $SMALL_STAKE_PUBKEY $FIXTURES/small_stake.json >/dev/null &
 
     # The validator's process id, so that teardown stops this validator and no other
     export VALIDATOR_PID=$!

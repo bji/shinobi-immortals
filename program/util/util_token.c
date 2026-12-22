@@ -143,9 +143,9 @@ typedef struct __attribute__((packed))
 
 // Returns true only if [token_account] is a token account of the mint [mint_pubkey] that has at least [minimum_amount]
 // of tokens.  The token account must be in the Initialized state; if [allow_frozen] is true, then it may also be in
-// the Frozen state.  Only the token account that holds the token of a bound entry is ever frozen (see
-// freeze_token_account), so only checks that are made of an entry's token account while the entry may be bound pass
-// true for [allow_frozen].
+// the Frozen state.  The only token account that is ever frozen is one that holds the token of an entry that is bound
+// (see freeze_token_account), or that was released with the no_thaw flag set and has not been thawed since (see
+// user_thaw.c).  So only checks of an entry's token account that must accept one of those pass true for [allow_frozen].
 static bool is_token_account(const SolAccountInfo *token_account, const SolPubkey *mint_pubkey, uint64_t minimum_amount,
                              bool allow_frozen)
 {

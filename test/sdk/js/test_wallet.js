@@ -19,6 +19,7 @@
 //   is signed, or before it is sent, has it built and signed again with the new value
 // - Binding with SOL: bind_entry_with_sol sends CreateAccountWithSeed and Initialize of the wallet's lowest free stake
 //   account address, then Bind of it, signed by the wallet alone; and refuses too little stake, or too little SOL
+// - get_bind_stake_shortfall gives what a stake account lacks to be bound, for every kind of delegation
 //
 // This needs @solana/kit from npm (see package.json), and solxact; it is skipped if @solana/kit is not installed.
 
@@ -648,6 +649,55 @@ async function main()
                                                                                  RENT_EXEMPT_MINIMUM);
         results.check("make_bind_with_sol_instructions of all that the wallet holds",
                       made.total_lamports == 5000000000n);
+    }
+
+
+    // How much a stake account lacks to be bound ---------------------------------------------------------------------
+
+    {
+        let mock = make_cluster();
+        let wallet = make_wallet(mock, user);
+        let stake_address = random_address();
+        const ACTIVE = 0xffffffffffffffffn;
+        // The least that a stake account must hold, except one that is active at Shinobi Systems.  Its own rent exempt
+        // reserve counts, which here is not the current rent exempt minimum.
+        const RESERVE = RENT_EXEMPT_MINIMUM + 1000;
+        const NEEDED = RESERVE + MINIMUM_DELEGATION;
+
+        // Puts a stake account in the mock cluster, in the layout of the stake program's StakeStateV2
+        let set_stake = (state, lamports, voter, deactivation_epoch, owner = Base.g_stake_program_address) => {
+            let data = Buffer.alloc(200);
+            data.writeUInt32LE(state, 0);
+            data.writeBigUInt64LE(BigInt(RESERVE), 4);
+            if (voter != null) {
+                Buffer.from(Base.base58_decode(voter)).copy(data, 124);
+                data.writeBigUInt64LE(deactivation_epoch, 172);
+            }
+            mock.accounts.set(stake_address, { lamports, owner, data });
+        };
+
+        let shinobi = Base.g_shinobi_systems_vote_address;
+        for (let [ description, state, lamports, voter, deactivation_epoch, expected ] of [
+            [ "undelegated, exactly enough", 1, NEEDED, null, null, 0n ],
+            [ "undelegated, one lamport short", 1, NEEDED - 1, null, null, 1n ],
+            [ "active elsewhere, exactly enough", 2, NEEDED, other, ACTIVE, 0n ],
+            [ "active elsewhere, short", 2, NEEDED - 500000000, other, ACTIVE, 500000000n ],
+            [ "active at Shinobi Systems, any amount", 2, RESERVE + 1, shinobi, ACTIVE, 0n ],
+            [ "deactivated at Shinobi Systems, short", 2, NEEDED - 7, shinobi, 5n, 7n ],
+            [ "deactivated elsewhere, short", 2, NEEDED - 7, other, 5n, 7n ] ]) {
+            set_stake(state, lamports, voter, deactivation_epoch);
+            let shortfall = await wallet.get_bind_stake_shortfall(stake_address);
+            results.check("get_bind_stake_shortfall: " + description, shortfall === expected, String(shortfall));
+        }
+
+        set_stake(0, NEEDED, null, null);
+        await check_rejects("get_bind_stake_shortfall: uninitialized", mock,
+                            () => wallet.get_bind_stake_shortfall(stake_address), "Not an initialized or delegated");
+        set_stake(1, NEEDED, null, null, Base.g_system_program_address);
+        await check_rejects("get_bind_stake_shortfall: not the stake program's", mock,
+                            () => wallet.get_bind_stake_shortfall(stake_address), "Not an initialized or delegated");
+        await check_rejects("get_bind_stake_shortfall: no account", mock,
+                            () => wallet.get_bind_stake_shortfall(random_address()), "Not an initialized or delegated");
     }
 
 

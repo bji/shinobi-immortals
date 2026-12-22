@@ -190,10 +190,10 @@ fi
 
 
 # Bind is refused while the token account is left frozen, since Bind requires a token account that is not frozen
-# (Error_InvalidAccount_First + 2, 1102)
+# (Error_TokenAccountFrozen, 1050)
 if should_run_test user_thaw_bind_while_frozen; then
     assert_fail user_thaw_bind_while_frozen                                                                         \
-    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x44e'                     \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x41a'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                 \
          $RICH_USER1_PUBKEY 19 0 0 $LEDGER/thaw_stake.json                                                           \
         | solxact hash l                                                                                             \

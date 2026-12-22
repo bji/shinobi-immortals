@@ -504,6 +504,69 @@ if should_run_test admin_add_entries_to_block_zero_sha256; then
 fi
 
 
+# An entry that has already been added can be added again with the same SHA-256, which does nothing, so that a transaction
+# that seemed to have failed can be submitted again.  Adding it again with a different SHA-256 is refused, since the new
+# SHA-256 would not be stored.
+if should_run_test admin_add_entries_to_block_again; then
+    # Test with block 1 0, which has entries 0 - 8 added, so it is not complete
+    assert admin_add_entries_to_block_again_same_sha256                                                              \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
+         $ADMIN_PUBKEY 1 0 "http://foo.bar.com" none 7 \`sha256_of 7\` \`sha256_of 8\`                               \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+    # 0x41b = 1051 = Error_EntryAlreadyAdded.  Only the second of the two entries has a different SHA-256.
+    assert_fail admin_add_entries_to_block_again_different_sha256                                                    \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x41b'                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/admin_add_entries_to_block_tx.sh                                 \
+         $ADMIN_PUBKEY 1 0 "http://foo.bar.com" none 7 \`sha256_of 7\` \`sha256_of 8 again\`                         \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+    # Entry 7's accounts and SHA-256, given as those of entry 8.  0x455 = 1109 = Error_InvalidAccount_First + 9
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 1 u32 0 ]`
+    MINT_PUBKEY7=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 7 ]`
+    ENTRY_PUBKEY7=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY7 ]`
+    TOKEN_PUBKEY7=`pda $PROGRAM_PUBKEY [ u8 5 pubkey $MINT_PUBKEY7 ]`
+    METADATA_PUBKEY7=`pda $METAPLEX_PROGRAM_PUBKEY [ string metadata                                                 \
+                                                     pubkey $METAPLEX_PROGRAM_PUBKEY                                 \
+                                                     pubkey $MINT_PUBKEY7 ]`
+    assert_fail admin_add_entries_to_block_again_wrong_entry                                                         \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x455'                     \
+    `echo "encoding c                                                                                                \
+           fee_payer $ADMIN_PUBKEY                                                                                   \
+           program $PROGRAM_PUBKEY                                                                                   \
+           account $STATE_PUBKEY                                                                                     \
+           account $ADMIN_PUBKEY s                                                                                   \
+           account $ADMIN_PUBKEY ws                                                                                  \
+           account $BLOCK_PUBKEY w                                                                                   \
+           account $AUTHORITY_PUBKEY                                                                                 \
+           account $SYSTEM_PROGRAM_PUBKEY                                                                            \
+           account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
+           account $METAPLEX_PROGRAM_PUBKEY                                                                          \
+           account $RENT_SYSVAR_PUBKEY                                                                               \
+           account $ENTRY_PUBKEY7 w                                                                                  \
+           account $MINT_PUBKEY7 w                                                                                   \
+           account $TOKEN_PUBKEY7 w                                                                                  \
+           account $METADATA_PUBKEY7 w                                                                               \
+           // Instruction code 3 = AddEntriesToBlockData //                                                          \
+           u8 3                                                                                                      \
+           c_string 200 "http://foo.bar.com"                                                                         \
+           pubkey $SYSTEM_PROGRAM_PUBKEY                                                                             \
+           u16 8                                                                                                     \
+           sha256 \`sha256_of 7\`"                                                                                   \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/admin.json                                                                            \
+        | solxact submit l 2>&1`
+    # None of these may have counted an entry as added again.  (The success test below checks every entry's SHA-256.)
+    if [ "`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l block 1 0 | jq .added_entries_count`"          \
+         != "9" ]; then
+        echo "FAIL: admin_add_entries_to_block_again changed the block's added entries count"
+        exit 1
+    fi
+fi
+
 
 # Success, and verify
 if [ -z "$TESTS" ]; then

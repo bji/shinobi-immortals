@@ -34,9 +34,9 @@ typedef struct
     // Number of seconds to the timestamp of last entry add to get the end of the veiled phase.
     uint32_t veiled_phase_duration;
 
-    // Number of seconds to add to the block state's all_veiled_sold_timestamp value to get the cutoff period for
-    // unveiling; any entry which has not been unveiled by this point allows zero-penalty return of the purchase price
-    // (while retaining the veiled token itself).
+    // Number of seconds to add to the end of the block's veiled phase (see SI_block_veiled_phase_end_timestamp in
+    // shinobi_immortals/state.h) to get the cutoff period for unveiling; any entry which has not been unveiled by this
+    // point allows zero-penalty return of the purchase price (while retaining the veiled token itself).
     uint32_t unveil_period_duration;
 
     // If this is nonzero, then when an entry is first unveiled, if it is has not been sold already as a veiled entry,
@@ -137,7 +137,8 @@ typedef struct
     // This is the timestamp that the number of veiled entries sold became equal to the total_veiled_count, at which
     // time the unveil grace period begins.  If there were no veiled entries for this block, then this is the timestamp
     // at which the last entry was added.  If the veiled phase instead ends because veiled_phase_duration elapses
-    // with veiled entries unsold, this stays 0; use get_veiled_phase_end_timestamp() rather than reading it directly.
+    // with veiled entries unsold, this stays 0; use SI_block_veiled_phase_end_timestamp() (see
+    // shinobi_immortals/state.h) rather than reading it directly.
     SI_timestamp_t veiled_phase_end_timestamp;
 
     // This is a bitmap of all entries which have been added to the block.  If a bit is 1, the entry has been

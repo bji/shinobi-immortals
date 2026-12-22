@@ -2304,6 +2304,8 @@ function make_create_block_instruction(admin_address, config, funding_address)
 // second_creator_address is an additional creator to put in each entry's Metaplex metadata, or null for none.
 //
 // Each entry adds 4 accounts and 32 bytes to the transaction, which limits how many can be added at once.
+// An entry that has already been added is ignored if its SHA-256 is the same, and refused (with error 1051,
+// EntryAlreadyAdded) if not.
 function make_add_entries_to_block_instruction(admin_address, group_number, block_number, metaplex_metadata_uri,
                                                second_creator_address, first_entry_index, entry_sha256s,
                                                funding_address)
@@ -2732,7 +2734,11 @@ function make_claim_losing_instruction(entry, wallet_address, keep_bid_marker)
 
 // Accounts and data here must match those of scripts/user_bind_tx.sh.  The wallet must be both the owner of the
 // entry's token (held in its associated token account) and the withdraw authority of the stake account.  vote_address
-// is the cluster's Shinobi Systems vote account (see g_shinobi_systems_vote_address, the default).
+// is the cluster's Shinobi Systems vote account (see g_shinobi_systems_vote_address, the default).  A stake account that
+// is delegated to another validator is refused (with error 1049, StakeTooSmall) if it holds less than the stake
+// program's minimum delegation beyond its rent exempt reserve, since it could not be delegated again; see
+// compute_bind_stake_shortfall, which finds this out beforehand.  An entry whose token account was left frozen by a
+// Release with no_thaw is refused (with error 1050, TokenAccountFrozen) until it is thawed with Thaw.
 function make_bind_instruction(entry, stake_address, wallet_address, vote_address)
 {
     let accounts = [
@@ -3580,6 +3586,38 @@ function make_create_stake_account_instructions(wallet_address, index, stake_lam
 }
 
 
+// Returns, as a BigInt number of lamports, how much must be transferred to a stake account before Bind would accept it,
+// or 0 if it already holds enough.  Bind delegates an undelegated or deactivated stake account to Shinobi Systems, and
+// deactivates one that is delegated to another validator so that it can be delegated to Shinobi Systems later; either
+// way it must hold at least the stake program's minimum delegation, beyond its rent exempt reserve.  If it does not,
+// Bind fails: with the stake program's error 12 (InsufficientDelegation) if it is not actively delegated, and with the
+// Shinobi Immortals program's error 1049 (StakeTooSmall) if it is actively delegated to another validator.  A stake
+// account that is actively delegated to Shinobi Systems is left as it is by Bind, so it can hold any amount.
+//
+// The stake account is given by:
+//     lamports : all that it holds,
+//     rent_exempt_reserve : its own rent exempt reserve, from its data (not the current rent exempt minimum),
+//     delegated_vote_address : the vote account that it is delegated to, or null if it has never been delegated,
+//     deactivation_epoch : its delegation's deactivation epoch; ignored if delegated_vote_address is null
+// minimum_delegation is what RpcConnection.get_stake_minimum_delegation returns, and vote_address is the cluster's
+// Shinobi Systems vote account (see g_shinobi_systems_vote_address, the default).  The amounts and the epoch may be
+// BigInts or decimal strings.
+function compute_bind_stake_shortfall({ lamports, rent_exempt_reserve, delegated_vote_address, deactivation_epoch },
+                                      minimum_delegation, vote_address)
+{
+    // An active delegation is one whose deactivation epoch is the largest u64
+    if ((delegated_vote_address != null) &&
+        (delegated_vote_address == (vote_address ?? g_shinobi_systems_vote_address)) &&
+        (BigInt(deactivation_epoch) == 0xffffffffffffffffn)) {
+        return 0n;
+    }
+
+    let needed = BigInt(rent_exempt_reserve) + BigInt(minimum_delegation);
+
+    return (BigInt(lamports) < needed) ? (needed - BigInt(lamports)) : 0n;
+}
+
+
 // Byte encoding and decoding -----------------------------------------------------------------------------------------
 
 
@@ -3889,6 +3927,7 @@ export {
     get_stake_account_address,
     make_initialize_stake_instruction,
     make_create_stake_account_instructions,
+    compute_bind_stake_shortfall,
     buffer_le_u64,
     buffer_le_s64,
     buffer_le_u32,

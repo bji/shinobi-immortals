@@ -99,8 +99,8 @@ static uint64_t user_bid(const SolParameters *params)
         return ret;
     }
 
-    // Create the bid account itself, which will hold the bid lamports in escrow and be claimable by a user_claim
-    // instruction
+    // Create the bid account itself, which will hold the bid lamports in escrow and be returned by ClaimLosing if
+    // the bid loses, or paid to the admin by SettleWinningBid if it wins
     ret = create_entry_bid_account(bid_account, bid_marker_token_account->key, &(entry->mint_pubkey),
                                    bidding_account->key, minimum_bid, params->ka, params->ka_num);
     if (ret) {
@@ -133,6 +133,5 @@ static uint64_t user_bid(const SolParameters *params)
         entry->duration = (uint32_t) extended_duration;
     }
 
-    // Not done yet
     return 0;
 }

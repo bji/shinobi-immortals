@@ -158,6 +158,21 @@ typedef enum
     // instruction data asked for.  No Ki is burned.
     SI_Error_TooFewLevelCredits                           = 1048,
 
+    // Attempt to bind an entry to a stake account that is delegated to another validator, and that holds too little
+    // to be delegated again: its balance, less its rent exempt reserve, is less than the stake program's minimum
+    // delegation.  Bind would have to deactivate it, and it could then not be delegated to Shinobi Systems, or to any
+    // other validator.  It can be bound after enough lamports are transferred to it to make up the difference.
+    SI_Error_StakeTooSmall                                = 1049,
+
+    // Attempt to bind an entry whose token account is frozen.  The entry is not bound, so its token account was left
+    // frozen by a Release with the no_thaw flag set.  It can be bound after its token account is thawed with Thaw.
+    SI_Error_TokenAccountFrozen                           = 1050,
+
+    // Attempt to add an entry that has already been added to its block, with a different SHA-256 than it was added
+    // with.  The SHA-256 that it was added with is unchanged, and is the one that it must be unveiled with.  (Adding an
+    // entry again with the same SHA-256 is not an error, and does nothing.)
+    SI_Error_EntryAlreadyAdded                            = 1051,
+
     // Errors SI_Error_InvalidAccount_First through SI_Error_InvalidAccount_Last are used to indicate an error in input
     // account, where the specific input field that was faulty is the offset from SI_Error_InvalidAccount_First
     SI_Error_InvalidAccount_First                         = 1100,

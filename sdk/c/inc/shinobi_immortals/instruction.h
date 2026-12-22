@@ -569,7 +569,8 @@ SI_BuildError SI_build_create_block(SI_Instruction *instruction, const SolPubkey
 // the entry's metadata and salt (see SI_compute_entry_sha256; it is checked when the entry is unveiled).
 // [metaplex_metadata_uri] is the initial URI of each entry's Metaplex metadata, at most SI_MAX_URI_LENGTH bytes,
 // terminated by a zero byte; [second_creator] is an additional creator for each entry's Metaplex metadata, or 0
-// (null) for none.  At most SI_MAX_ADD_ENTRIES entries can be added at once, since each adds 4 accounts.
+// (null) for none.  At most SI_MAX_ADD_ENTRIES entries can be added at once, since each adds 4 accounts.  An entry that
+// has already been added is ignored if its SHA-256 is the same, and refused (SI_Error_EntryAlreadyAdded) if not.
 // (scripts/admin_add_entries_to_block_tx.sh)
 SI_BuildError SI_build_add_entries_to_block(SI_Instruction *instruction, const SolPubkey *admin,
                                             uint32_t group_number, uint32_t block_number,
@@ -665,7 +666,11 @@ SI_BuildError SI_build_claim_losing(SI_Instruction *instruction, const SI_Entry 
 
 // Bind: binds [entry] to the stake account [stake_account], which is delegated to Shinobi Systems and whose
 // authorities pass to the program.  [wallet] must own the entry's token, in its associated token account (which is
-// frozen while the entry is bound), and be the stake account's withdraw authority.  (scripts/user_bind_tx.sh)
+// frozen while the entry is bound), and be the stake account's withdraw authority.  A stake account that is delegated
+// to another validator is refused (SI_Error_StakeTooSmall) if it holds less than the stake program's minimum delegation
+// beyond its rent exempt reserve, since it could not be delegated again.  An entry whose token account was left frozen
+// by a Release with no_thaw is refused (SI_Error_TokenAccountFrozen) until it is thawed with Thaw.
+// (scripts/user_bind_tx.sh)
 SI_BuildError SI_build_bind(SI_Instruction *instruction, const SI_Entry *entry,
                              const SolPubkey *stake_account, const SolPubkey *wallet);
 

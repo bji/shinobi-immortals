@@ -1,0 +1,13 @@
+Please examine the code under the program directory.  It implements the on-chain program that is Shinobi Immortals.  Please analyze the instruction design and handling and report if any issues are found.  In particular, check to ensure that a user, admin, or super user cannot lose any asset due to flaws in the design or implementation.  Watch for edge cases and timing bugs where accounts can be in unexpected or unusual states that could result in the loss of assets or funds.  Pay especially close attention to the handling of stake accounts to ensure that users cannot ever lose access to their stake account.
+
+Before reporting issues, please be aware of the following intentional design decisions:
+
+- SetAdmin doesn't do any checking of the new admin pubkey.  The Super user is expected to be diligent and accurate when performing an operation as important as setting the admin; and even if a mistake is made, the super user can set the admin accurately any time thereafter.  Safeguards are not necessary for SetAdmin.
+
+- ReAuthorize similarly requires diligence on the part of the admin and user.  The ways in which an invalid program could be specified are innumerable, and protecting against a few of the most obvious and easy to avoid cases doesn't add much value.  Therefore, it is left up to the admin and user to check very carefully any ReAuthorize transaction to ensure that it is correct before signing it.
+
+- A future rent increase that temporarily blocks refunds or unveils is easily fixed by anyone by sending a small amount of SOL to the admin.  Therefore, the fact that such a future rent increase (which is very unlikely to happen anyway) could cause temporary difficulties is not considered an important issue.  It is easily correctable and in the worst case causes nothing other than minor inconvenience for a short period of time.
+
+- In the very obscure case where MeasureRewardRate can fail (reference stake account deactivated, minimum delegation having risen above that stake account's balance), there is a simple fix of sending SOL to the reference stake account to bring it up to the minimum.  Considering that the odds of a future increase of the minimum stake account size are negligable, and that this issue can cause nothing more than a short-lived and minor inconvenience to some users, this is considered to be a non-issue.
+
+- Ki harvests round down to whole Ki.  This is a known and designed issue.  The fact that Ki is counted in tenths is an artifact of wallet and Metaplex functionality, but for the purposes of the Immortals ecosystem, there are no fractional Ki produced, stored, or used anywhere.  The rounding down of Ki is not expected to be an issue because of the large Ki factor (100,000 or more, typically) of Immortals.

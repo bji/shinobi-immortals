@@ -192,7 +192,7 @@ static uint64_t special_reauthorize(const SolParameters *params)
     }
 
     // If the metadata was reauthorized, the entry now belongs to whichever program controls new_metadata_authority,
-    // and is retired from this one: mark it so that get_entry_state reports SI_EntryState_Reauthorized from now on,
+    // and is retired from this one: mark it so that SI_entry_state reports SI_EntryState_Reauthorized from now on,
     // which every instruction handler rejects.  Without this the entry would remain Owned here, and could be bound
     // again to earn this program's Ki while also being operated by its new program.  A stake-only reauthorize does not
     // retire the entry, since its metadata is still under this program's control.  By this point any stake account

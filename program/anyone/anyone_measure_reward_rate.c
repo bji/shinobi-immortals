@@ -34,11 +34,12 @@
 // of each epoch, this instruction measures, or takes a snapshot, only once all of the current epoch's rewards have
 // been paid (see are_epoch_rewards_being_paid), so that no snapshot ever splits an epoch's rewards.
 //
-// At most one measurement is made per level credit window.  A window (5 days) spans more than one epoch (about 2
-// days), so each measurement covers at least one whole epoch's rewards, and usually two or more.  If this instruction
-// is not run in some windows, the next measurement simply covers the whole gap.  Each measurement is limited and
-// smoothed before it is recorded (see SI_compute_updated_reward_rate in shinobi_immortals/calc.c), so that no single
-// unusual measurement can move the rate much.
+// At most one measurement is made per level credit window.  A window (5 days) spans several epochs (each about 1 day
+// and 2 hours, as of December 2026), so if this instruction is run regularly, each measurement usually covers the
+// rewards of four or five whole epochs; it always covers at least one.  If this instruction is not run in some windows,
+// the next measurement simply covers the whole gap.  Each measurement is limited and smoothed before it is recorded
+// (see SI_compute_updated_reward_rate in shinobi_immortals/calc.c), so that no single unusual measurement can move the
+// rate much.
 //
 // If the reference stake account is not earning rewards at Shinobi Systems (it is deactivated, cooling down, or warming
 // up again after being delegated again), nothing is measured.  Its snapshot is discarded, and a new one is taken once

@@ -111,6 +111,7 @@ import {
     make_initialize_nonce_account_instruction,
     make_withdraw_nonce_account_instruction,
     STAKE_ACCOUNT_SIZE,
+    compute_bind_stake_shortfall,
     get_stake_account_address,
     make_create_stake_account_instructions
 } from "./shinobi_immortals_base.js";
@@ -2750,13 +2751,45 @@ class Wallet
 
     // Binds the entry, which the wallet must own, to stake_account, whose withdraw authority must be the wallet.  The
     // stake account is delegated to Shinobi Systems (the only vote account that Bind accepts), and the token account
-    // holding the entry's token is frozen until the entry is released.
+    // holding the entry's token is frozen until the entry is released.  A stake account that holds too little is refused by
+    // the cluster; use get_bind_stake_shortfall first to find that out before anything is signed.  So is an entry whose
+    // token account was left frozen by a release with no_thaw (error 1050, TokenAccountFrozen); use thaw_entry first.
     async bind_entry(entry, stake_account, signer)
     {
         return this.complete_tx((wallet_address) => {
             return make_bind_instruction(entry, stake_account, wallet_address,
                                           this.cluster.shinobi_systems_vote_address);
         }, signer);
+    }
+
+    // Returns, as a BigInt number of lamports, how much must be transferred to the stake account at stake_address before
+    // bind_entry could bind it, or 0 if it already holds enough, from fresh readings.  See compute_bind_stake_shortfall
+    // in shinobi_immortals_base.js.  Throws an error if there is no initialized or delegated stake account there.
+    async get_bind_stake_shortfall(stake_address)
+    {
+        let [ account, minimum_delegation ] = await Promise.all([
+            run_fresh(this.cluster.rpc_connections, (rpc_connection) => {
+                return rpc_connection.get_account(stake_address);
+            }, "fetch stake account"),
+            this.cluster.rpc_connections.run((rpc_connection) => {
+                return rpc_connection.get_stake_minimum_delegation();
+            }, "get stake minimum delegation")
+        ]);
+
+        // The stake account layout is: state (u32) at 0, 1 being Initialized and 2 Stake; rent_exempt_reserve (u64) at
+        // 4; and, only in the Stake state, the delegation's voter_pubkey at 124 and deactivation_epoch (u64) at 172.
+        let state = ((account != null) && (account.owner == g_stake_program_address) &&
+                     (account.data.length >= STAKE_ACCOUNT_SIZE)) ? buffer_le_u32(account.data, 0) : null;
+        if ((state != 1) && (state != 2)) {
+            throw new Error("Not an initialized or delegated stake account: " + stake_address);
+        }
+
+        return compute_bind_stake_shortfall({
+            lamports : account.lamports,
+            rent_exempt_reserve : buffer_le_u64(account.data, 4),
+            delegated_vote_address : (state == 2) ? buffer_address(account.data, 124) : null,
+            deactivation_epoch : (state == 2) ? buffer_le_u64(account.data, 172) : null
+        }, minimum_delegation, this.cluster.shinobi_systems_vote_address);
     }
 
     // Binds the entry, which the wallet must own, to a new stake account made from the wallet's SOL, delegating

@@ -83,15 +83,41 @@ static uint64_t user_bind(const SolParameters *params)
         return SI_Error_InvalidAccount_First + 4;
     }
 
-    // Check to make sure that the entry token is owned by the token owner account.  The token account must not be
-    // frozen: it is only ever frozen while the entry is bound, and the entry is not bound.
-    if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, false)) {
+    // Check to make sure that the entry token is owned by the token owner account.  A frozen token account is allowed
+    // here only so that it can be refused with its own error below.
+    if (!is_token_owner(token_account, token_owner_account->key, &(entry->mint_pubkey), 1, true)) {
         return SI_Error_InvalidAccount_First + 2;
+    }
+
+    // The token account must not already be frozen.  The entry is not bound (checked above), so if it is frozen, it was
+    // left that way by a Release with the no_thaw flag set, and the token owner must thaw it with Thaw first.
+    if (is_token_account_frozen(token_account)) {
+        return SI_Error_TokenAccountFrozen;
     }
 
     // Check to make sure that the correct entry mint account was passed in; it is needed to freeze the token account
     if (!SolPubkey_same(entry_mint_account->key, &(entry->mint_pubkey))) {
         return SI_Error_InvalidAccount_First + 11;
+    }
+
+    // If the stake account is actively delegated to another validator, then it will be deactivated below, to be
+    // delegated to Shinobi Systems once it has cooled down.  Make sure that the stake program will allow it to be
+    // delegated again: stake that was delegated before the stake program's minimum delegation was raised can be smaller
+    // than the minimum, and once deactivated, could not be delegated to any validator.  It would sit idle while bound,
+    // and could not even go back to its original validator after being released.  What will be delegated is the whole
+    // balance beyond the rent exempt reserve, so an owner can make a small stake account acceptable by transferring
+    // lamports to it first.
+    //
+    // No other stake account needs this check: one that is not actively delegated is delegated below, which the stake
+    // program itself refuses if it is too small, and one that is actively delegated to Shinobi Systems is left as it
+    // is.
+    if ((stake.state == StakeState_Stake) && (stake.stake.delegation.deactivation_epoch == UINT64_MAX) &&
+        !is_shinobi_systems_vote_account(&(stake.stake.delegation.voter_pubkey))) {
+        uint64_t minimum_delegation;
+        if (!get_stake_minimum_delegation(&minimum_delegation, params->ka, params->ka_num) ||
+            (SI_saturating_sub(*(stake_account->lamports), stake.meta.rent_exempt_reserve) < minimum_delegation)) {
+            return SI_Error_StakeTooSmall;
+        }
     }
 
     // Freeze the token account that holds the entry's token.  From now until the stake account is returned to the

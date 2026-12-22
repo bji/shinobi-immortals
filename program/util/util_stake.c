@@ -563,6 +563,45 @@ static void delegate_stake_signed(const SolPubkey *stake_account_key, const SolP
 }
 
 
+// Gets the least number of lamports that the stake program currently allows to be delegated into [fill_in], by asking
+// the stake program.  This is not a constant of this program, because the stake program has changed it before (from 1
+// lamport to 1 SOL) and could again, and this program is not upgradeable.  Returns false if the stake program did not
+// answer as expected.
+static bool get_stake_minimum_delegation(uint64_t *fill_in, const SolAccountInfo *transaction_accounts,
+                                         int transaction_accounts_len)
+{
+    SolInstruction instruction;
+
+    instruction.program_id = &(Constants.stake_program_pubkey);
+
+    // GetMinimumDelegation takes no accounts, but give the array an element since an empty array is not valid C
+    SolAccountMeta account_metas[1];
+
+    instruction.accounts = account_metas;
+    instruction.account_len = 0;
+
+    uint32_t data = 13; // GetMinimumDelegation
+
+    instruction.data = (uint8_t *) &data;
+    instruction.data_len = sizeof(data);
+
+    sol_invoke(&instruction, transaction_accounts, transaction_accounts_len);
+
+    // The answer is the return data, a little-endian u64, which must have been set by the stake program
+    SolPubkey return_data_program;
+    uint64_t minimum_delegation;
+    if ((sol_get_return_data((uint8_t *) &minimum_delegation, sizeof(minimum_delegation), &return_data_program) !=
+         sizeof(minimum_delegation)) ||
+        !is_stake_program(&return_data_program)) {
+        return false;
+    }
+
+    *fill_in = minimum_delegation;
+
+    return true;
+}
+
+
 static void deactivate_stake_signed(const SolPubkey *stake_account_key, const SolAccountInfo *transaction_accounts,
                                     int transaction_accounts_len)
 {

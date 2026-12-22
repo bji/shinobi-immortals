@@ -12,11 +12,11 @@
 // The number of lamports that Initialize delegates in the reference stake account, in addition to its rent exempt
 // reserve.  The reference stake account exists only to measure the reward rate that a delegator to Shinobi Systems
 // actually earns (see MeasureRewardRate), and its delegation must always be at least the stake program's minimum
-// delegation, or it could not be delegated again if it were ever deactivated.  That minimum is currently 1 lamport, but
-// the stake program has a feature, not yet activated, which raises it to 1 SOL.  Because this program is not
-// upgradeable, and nothing can ever add to the reference stake account's delegation other than its own staking
-// rewards, this is twice the largest minimum delegation that is anticipated.  It is also large enough that its rewards
-// measure the reward rate precisely: about 1.6 million lamports per level credit window at current rates.
+// delegation, or it could not be delegated again if it were ever deactivated.  That minimum is 1 SOL (as of December
+// 2026; it was once 1 lamport).  Because this program is not upgradeable, and nothing can ever add to the reference
+// stake account's delegation other than its own staking rewards, this is twice that minimum, to allow for its being
+// raised again.  It is also large enough that its rewards measure the reward rate precisely: about 1.6 million lamports
+// per level credit window at current rates.
 #define REFERENCE_STAKE_ACCOUNT_LAMPORTS (2 * LAMPORTS_PER_SOL)
 
 // The number of seconds into an epoch before which MeasureRewardRate assumes that the epoch's staking rewards may still

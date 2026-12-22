@@ -243,8 +243,9 @@ pub fn create_block(admin: &Address, config: &BlockConfiguration, funding: Optio
 /// `first_entry_index`, one for each of `entry_sha256s`, each of which is the SHA-256 of the entry's metadata and salt
 /// (checked when the entry is unveiled).  `metaplex_metadata_uri` is the initial URI of each entry's Metaplex metadata,
 /// at most [`MAX_URI_LENGTH`] bytes; `second_creator` is an additional creator for each entry's Metaplex metadata, if
-/// any.  Each entry adds 4 accounts and 32 bytes to the transaction, which limits how many can be added at once.
-/// (`scripts/admin_add_entries_to_block_tx.sh`)
+/// any.  Each entry adds 4 accounts and 32 bytes to the transaction, which limits how many can be added at once.  An
+/// entry that has already been added is ignored if its SHA-256 is the same, and refused (with error 1051,
+/// EntryAlreadyAdded) if not.  (`scripts/admin_add_entries_to_block_tx.sh`)
 #[allow(clippy::too_many_arguments)]
 pub fn add_entries_to_block(admin: &Address, group_number: u32, block_number: u32, metaplex_metadata_uri: &str,
                             second_creator: Option<&Address>, first_entry_index: u16, entry_sha256s: &[[u8; 32]],
@@ -613,7 +614,11 @@ pub fn claim_losing(entry: &Entry, wallet: &Address, keep_bid_marker: bool) -> I
 
 /// Bind: binds `entry` to the stake account `stake_account`, which is delegated to Shinobi Systems and whose
 /// authorities pass to the program.  `wallet` must own the entry's token, in its associated token account (which is
-/// frozen while the entry is bound), and be the stake account's withdraw authority.  (`scripts/user_bind_tx.sh`)
+/// frozen while the entry is bound), and be the stake account's withdraw authority.  A stake account that is delegated
+/// to another validator is refused (with error 1049, StakeTooSmall) if it holds less than the stake program's minimum
+/// delegation beyond its rent exempt reserve, since it could not be delegated again.  An entry whose token account was
+/// left frozen by a Release with `no_thaw` is refused (with error 1050, TokenAccountFrozen) until it is thawed with
+/// Thaw.  (`scripts/user_bind_tx.sh`)
 pub fn bind(entry: &Entry, stake_account: &Address, wallet: &Address) -> Instruction {
     let accounts = alloc::vec![
         account(&entry.block_pubkey, false, false),

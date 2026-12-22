@@ -84,16 +84,30 @@ static uint64_t admin_add_entries_to_block(const SolParameters *params)
     for (uint8_t i = 0; i < entry_count; i++) {
         uint16_t entry_index = ((uint16_t) data->first_entry) + i;
 
-        // If the entry has already been added, ignore this one
-        if (block->entries_added_bitmap[entry_index / 8] & (1 << (entry_index % 8))) {
-            continue;
-        }
-
         // This is the group of accounts for this entry
         SolAccountInfo *entry_accounts = &(params->ka[9 + (4 * i)]);
 
         // This is the entry details for the entry
         const SI_sha256_t *entry_sha256 = &(data->entry_sha256s[i]);
+
+        // If the entry has already been added, then there is nothing to do for it, as long as it was added with the
+        // same SHA-256; this allows a transaction that seemed to have failed, but had not, to be submitted again.  If
+        // it was added with a different SHA-256, then fail: an entry's SHA-256 can never be changed, and if this
+        // succeeded, the admin would believe that the new one had been stored, and might discard the metadata and salt
+        // of the one that actually was, without which the entry could never be unveiled.
+        if (block->entries_added_bitmap[entry_index / 8] & (1 << (entry_index % 8))) {
+            // Make sure that the entry account really is the entry of this block at this index
+            const SI_Entry *entry = SI_checked_cast_entry_of_block_account(block_account->key, &(entry_accounts[0]), 0);
+            if (!entry || (entry->entry_index != entry_index)) {
+                return SI_Error_InvalidAccount_First + 9;
+            }
+            // The block was not complete when this instruction began (checked above), so the entry cannot have been
+            // unveiled, and still has its SHA-256
+            if (sol_memcmp(&(entry->unveil_sha256), entry_sha256, sizeof(*entry_sha256))) {
+                return SI_Error_EntryAlreadyAdded;
+            }
+            continue;
+        }
 
         // Don't allow an all-zero SHA-256.  It is meaningless in this context and can only cause unexpected behaviors
         if (SI_is_all_zeroes(entry_sha256, sizeof(*entry_sha256))) {

@@ -344,6 +344,50 @@ if should_run_test user_bind_undelegated_stake_account; then
 fi
 
 
+# A stake account that is actively delegated to another validator, but is too small to be delegated again, is refused:
+# binding it would deactivate it, and it could then never be delegated to Shinobi Systems.  It is accepted once enough
+# lamports have been transferred to it to reach the stake program's minimum delegation of 1 SOL.  Entry 13 0 1 is
+# released again afterwards, so that later tests can bind it.
+if should_run_test user_bind_stake_too_small; then
+    # Pass the stake account from the owner that it was created with to rich_user2, who owns the entry
+    for AUTHORITY_TYPE in stake withdraw; do
+        solana_stake -u l stake-authorize -k $LEDGER/rich_user2.json $SMALL_STAKE_PUBKEY                             \
+            --$AUTHORITY_TYPE-authority $FIXTURES/small_stake_owner.json                                             \
+            --new-$AUTHORITY_TYPE-authority $RICH_USER2_PUBKEY --commitment finalized >/dev/null
+    done
+    assert_fail user_bind_stake_too_small                                                                            \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x419'                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                  \
+         $RICH_USER2_PUBKEY 13 0 1 $SMALL_STAKE_PUBKEY                                                               \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user2.json                                                                       \
+        | solxact submit l 2>&1`
+    # One lamport less than the minimum is still too small
+    transfer $LEDGER/rich_user2.json $SMALL_STAKE_PUBKEY 0.499999999
+    assert_fail user_bind_stake_too_small_by_one_lamport                                                             \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x419'                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                  \
+         $RICH_USER2_PUBKEY 13 0 1 $SMALL_STAKE_PUBKEY                                                               \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user2.json                                                                       \
+        | solxact submit l 2>&1`
+    # Exactly the minimum is enough
+    transfer $LEDGER/rich_user2.json $SMALL_STAKE_PUBKEY 0.000000001
+    assert user_bind_stake_exactly_minimum                                                                           \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bind_tx.sh                                                  \
+         $RICH_USER2_PUBKEY 13 0 1 $SMALL_STAKE_PUBKEY                                                               \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user2.json                                                                       \
+        | solxact submit l 2>&1`
+    assert user_bind_stake_exactly_minimum_release                                                                   \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_release_tx.sh                                               \
+         $RICH_USER2_PUBKEY 13 0 1 $SMALL_STAKE_PUBKEY                                                               \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user2.json                                                                       \
+        | solxact submit l 2>&1`
+fi
+
+
 # Success when already delegated to Shinobi Systems
 if should_run_test user_bind_delegated_stake_account; then
     assert user_bind_delegated_stake_account                                                                        \
