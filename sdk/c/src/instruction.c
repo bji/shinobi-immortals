@@ -624,7 +624,7 @@ SI_BuildError SI_build_refund(SI_Instruction *instruction, const SI_Entry *entry
 
 SI_BuildError SI_build_bid(SI_Instruction *instruction, const SI_Entry *entry,
                            uint64_t minimum_bid_lamports, uint64_t maximum_bid_lamports,
-                           const SolPubkey *wallet)
+                           const SolPubkey *wallet, bool raise_own_bid)
 {
     // Start the instruction afresh
     instruction_begin(instruction);
@@ -651,6 +651,7 @@ SI_BuildError SI_build_bid(SI_Instruction *instruction, const SI_Entry *entry,
     SI_BidData data;
     zero_bytes(&data, sizeof(data));
     data.instruction_code = SI_Instruction_Bid;
+    data.raise_own_bid = raise_own_bid ? 1 : 0;
     data.minimum_bid_lamports = minimum_bid_lamports;
     data.maximum_bid_lamports = maximum_bid_lamports;
     SI_INSTRUCTION_DATA(instruction, data);
@@ -830,7 +831,7 @@ SI_BuildError SI_build_harvest(SI_Instruction *instruction, const SI_Entry *entr
 
 
 SI_BuildError SI_build_level_up(SI_Instruction *instruction, const SI_Entry *entry, uint64_t ki_to_apply,
-                                const SolPubkey *wallet)
+                                uint64_t minimum_credits, const SolPubkey *wallet)
 {
     // Start the instruction afresh
     instruction_begin(instruction);
@@ -868,6 +869,7 @@ SI_BuildError SI_build_level_up(SI_Instruction *instruction, const SI_Entry *ent
     zero_bytes(&data, sizeof(data));
     data.instruction_code = SI_Instruction_LevelUp;
     data.ki_to_apply = ki_to_apply;
+    data.minimum_credits = minimum_credits;
     SI_INSTRUCTION_DATA(instruction, data);
 
     return instruction->error;

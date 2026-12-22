@@ -8,10 +8,10 @@ build_program.sh: make_build_program.sh
 	./make_build_program.sh program-key.json super-key.json BLADE1qNA1uNjRgER6DtUFf7FU3c1TWLLdpPeEcKatZ2 > $@
 
 .PHONY: test base-tests test-calculations test-release-deactivated-elsewhere test-reference-stake-deactivated \
-        test-auction-extension test-sdk-c test-sdk-js test-sdk-rust sdk-js-packages clean clean-test \
-        clean-test-sdk-js clean-test-sdk-rust clean-sdk-js-packages
+        test-release-activating test-auction-extension test-sdk-c test-sdk-js test-sdk-rust sdk-js-packages \
+        clean clean-test clean-test-sdk-js clean-test-sdk-rust clean-sdk-js-packages
 test: base-tests test-calculations test-release-deactivated-elsewhere test-reference-stake-deactivated \
-      test-auction-extension test-sdk-c test-sdk-js test-sdk-rust
+      test-release-activating test-auction-extension test-sdk-c test-sdk-js test-sdk-rust
 
 base-tests:
 	SOURCE=`pwd` ./test/program/test.sh
@@ -24,6 +24,9 @@ test-release-deactivated-elsewhere:
 
 test-reference-stake-deactivated:
 	SOURCE=`pwd` ./test/program/test_reference_stake_deactivated.sh
+
+test-release-activating:
+	SOURCE=`pwd` ./test/program/test_release_activating.sh
 
 test-auction-extension:
 	SOURCE=`pwd` ./test/program/test_auction_extension.sh
@@ -51,8 +54,9 @@ clean:
 	rm -f program.so
 
 # Removes what the test targets leave behind.  The program tests (base-tests, test-calculations,
-# test-release-deactivated-elsewhere, test-reference-stake-deactivated, and test-auction-extension) build and run
-# everything in temporary directories, which they remove themselves, so only the SDK tests leave anything here.
+# test-release-deactivated-elsewhere, test-reference-stake-deactivated, test-release-activating, and
+# test-auction-extension) build and run everything in temporary directories, which they remove themselves, so only the
+# SDK tests leave anything here.
 clean-test: clean-test-sdk-js clean-test-sdk-rust
 
 # Removes the build output of the Javascript SDK tests' Rust reference programs (test/sdk/js/reference), which

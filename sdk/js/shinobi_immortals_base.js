@@ -2654,8 +2654,10 @@ function make_refund_instruction(entry, wallet_address, token_address)
 }
 
 
-// Accounts and data here must match those of scripts/user_bid_tx.sh
-function make_bid_instruction(entry, minimum_bid_lamports, maximum_bid_lamports, wallet_address)
+// Accounts and data here must match those of scripts/user_bid_tx.sh.  If the wallet's bid is already the highest bid on
+// the entry, the bid fails (with error 1047, AlreadyHighestBidder) unless raise_own_bid is true.  Set that only if the
+// user has said that they want to raise their own bid, so that a bid submitted twice by mistake is not raised.
+function make_bid_instruction(entry, minimum_bid_lamports, maximum_bid_lamports, wallet_address, raise_own_bid)
 {
     let bid_marker_token_address = get_bid_marker_token_address(entry.mint_address, wallet_address);
 
@@ -2680,9 +2682,10 @@ function make_bid_instruction(entry, minimum_bid_lamports, maximum_bid_lamports,
         account_meta(g_spl_token_program_address, false, false)
     ];
 
-    // The instruction data is the instruction code, 7 bytes of padding (the C SDK's SI_BidData struct aligns its
-    // u64s to 8 bytes), and then the minimum and maximum bids in lamports
-    let data = [ INSTRUCTION_BID, 0, 0, 0, 0, 0, 0, 0,
+    // The instruction data is the instruction code, the raise_own_bid flag (1 = the wallet may raise its own highest
+    // bid), 6 bytes of padding (the C SDK's SI_BidData struct aligns its u64s to 8 bytes), and then the minimum and
+    // maximum bids in lamports
+    let data = [ INSTRUCTION_BID, (raise_own_bid ? 1 : 0), 0, 0, 0, 0, 0, 0,
                                     ...u64_to_le_bytes(minimum_bid_lamports),
                                     ...u64_to_le_bytes(maximum_bid_lamports) ];
 
@@ -2875,8 +2878,11 @@ function make_harvest_instruction(entry, wallet_address)
 
 // Accounts and data here must match those of scripts/user_level_up_tx.sh.  ki_to_apply is the most whole Ki to
 // burn; only as much of it as earns level credits is burned.  The Ki comes from the wallet's associated Ki token
-// account, which LevelUp creates (paid for by the wallet) if it does not exist yet.
-function make_level_up_instruction(entry, ki_to_apply, wallet_address)
+// account, which LevelUp creates (paid for by the wallet) if it does not exist yet.  minimum_credits is the least level
+// credits to accept for the Ki, in tenths of a credit, as compute_level_up gives them: if the Ki would earn fewer, the
+// instruction fails (with error 1048, TooFewLevelCredits) and nothing is burned.  If it is not given, it is 0, which
+// accepts any amount; a caller that has shown the user what their Ki will earn should give it.
+function make_level_up_instruction(entry, ki_to_apply, wallet_address, minimum_credits)
 {
     let accounts = [
         // The entry's block, whose block_start_timestamp is the beginning of the entry's life span
@@ -2911,8 +2917,9 @@ function make_level_up_instruction(entry, ki_to_apply, wallet_address)
     ];
 
     // The instruction data is the instruction code, 7 bytes of padding (the C SDK's SI_LevelUpData struct aligns
-    // its u64 to 8 bytes), and then the most Ki to apply
-    let data = [ INSTRUCTION_LEVEL_UP, 0, 0, 0, 0, 0, 0, 0, ...u64_to_le_bytes(ki_to_apply) ];
+    // its u64s to 8 bytes), and then the most Ki to apply, and the least level credits to accept
+    let data = [ INSTRUCTION_LEVEL_UP, 0, 0, 0, 0, 0, 0, 0, ...u64_to_le_bytes(ki_to_apply),
+                                                            ...u64_to_le_bytes(minimum_credits ?? 0n) ];
 
     return make_instruction(accounts, data);
 }

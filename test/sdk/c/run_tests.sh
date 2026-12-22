@@ -384,6 +384,7 @@ compare "Refund" user_refund_tx.sh $USER $G $B $I
 compare "Refund (token account given)" user_refund_tx.sh $USER $G $B $I $TOKEN
 MINIMUM_BID=$((`random_number 4` + 1))
 compare "Bid" user_bid_tx.sh $USER $G $B $I $MINIMUM_BID $((MINIMUM_BID * 2))
+compare "Bid (raise_own_bid)" user_bid_tx.sh $USER $G $B $I $MINIMUM_BID $((MINIMUM_BID * 2)) raise_own_bid
 compare "ClaimLosing (reclaiming the bid marker)" user_claim_losing_tx.sh $USER $G $B $I true
 compare "ClaimLosing (keeping the bid marker)" user_claim_losing_tx.sh $USER $G $B $I
 compare "Bind" user_bind_tx.sh $USER $G $B $I $STAKE
@@ -395,6 +396,7 @@ compare "Thaw" user_thaw_tx.sh $USER $G $B $I
 compare "Harvest" user_harvest_tx.sh $USER $G $B $I $STAKE
 compare "LevelUp (bound)" user_level_up_tx.sh $USER $G $B $I `random_number 8` $STAKE
 compare "LevelUp (not bound)" user_level_up_tx.sh $USER $G $B $I `random_number 8` none
+compare "LevelUp (minimum credits)" user_level_up_tx.sh $USER $G $B $I `random_number 8` $STAKE none `random_number 8`
 
 compare "SettleWinningBid (by another account)" anyone_settle_winning_bid_tx.sh $OTHER $ADMIN $USER $G $B $I
 compare "SettleWinningBid (by the bidder)" anyone_settle_winning_bid_tx.sh $USER $ADMIN $USER $G $B $I

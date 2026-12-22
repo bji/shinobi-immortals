@@ -339,12 +339,74 @@ EOF`
 fi
 
 
-# Check to make sure that an overbid by the same bidder increases the bid account lamports correctly
+# The raise_own_bid flag must be 0 or 1.  0x516 = 1302 = Error_InvalidData_First + 2
+if should_run_test user_bid_bad_raise_own_bid; then
+    # Test with block 10 2
+    BLOCK_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 10 u32 10 u32 2 ]`
+    MINT_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 4 pubkey $BLOCK_PUBKEY u16 0 ]`
+    ENTRY_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 11 pubkey $MINT_PUBKEY ]`
+    BID_MARKER_TOKEN_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 8 pubkey $MINT_PUBKEY pubkey $RICH_USER1_PUBKEY ]`
+    BID_PUBKEY=`pda $PROGRAM_PUBKEY [ u8 6 pubkey $BID_MARKER_TOKEN_PUBKEY ]`
+    assert_fail user_bid_bad_raise_own_bid                                                                           \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x516'                     \
+    `echo "encoding c                                                                                                \
+           fee_payer $RICH_USER1_PUBKEY                                                                              \
+           program $PROGRAM_PUBKEY                                                                                   \
+           account $RICH_USER1_PUBKEY ws                                                                             \
+           account $ENTRY_PUBKEY w                                                                                   \
+           account $BID_MARKER_MINT_PUBKEY w                                                                         \
+           account $BID_MARKER_TOKEN_PUBKEY w                                                                        \
+           account $BID_PUBKEY w                                                                                     \
+           account $AUTHORITY_PUBKEY                                                                                 \
+           account $SYSTEM_PROGRAM_PUBKEY                                                                            \
+           account $PROGRAM_PUBKEY                                                                                   \
+           account $SPL_TOKEN_PROGRAM_PUBKEY                                                                         \
+           // Instruction code 11 = Bid, then the raise_own_bid flag //                                              \
+           u8 11                                                                                                     \
+           u8 2                                                                                                      \
+           u64 \`lamports_from_sol 20\`                                                                              \
+           u64 \`lamports_from_sol 20\`"                                                                             \
+        | solxact encode                                                                                             \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
+fi
+
+
+# The highest bidder cannot raise their own bid without saying that they mean to, whether by submitting the same bid
+# again or by bidding more, and their bid is left as it was.  0x417 = 1047 = Error_AlreadyHighestBidder
+if should_run_test user_bid_already_highest; then
+    # Test with block 10 2
+    assert_fail user_bid_already_highest_same_bid                                                                    \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x417'                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
+         $RICH_USER1_PUBKEY 10 2 0 \`lamports_from_sol 10\` \`lamports_from_sol 10\`                                 \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
+    assert_fail user_bid_already_highest_higher_bid                                                                  \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x417'                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
+         $RICH_USER1_PUBKEY 10 2 0 0 \`lamports_from_sol 20\`                                                        \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
+    BID_AMOUNT=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l bid 10 2 0 $RICH_USER1_PUBKEY            \
+                | jq .bid_amount`
+    if [ "$BID_AMOUNT" != "10" ]; then
+        echo "FAIL: user_bid_already_highest: Unexpected bid amount: $BID_AMOUNT, expected 10"
+        exit 1
+    fi
+fi
+
+
+# Check to make sure that an overbid by the same bidder, which requires raise_own_bid, increases the bid account
+# lamports correctly
 if should_run_test user_bid_overbid; then
     # Test with block 10 2
     assert user_bid_overbid                                                                                          \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
-         $RICH_USER1_PUBKEY 10 2 0 \`lamports_from_sol 20\` \`lamports_from_sol 20\`                                 \
+         $RICH_USER1_PUBKEY 10 2 0 \`lamports_from_sol 20\` \`lamports_from_sol 20\` raise_own_bid                   \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
@@ -375,7 +437,7 @@ if should_run_test user_bid_overbid_too_small; then
     assert_fail user_bid_overbid_too_small                                                                           \
     'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x3fe'                     \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
-         $RICH_USER1_PUBKEY 10 2 0 \`lamports_from_sol 20.01\` \`lamports_from_sol 20.01\`                           \
+         $RICH_USER1_PUBKEY 10 2 0 \`lamports_from_sol 20.01\` \`lamports_from_sol 20.01\` raise_own_bid             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
@@ -401,6 +463,24 @@ if should_run_test user_bid_outbid_minimum; then
 
     if [ "$BID_AMOUNT" != "21" ]; then
         echo "FAIL: user_bid_outbid_minimum: Unexpected bid amount: $BID_AMOUNT, expected 21"
+        exit 1
+    fi
+fi
+
+
+# A bidder who has been outbid is no longer the highest bidder, and so can bid again without raise_own_bid
+if should_run_test user_bid_after_outbid; then
+    # Test with block 10 2
+    assert user_bid_after_outbid                                                                                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_bid_tx.sh                                                   \
+         $RICH_USER1_PUBKEY 10 2 0 \`lamports_from_sol 30\` \`lamports_from_sol 30\`                                 \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
+    BID_AMOUNT=`PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l bid 10 2 0 $RICH_USER1_PUBKEY            \
+                | jq .bid_amount`
+    if [ "$BID_AMOUNT" != "30" ]; then
+        echo "FAIL: user_bid_after_outbid: Unexpected bid amount: $BID_AMOUNT, expected 30"
         exit 1
     fi
 fi

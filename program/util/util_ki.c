@@ -107,12 +107,11 @@ static void harvest_ki(const Stake *stake, const SI_Block *block, SI_Entry *entr
         return;
     }
 
-    // If the stake account is still activating, then it has not earned anything since its Ki baseline was set, except
-    // possibly rewards carried over by anyone_delegate (see there), which stay owed and are harvested once the stake
-    // account is active.
-    if (stake->stake.delegation.activation_epoch >= clock->epoch) {
-        return;
-    }
+    // A stake account that is still activating is deliberately not treated specially.  It has earned nothing since it
+    // was delegated, and its Ki baseline says so: the baseline was set to its delegated stake then, so nothing is
+    // harvested below.  The exception is rewards that it had earned before anyone_delegate re-delegated it, which
+    // anyone_delegate keeps owed by leaving the baseline below the delegated stake by that much.  Those must be
+    // harvested even now: Release clears the baseline, so a Release that did not harvest them would forfeit them.
 
     // A decrease in delegated stake is not earnings. Reset the baseline rather than allowing unsigned subtraction to
     // turn that decrease into a reward.

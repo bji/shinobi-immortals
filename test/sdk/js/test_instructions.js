@@ -178,6 +178,8 @@ let minimum_bid = random_bigint(63);
 let maximum_bid = minimum_bid + random_bigint(62);
 compare("Bid", "user_bid_tx.sh", [ USER, G, B, I, minimum_bid, maximum_bid ],
         Base.make_bid_instruction(ENTRY, minimum_bid, maximum_bid, USER));
+compare("Bid (raise_own_bid)", "user_bid_tx.sh", [ USER, G, B, I, minimum_bid, maximum_bid, "raise_own_bid" ],
+        Base.make_bid_instruction(ENTRY, minimum_bid, maximum_bid, USER, true));
 
 // The script reclaims the bid marker only if asked to ("true"); the builder reclaims it unless asked not to
 compare("ClaimLosing (reclaiming the bid marker)", "user_claim_losing_tx.sh", [ USER, G, B, I, "true" ],
@@ -203,6 +205,9 @@ compare("LevelUp (bound)", "user_level_up_tx.sh", [ USER, G, B, I, ki, STAKE ],
         Base.make_level_up_instruction(BOUND_ENTRY, ki, USER));
 compare("LevelUp (not bound)", "user_level_up_tx.sh", [ USER, G, B, I, ki, "none" ],
         Base.make_level_up_instruction(ENTRY, ki, USER));
+let minimum_credits = random_bigint(64);
+compare("LevelUp (minimum credits)", "user_level_up_tx.sh", [ USER, G, B, I, ki, STAKE, "none", minimum_credits ],
+        Base.make_level_up_instruction(BOUND_ENTRY, ki, USER, minimum_credits));
 
 
 // Anyone instructions ------------------------------------------------------------------------------------------------

@@ -350,6 +350,12 @@ async function main()
         results.check("Entry computes its harvestable Ki", (harvestable === expected_ki) && (expected_ki > 0n),
                       harvestable + " != " + expected_ki);
 
+        // A stake account that is still activating can be owed Ki for rewards that it earned before it was re-delegated
+        stake_data.writeBigUInt64LE(BigInt(EPOCH), 164);
+        results.check("Entry computes its harvestable Ki while its stake account is activating",
+                      (await entry.get_harvestable_ki(rpc_connections)) === expected_ki);
+        stake_data.writeBigUInt64LE(BigInt(EPOCH - 10), 164);
+
         // The entry's stake account is delegated to the default vote account, so if another stands in for Shinobi Systems
         // on the cluster, it earns no Ki
         results.check("Cluster has the default vote account",

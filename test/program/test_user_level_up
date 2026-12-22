@@ -274,7 +274,7 @@ if should_run_test user_level_up_bad_entry; then
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $STATE_PUBKEY                                                                                     \
            // Instruction code 17 = LevelUp //                                                                       \
-           u8 17 u64 1000"                                                                                           \
+           u8 17 u64 1000 u64 0"                                                                                     \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -312,7 +312,7 @@ if should_run_test user_level_up_unowned_entry; then
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $STATE_PUBKEY                                                                                     \
            // Instruction code 17 = LevelUp //                                                                       \
-           u8 17 u64 1000"                                                                                           \
+           u8 17 u64 1000 u64 0"                                                                                     \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -350,7 +350,7 @@ if should_run_test user_level_up_unowned_token; then
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $STATE_PUBKEY                                                                                     \
            // Instruction code 17 = LevelUp //                                                                       \
-           u8 17 u64 1000"                                                                                           \
+           u8 17 u64 1000 u64 0"                                                                                     \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -393,7 +393,7 @@ if should_run_test user_level_up_incorrect_metadata; then
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $STATE_PUBKEY                                                                                     \
            // Instruction code 17 = LevelUp //                                                                       \
-           u8 17 u64 1000"                                                                                           \
+           u8 17 u64 1000 u64 0"                                                                                     \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -432,7 +432,7 @@ if should_run_test user_level_up_incorrect_ki; then
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $STATE_PUBKEY                                                                                     \
            // Instruction code 17 = LevelUp //                                                                       \
-           u8 17 u64 1000"                                                                                           \
+           u8 17 u64 1000 u64 0"                                                                                     \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -462,7 +462,7 @@ if should_run_test user_level_up_incorrect_ki; then
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $STATE_PUBKEY                                                                                     \
            // Instruction code 17 = LevelUp //                                                                       \
-           u8 17 u64 1000"                                                                                           \
+           u8 17 u64 1000 u64 0"                                                                                     \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json $LEDGER/rich_user2.json                                               \
@@ -502,7 +502,7 @@ if should_run_test user_level_up_wrong_state; then
            // Incorrect program state account //                                                                     \
            account $AUTHORITY_PUBKEY                                                                                 \
            // Instruction code 17 = LevelUp //                                                                       \
-           u8 17 u64 1000"                                                                                           \
+           u8 17 u64 1000 u64 0"                                                                                     \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -605,11 +605,13 @@ function entry_ki_baseline ()
 # and every cumulative threshold crossed. A contribution need not change level.
 # $2 is the amount of Ki requested.  LevelUp burns only the least Ki that earns the credits awarded, which may be less
 # than that (see level_credit_least_ki_reference); the checks use the amount actually expected to be burned.
+# $3, if given, is the least level credits to accept, in tenths of a credit.
 # Sets LEVEL_UP_OLD_WINDOW, LEVEL_UP_NEW_WINDOW, LEVEL_UP_OLD_KI and LEVEL_UP_NEXT_TOTAL (the window Ki total before
 # and after the contribution, as checked against the entry) for use by callers.
 function apply_level_ki_and_check ()
 {
-    local test_name=$1 amount=$2 before after balance new_balance first factor bps old_window new_window old_ki
+    local test_name=$1 amount=$2 minimum_credits=${3:-0}
+    local before after balance new_balance first factor bps old_window new_window old_ki
     local old_credits expected added previous_total next_total expected_level=0 cost threshold=0 deciki_amount
     local ki_baseline_before ki_baseline_after harvest_factor harvested=0 requested_total least burned
     before=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0)
@@ -617,7 +619,7 @@ function apply_level_ki_and_check ()
     ki_baseline_before=`entry_ki_baseline`
     assert "$test_name"                                                                                              \
     `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                              \
-         $RICH_USER1_PUBKEY 16 0 0 $amount $DELEGATED_STAKE_PUBKEY                                                   \
+         $RICH_USER1_PUBKEY 16 0 0 $amount $DELEGATED_STAKE_PUBKEY none $minimum_credits                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
         | solxact submit l 2>&1`
@@ -734,8 +736,31 @@ if should_run_test user_level_up_success; then
     fi
     # Start at the beginning of a level credit window so that both contributions land in the same window
     sleep_until_next_level_credit_window
-    apply_level_ki_and_check user_level_up_success "$FIRST_CONTRIBUTION"
+    # The credits that the first contribution earns, which is the same in any window that nothing has been applied in
+    FACTOR=$(PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/show.sh -u l entry 16 0 0 |                              \
+             jq -r '.metadata.level_metadata[0].ki_factor')
+    FIRST_CREDITS=$(level_credit_reference $LEVEL_1_CREDITS $FACTOR `level_up_bps_reference` $FIRST_CONTRIBUTION)
+    # Asking for even a tenth of a credit more than that fails, and applies no Ki (the contribution that follows would
+    # otherwise earn too little).  0x418 = 1048 = Error_TooFewLevelCredits
+    assert_fail user_level_up_too_few_credits                                                                        \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x418'                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                              \
+         $RICH_USER1_PUBKEY 16 0 0 $FIRST_CONTRIBUTION $DELEGATED_STAKE_PUBKEY none $((FIRST_CREDITS + 1))           \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
+    # Asking for exactly that succeeds
+    apply_level_ki_and_check user_level_up_success "$FIRST_CONTRIBUTION" "$FIRST_CREDITS"
     FIRST_TOTAL=$LEVEL_UP_NEXT_TOTAL
+    # Submitting the same contribution again by mistake would earn fewer credits, because the first one has used up the
+    # start of the window's curve, so its minimum credits make it fail.  This is what the minimum is for.
+    assert_fail user_level_up_submitted_twice                                                                        \
+    'Transaction simulation failed: Error processing Instruction 0: custom program error: 0x418'                     \
+    `PROGRAM_PUBKEY=$PROGRAM_PUBKEY $SOURCE/scripts/user_level_up_tx.sh                                              \
+         $RICH_USER1_PUBKEY 16 0 0 $FIRST_CONTRIBUTION $DELEGATED_STAKE_PUBKEY none $FIRST_CREDITS                   \
+        | solxact hash l                                                                                             \
+        | solxact sign $LEDGER/rich_user1.json                                                                       \
+        | solxact submit l 2>&1`
     apply_level_ki_and_check user_level_up_success_second "$SECOND_CONTRIBUTION"
     # Verify that the cumulative curve really was exercised: the second contribution must have been made in the same
     # window as the first, continuing from the window total that the first left (apply_level_ki_and_check has checked
@@ -1030,7 +1055,7 @@ if should_run_test user_level_up_creates_ki_account; then
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $STATE_PUBKEY                                                                                     \
            // Instruction code 17 = LevelUp //                                                                       \
-           u8 17 u64 1"                                                                                              \
+           u8 17 u64 1 u64 0"                                                                                        \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \
@@ -1176,7 +1201,7 @@ if should_run_test user_level_up_past_9; then
            account $SPLATA_PROGRAM_PUBKEY                                                                            \
            account $STATE_PUBKEY                                                                                     \
            // Instruction code 17 = LevelUp //                                                                       \
-           u8 17 u64 1"                                                                                              \
+           u8 17 u64 1 u64 0"                                                                                        \
         | solxact encode                                                                                             \
         | solxact hash l                                                                                             \
         | solxact sign $LEDGER/rich_user1.json                                                                       \

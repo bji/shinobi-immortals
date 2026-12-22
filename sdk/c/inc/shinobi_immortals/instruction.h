@@ -53,7 +53,8 @@ typedef enum
     SI_Instruction_Refund                        = 10,
     // Bid on an entry that is in normal auction.  Every bid after the first must exceed the current highest bid by at
     // least SI_MINIMUM_BID_INCREMENT_BPS; a bid placed near the end of the auction extends it by up to
-    // AUCTION_EXTENSION_SECONDS.
+    // AUCTION_EXTENSION_SECONDS.  The bidder whose bid is already the highest can only raise it if the instruction data
+    // says that this is intended, so that a bid submitted twice by mistake is not raised.
     SI_Instruction_Bid                           = 11,
     // Claim a losing bid
     SI_Instruction_ClaimLosing                   = 12,
@@ -75,6 +76,8 @@ typedef enum
     // Level up an entry.  This requires as input an amount of Ki, which is the most that will be burned; only as much
     // of it as actually earns level credits is burned (see user_level_up.c).  If the entry is bound, the Ki
     // that it has earned is harvested first, so that it is paid at the ki_factor of the level at which it was earned.
+    // The instruction data also gives the least level credits to accept for the Ki; if it would earn fewer, the
+    // instruction fails and nothing is burned.
     SI_Instruction_LevelUp                       = 17,
 
     // Anyone functions: anyone may perform these actions --------------------------------------------------------------
@@ -273,6 +276,14 @@ typedef struct
     // This is the instruction code for Bid
     uint8_t instruction_code;
 
+    // If this is 0, then the bid fails with SI_Error_AlreadyHighestBidder if the bidder's bid is already the highest
+    // bid on the entry.  If this is 1, then the bidder may raise their own highest bid.  No other value is allowed.
+    //
+    // The purpose of this flag is to protect a bidder who submits a bid again because it seemed to have failed, when it
+    // had not.  Without it, the second bid would raise the first, and the bidder would pay more for the entry although
+    // nobody had bid against them.
+    uint8_t raise_own_bid;
+
     // Minimum bid in lamports
     uint64_t minimum_bid_lamports;
 
@@ -322,6 +333,16 @@ typedef struct
     // The most whole Ki to apply.  Only as much of it as earns level credits is burned: it is reduced to what is
     // needed to reach level 9, and to the least that earns the same level credits (see below).
     uint64_t ki_to_apply;
+
+    // The least level credits to accept for the Ki, in tenths of a credit (the unit of SI_Entry's
+    // total_level_credits).  If the Ki would earn fewer, then LevelUp fails with SI_Error_TooFewLevelCredits and burns
+    // nothing.  0 means that any amount is accepted.
+    //
+    // Needed because the credits that Ki earns diminish with how much has already been applied to the entry in the
+    // current level credit window, and depend on the reward rate, either of which can change between when the user is
+    // shown what their Ki will earn and when the instruction runs.  In particular, a LevelUp submitted a second time,
+    // because the first seemed to have failed but had not, could burn just as much Ki for far fewer credits.
+    uint64_t minimum_credits;
 } SI_LevelUpData;
 
 
@@ -624,11 +645,13 @@ SI_BuildError SI_build_refund(SI_Instruction *instruction, const SI_Entry *entry
 
 
 // Bid: bids on [entry], in auction, from [wallet]: at least [minimum_bid_lamports] (a bid that would be less fails,
-// rather than being raised), and as much as needed to be the highest bid, up to [maximum_bid_lamports].
+// rather than being raised), and as much as needed to be the highest bid, up to [maximum_bid_lamports].  If [wallet]'s
+// bid is already the highest, the bid fails (SI_Error_AlreadyHighestBidder) unless [raise_own_bid]; set that only if
+// the user has said that they want to raise their own bid, so that a bid submitted twice by mistake is not raised.
 // (scripts/user_bid_tx.sh)
 SI_BuildError SI_build_bid(SI_Instruction *instruction, const SI_Entry *entry,
                            uint64_t minimum_bid_lamports, uint64_t maximum_bid_lamports,
-                           const SolPubkey *wallet);
+                           const SolPubkey *wallet, bool raise_own_bid);
 
 
 // ClaimLosing: returns [wallet]'s losing bid on [entry] (whose auction is over).  The bid marker is reclaimed too (its
@@ -663,10 +686,12 @@ SI_BuildError SI_build_harvest(SI_Instruction *instruction, const SI_Entry *entr
 
 
 // LevelUp: applies up to [ki_to_apply] whole Ki from [wallet]'s associated Ki token account (only as much as earns
-// level credits is burned) to [entry], levelling it up as far as its level credits allow.  [wallet] must own the
-// entry's token.  (scripts/user_level_up_tx.sh)
+// level credits is burned) to [entry], levelling it up as far as its level credits allow.  If the Ki would earn fewer
+// than [minimum_credits] level credits, in tenths of a credit, nothing is burned and the instruction fails
+// (SI_Error_TooFewLevelCredits); 0 accepts any amount.  [wallet] must own the entry's token.
+// (scripts/user_level_up_tx.sh)
 SI_BuildError SI_build_level_up(SI_Instruction *instruction, const SI_Entry *entry, uint64_t ki_to_apply,
-                                const SolPubkey *wallet);
+                                uint64_t minimum_credits, const SolPubkey *wallet);
 
 
 // Anyone instructions

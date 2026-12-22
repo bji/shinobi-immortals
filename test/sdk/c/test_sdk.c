@@ -302,7 +302,8 @@ static int instruction_command(int argc, char **argv)
         NEED(6);
         SolPubkey user = address_arg(a[0]);
         SI_Entry entry = make_entry(a[1], a[2], a[3], 0);
-        error = SI_build_bid(&ix, &entry, number_arg(a[4]), number_arg(a[5]), &user);
+        error = SI_build_bid(&ix, &entry, number_arg(a[4]), number_arg(a[5]), &user,
+                             (n > 6) && !strcmp(a[6], "raise_own_bid"));
     }
     else if (!strcmp(script, "user_claim_losing_tx.sh")) {
         NEED(4);
@@ -344,7 +345,8 @@ static int instruction_command(int argc, char **argv)
         NEED(5);
         SolPubkey user = address_arg(a[0]);
         SI_Entry entry = make_entry(a[1], a[2], a[3], (n > 5) ? a[5] : 0);
-        error = SI_build_level_up(&ix, &entry, number_arg(a[4]), &user);
+        // a[6] is the token account, which is always "none" (the associated token account) here
+        error = SI_build_level_up(&ix, &entry, number_arg(a[4]), (n > 7) ? number_arg(a[7]) : 0, &user);
     }
     else if (!strcmp(script, "anyone_settle_winning_bid_tx.sh")) {
         NEED(6);

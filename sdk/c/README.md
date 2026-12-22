@@ -121,7 +121,7 @@ instruction, and owns nothing, so it needs no cleanup:
 
 ```c
 SI_Instruction instruction;
-if (SI_build_level_up(&instruction, &entry, ki_to_apply, &wallet) != SI_BuildError_None) {
+if (SI_build_level_up(&instruction, &entry, ki_to_apply, minimum_credits, &wallet) != SI_BuildError_None) {
     ...
 }
 ```

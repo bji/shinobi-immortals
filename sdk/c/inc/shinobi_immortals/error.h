@@ -150,6 +150,14 @@ typedef enum
     // and it had not been, and could not be measured then
     SI_Error_RewardRateNotMeasured                        = 1046,
 
+    // Attempt to bid on an entry by the bidder whose bid is already the highest, without saying (with the raise_own_bid
+    // flag) that raising their own bid is intended
+    SI_Error_AlreadyHighestBidder                         = 1047,
+
+    // Attempt to level up with an amount of Ki that would earn fewer level credits than the minimum that the
+    // instruction data asked for.  No Ki is burned.
+    SI_Error_TooFewLevelCredits                           = 1048,
+
     // Errors SI_Error_InvalidAccount_First through SI_Error_InvalidAccount_Last are used to indicate an error in input
     // account, where the specific input field that was faulty is the offset from SI_Error_InvalidAccount_First
     SI_Error_InvalidAccount_First                         = 1100,

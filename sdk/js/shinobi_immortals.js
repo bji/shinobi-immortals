@@ -1930,14 +1930,14 @@ class Entry
             return 0n;
         }
 
-        // Fetch the stake account data up to the end of the delegation's deactivation_epoch.  The stake account
-        // layout is: state (u32) at 0, then Meta (rent_exempt_reserve, authorities, lockup) to 124, then the
-        // delegation: voter_pubkey at 124, stake at 156, activation_epoch at 164, deactivation_epoch at 172.
+        // Fetch the stake account data up to the end of the delegation's stake.  The stake account layout is: state
+        // (u32) at 0, then Meta (rent_exempt_reserve, authorities, lockup) to 124, then the delegation, which begins
+        // with voter_pubkey at 124 and stake at 156.
         let result = await rpc_connections.run((rpc_connection) => {
-            return rpc_connection.get_account(this.owned_stake_account, { offset : 0, length : 180 });
+            return rpc_connection.get_account(this.owned_stake_account, { offset : 0, length : 164 });
         }, "fetch stake account");
 
-        if ((result == null) || (result.data == null) || (result.data.length < 180)) {
+        if ((result == null) || (result.data == null) || (result.data.length < 164)) {
             return 0n;
         }
 
@@ -1949,14 +1949,14 @@ class Entry
         }
 
         let stake = buffer_le_u64(result.data, 156);
-        let activation_epoch = buffer_le_u64(result.data, 164);
 
-        // A stake account that is still activating has not earned anything yet
+        // The epoch info gives the slot whose time is used below.  Whether the stake account is still activating does
+        // not matter: it can still be owed Ki for rewards that it earned before it was re-delegated.
         let epoch_info = await rpc_connections.run((rpc_connection) => {
             return rpc_connection.get_epoch_info();
         }, "fetch epoch info");
 
-        if ((epoch_info == null) || (activation_epoch >= BigInt(epoch_info.epoch))) {
+        if (epoch_info == null) {
             return 0n;
         }
 
@@ -2721,10 +2721,13 @@ class Wallet
         }, signer);
     }
 
-    async bid_on_entry(entry, minimum_bid_lamports, maximum_bid_lamports, signer)
+    // If the wallet's bid is already the highest bid on the entry, this fails unless raise_own_bid is true, so that a
+    // bid submitted twice by mistake is not raised.
+    async bid_on_entry(entry, minimum_bid_lamports, maximum_bid_lamports, signer, raise_own_bid)
     {
         return this.complete_tx((wallet_address) => {
-            return make_bid_instruction(entry, minimum_bid_lamports, maximum_bid_lamports, wallet_address);
+            return make_bid_instruction(entry, minimum_bid_lamports, maximum_bid_lamports, wallet_address,
+                                        raise_own_bid);
         }, signer);
     }
 
@@ -2913,11 +2916,13 @@ class Wallet
         }, signer);
     }
 
-    // ki_to_apply is whole Ki; use a decimal string for large integer amounts.
-    async level_up_entry(entry, ki_to_apply, signer)
+    // ki_to_apply is whole Ki; use a decimal string for large integer amounts.  minimum_credits is the least level
+    // credits to accept for it, in tenths of a credit (see make_level_up_instruction and compute_level_up); if the Ki
+    // would earn fewer, this fails and no Ki is burned.  If not given, any amount is accepted.
+    async level_up_entry(entry, ki_to_apply, signer, minimum_credits)
     {
         return this.complete_tx((wallet_address) => {
-            return make_level_up_instruction(entry, ki_to_apply, wallet_address);
+            return make_level_up_instruction(entry, ki_to_apply, wallet_address, minimum_credits);
         }, signer);
     }
 

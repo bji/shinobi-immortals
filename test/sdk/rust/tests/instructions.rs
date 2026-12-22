@@ -220,7 +220,10 @@ fn builders_match_the_scripts() {
     let minimum_bid = rng.u64() >> 1;
     let maximum_bid = minimum_bid + (rng.u64() >> 2);
     c.compare("Bid", "user_bid_tx.sh", &args![user, g, b, i, minimum_bid, maximum_bid],
-              instruction::bid(&entry, minimum_bid, maximum_bid, &user));
+              instruction::bid(&entry, minimum_bid, maximum_bid, &user, false));
+    c.compare("Bid (raise_own_bid)", "user_bid_tx.sh",
+              &args![user, g, b, i, minimum_bid, maximum_bid, "raise_own_bid"],
+              instruction::bid(&entry, minimum_bid, maximum_bid, &user, true));
 
     // The script reclaims the bid marker only if asked to ("true"); the builder does unless asked not to
     c.compare("ClaimLosing (reclaiming the bid marker)", "user_claim_losing_tx.sh", &args![user, g, b, i, "true"],
@@ -249,9 +252,13 @@ fn builders_match_the_scripts() {
 
     let ki = rng.u64();
     c.compare("LevelUp (bound)", "user_level_up_tx.sh", &args![user, g, b, i, ki, stake],
-              instruction::level_up(&bound_entry, ki, &user));
+              instruction::level_up(&bound_entry, ki, 0, &user));
     c.compare("LevelUp (not bound)", "user_level_up_tx.sh", &args![user, g, b, i, ki, "none"],
-              instruction::level_up(&entry, ki, &user));
+              instruction::level_up(&entry, ki, 0, &user));
+    let minimum_credits = rng.u64();
+    c.compare("LevelUp (minimum credits)", "user_level_up_tx.sh",
+              &args![user, g, b, i, ki, stake, "none", minimum_credits],
+              instruction::level_up(&bound_entry, ki, minimum_credits, &user));
 
     // Anyone instructions
 

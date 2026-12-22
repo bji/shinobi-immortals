@@ -550,9 +550,12 @@ pub fn refund(entry: &Entry, wallet: &Address, token: Option<&Address>) -> Instr
 
 
 /// Bid: bids on `entry`, in auction, from `wallet`: at least `minimum_bid_lamports` (a bid that would be less fails,
-/// rather than being raised), and as much as needed to be the highest bid, up to `maximum_bid_lamports`.
-/// (`scripts/user_bid_tx.sh`)
-pub fn bid(entry: &Entry, minimum_bid_lamports: u64, maximum_bid_lamports: u64, wallet: &Address) -> Instruction {
+/// rather than being raised), and as much as needed to be the highest bid, up to `maximum_bid_lamports`.  If `wallet`'s
+/// bid is already the highest, the bid fails (with error 1047, AlreadyHighestBidder) unless `raise_own_bid`; set that
+/// only if the user has said that they want to raise their own bid, so that a bid submitted twice by mistake is not
+/// raised.  (`scripts/user_bid_tx.sh`)
+pub fn bid(entry: &Entry, minimum_bid_lamports: u64, maximum_bid_lamports: u64, wallet: &Address,
+           raise_own_bid: bool) -> Instruction {
     let bid_marker_token = pda::bid_marker_token_address(&entry.mint_pubkey, wallet);
 
     let accounts = alloc::vec![
@@ -570,8 +573,9 @@ pub fn bid(entry: &Entry, minimum_bid_lamports: u64, maximum_bid_lamports: u64, 
         account(&id::SPL_TOKEN_PROGRAM, false, false),
     ];
 
-    // The instruction code, 7 bytes of padding (SI_BidData aligns its u64s), and the minimum and maximum bids
-    let mut data = alloc::vec![InstructionCode::Bid as u8, 0, 0, 0, 0, 0, 0, 0];
+    // The instruction code, the raise_own_bid flag, 6 bytes of padding (SI_BidData aligns its u64s), and the minimum
+    // and maximum bids
+    let mut data = alloc::vec![InstructionCode::Bid as u8, raise_own_bid as u8, 0, 0, 0, 0, 0, 0];
     data.extend_from_slice(&minimum_bid_lamports.to_le_bytes());
     data.extend_from_slice(&maximum_bid_lamports.to_le_bytes());
 
@@ -712,9 +716,11 @@ pub fn harvest(entry: &Entry, wallet: &Address) -> Instruction {
 
 
 /// LevelUp: applies up to `ki_to_apply` whole Ki from `wallet`'s associated Ki token account (only as much as earns
-/// level credits is burned) to `entry`, levelling it up as far as its level credits allow.  `wallet` must own the
-/// entry's token.  (`scripts/user_level_up_tx.sh`)
-pub fn level_up(entry: &Entry, ki_to_apply: u64, wallet: &Address) -> Instruction {
+/// level credits is burned) to `entry`, levelling it up as far as its level credits allow.  If the Ki would earn fewer
+/// than `minimum_credits` level credits, in tenths of a credit, nothing is burned and the instruction fails (with error
+/// 1048, TooFewLevelCredits); 0 accepts any amount.  `wallet` must own the entry's token.
+/// (`scripts/user_level_up_tx.sh`)
+pub fn level_up(entry: &Entry, ki_to_apply: u64, minimum_credits: u64, wallet: &Address) -> Instruction {
     let accounts = alloc::vec![
         // The entry's block, whose block_start_timestamp begins the entry's life span
         account(&entry.block_pubkey, false, false),
@@ -740,9 +746,11 @@ pub fn level_up(entry: &Entry, ki_to_apply: u64, wallet: &Address) -> Instructio
         account(&id::PROGRAM_STATE, false, false),
     ];
 
-    // The instruction code, 7 bytes of padding (SI_LevelUpData aligns its u64), and the most Ki to apply
+    // The instruction code, 7 bytes of padding (SI_LevelUpData aligns its u64s), the most Ki to apply, and the least
+    // level credits to accept
     let mut data = alloc::vec![InstructionCode::LevelUp as u8, 0, 0, 0, 0, 0, 0, 0];
     data.extend_from_slice(&ki_to_apply.to_le_bytes());
+    data.extend_from_slice(&minimum_credits.to_le_bytes());
 
     instruction(accounts, data)
 }

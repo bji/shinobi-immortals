@@ -345,6 +345,8 @@ async function main()
         [ "refund_entry", user_signer, (w, s) => w.refund_entry(entry, s), Base.make_refund_instruction(entry, user) ],
         [ "bid_on_entry", user_signer, (w, s) => w.bid_on_entry(entry, 1000n, 2000n, s),
           Base.make_bid_instruction(entry, 1000n, 2000n, user) ],
+        [ "bid_on_entry (raise_own_bid)", user_signer, (w, s) => w.bid_on_entry(entry, 1000n, 2000n, s, true),
+          Base.make_bid_instruction(entry, 1000n, 2000n, user, true) ],
         [ "claim_entry (won)", user_signer, (w, s) => w.claim_entry(entry, true, s),
           Base.make_settle_winning_bid_instruction(entry, user, ADMIN, user) ],
         [ "claim_entry (lost)", user_signer, (w, s) => w.claim_entry(entry, false, s),
@@ -362,6 +364,8 @@ async function main()
           Base.make_harvest_instruction(entry, user) ],
         [ "level_up_entry", user_signer, (w, s) => w.level_up_entry(entry, "18446744073709551615", s),
           Base.make_level_up_instruction(entry, "18446744073709551615", user) ],
+        [ "level_up_entry (minimum credits)", user_signer, (w, s) => w.level_up_entry(entry, 1000n, s, 25n),
+          Base.make_level_up_instruction(entry, 1000n, user, 25n) ],
         [ "settle_winning_bid", other_signer, (w, s) => w.settle_winning_bid(entry, user, s),
           Base.make_settle_winning_bid_instruction(entry, user, ADMIN, other) ],
         [ "delegate", other_signer, (w, s) => w.delegate(entry, s), Base.make_delegate_instruction(entry) ],
@@ -924,7 +928,7 @@ async function main()
         let mock = make_cluster();
         set_nonce_account(mock, user);
         await check_rejects("create_nonce when there is a nonce account is refused", mock,
-                            () => make_wallet(mock, user).create_nonce(user_signer), "already has a nonce account");
+                            () => make_wallet(mock, user).create_nonce(user_signer), "already has this nonce account");
         mock = make_cluster();
         mock.accounts.set(NONCE_ADDRESS, { lamports : 1000, owner : random_address(), data : new Uint8Array(10) });
         await check_rejects("create_nonce when another program's account is there is refused", mock,

@@ -217,6 +217,15 @@ static uint64_t user_level_up(const SolParameters *params)
         return SI_Error_NoLevelCreditsEarned;
     }
 
+    // Never burn Ki for fewer credits than the user has said that they will accept.  What the Ki earns can be less than
+    // the user was shown when they signed: other Ki may have been applied in this window since (such as by the same
+    // contribution, submitted twice), or the reward rate that calibrates the curve may have changed.  This is compared
+    // with exactly the credits that are added to the entry below, so it also fails if the credits are fewer only
+    // because that is all that the entry still needed to reach level 9.
+    if ((new_credits - old_credits) < data->minimum_credits) {
+        return SI_Error_TooFewLevelCredits;
+    }
+
     // Never burn Ki beyond the least that earns new_credits.  The window's curve is rounded down to whole tenths of a
     // credit, so every window Ki total from the smallest one that reaches new_credits up to new_ki earns exactly the
     // same credits; any Ki beyond that smallest total would be burned for nothing.  This is always the case, to some

@@ -36,6 +36,11 @@ static uint64_t user_bid(const SolParameters *params)
         return SI_Error_InvalidData_First;
     }
 
+    // The raise_own_bid flag must be exactly 0 or 1
+    if (data->raise_own_bid > 1) {
+        return SI_Error_InvalidData_First + 2;
+    }
+
     // This is the entry data
     SI_Entry *entry = (SI_Entry *) SI_checked_cast_entry_account(entry_account, 0);
     if (!entry) {
@@ -51,6 +56,17 @@ static uint64_t user_bid(const SolParameters *params)
     // Check to make sure that the entry is in an auction
     if (SI_entry_state(entry, 0, clock.unix_timestamp) != SI_EntryState_InAuction) {
         return SI_Error_EntryNotInAuction;
+    }
+
+    // If the bidder's own bid is already the highest bid, then another bid would only make them pay more for what they
+    // are already winning.  That is rarely intended: it is what happens when a bid is submitted a second time because
+    // the first one seemed to have failed, but had not.  So refuse it unless the bidder has said that they mean to
+    // raise their own bid.  This is checked before the amount of the bid, so that such a second submission always fails
+    // with this error, which tells the bidder that their first bid was placed.  The bid account is not known to be the
+    // bidder's until create_entry_bid_account checks it below; any other account fails there, if not here.
+    if (!data->raise_own_bid && entry->auction.highest_bid_lamports &&
+        SolPubkey_same(&(entry->auction.winning_bid_pubkey), bid_account->key)) {
+        return SI_Error_AlreadyHighestBidder;
     }
 
     // Compute the minimum auction bid price for the entry
